@@ -1,0 +1,56 @@
+== ntl.spthy (exit 0)
+Multiset rewriting rules: 22
+Raw sources: 24 cases, deconstructions complete
+Refined sources: 24 cases, deconstructions complete
+== registry.spthy (exit 0)
+Multiset rewriting rules and restrictions: 7
+Raw sources: 14 cases, deconstructions complete
+Refined sources: 14 cases, deconstructions complete
+== have_once.spthy (exit 0)
+Multiset rewriting rules: 22
+Raw sources: 24 cases, deconstructions complete
+Refined sources: 24 cases, deconstructions complete
+== have_run.spthy (exit 0)
+Multiset rewriting rules: 13
+Raw sources: 24 cases, deconstructions complete
+Refined sources: 24 cases, deconstructions complete
+== have_run_false.spthy (exit 0)
+Multiset rewriting rules: 14
+Raw sources: 24 cases, deconstructions complete
+Refined sources: 24 cases, deconstructions complete
+== have_run_reused.spthy (exit 0)
+Multiset rewriting rules: 13
+Raw sources: 24 cases, deconstructions complete
+Refined sources: 24 cases, deconstructions complete
+== have_var_no_b.spthy (exit 0)
+Multiset rewriting rules: 13
+Raw sources: 24 cases, deconstructions complete
+Refined sources: 24 cases, deconstructions complete
+== have_var_nonce_b.spthy (exit 0)
+Multiset rewriting rules: 13
+Raw sources: 24 cases, deconstructions complete
+Refined sources: 24 cases, deconstructions complete
+== variants/ack_no_mn.spthy (exit 0)
+Multiset rewriting rules: 22
+Raw sources: 24 cases, deconstructions complete
+Refined sources: 24 cases, deconstructions complete
+== variants/b_eq_w.spthy (exit 0)
+Multiset rewriting rules: 22
+Raw sources: 24 cases, deconstructions complete
+Refined sources: 24 cases, deconstructions complete
+== variants/fetch_no_b.spthy (exit 0)
+Multiset rewriting rules: 22
+Raw sources: 24 cases, deconstructions complete
+Refined sources: 24 cases, deconstructions complete
+== variants/no_w_in_aad.spthy (exit 0)
+Multiset rewriting rules: 22
+Raw sources: 24 cases, deconstructions complete
+Refined sources: 24 cases, deconstructions complete
+== variants/one_key.spthy (exit 0)
+Multiset rewriting rules: 22
+Raw sources: 24 cases, deconstructions complete
+Refined sources: 24 cases, deconstructions complete
+== variants/reg_no_step.spthy (exit 0)
+Multiset rewriting rules and restrictions: 7
+Raw sources: 14 cases, deconstructions complete
+Refined sources: 14 cases, deconstructions complete

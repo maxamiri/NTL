@@ -1,0 +1,286 @@
+maude tool: 'maude'
+ checking version: 3.5.1. OK.
+ checking installation: OK.
+[Theory NTL_registry] Theory loaded
+[Theory NTL_registry] Theory translated
+[Theory NTL_registry] Derivation checks started
+[Theory NTL_registry] Derivation checks ended
+[Theory NTL_registry] Theory closed
+theory NTL_registry
+
+begin
+
+// Function signature and definition of the equational theory E
+
+builtins: natural-numbers
+functions: fst/1, pair/2, pk/1, sign/2, snd/1, true/0, verify/3
+equations:
+    fst(<x.1, x.2>) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true
+
+/* looping facts with injective instances: BReg/2, PState/2 */
+
+restriction R_eq:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  */
+
+rule (modulo E) Plat_init:
+   [ Fr( ~sk ) ]
+  --[ PInit( pk(~sk) ) ]->
+   [
+   PState( ~sk, %1 ), !PSk( ~sk ), !PPk( pk(~sk) ), !PAt( pk(~sk), %1 ),
+   Out( pk(~sk) )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Plat_sign:
+   [ PState( sk, %v ), In( ch ) ]
+  --[ PSigned( pk(sk), %v, (%v%+%1), ch ) ]->
+   [
+   PState( sk, (%v%+%1) ), !PAt( pk(sk), (%v%+%1) ),
+   Out( <'chg', %v, (%v%+%1), ch, sign(<'reg', %v, (%v%+%1), ch>, sk)> )
+   ]
+
+  // loop breaker: [0]
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RevP:
+   [ !PSk( sk ) ] --[ RevealP( pk(sk) ) ]-> [ Out( sk ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) B_setup:
+   [ !PPk( pk ), !PAt( pk, %v ), Fr( ~b ) ]
+  --[ BSetup( ~b, pk, %v ) ]->
+   [ !BPk( ~b, pk ), BReg( ~b, %v ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) B_apply:
+   [ !BPk( b, pk ), BReg( b, %v ), In( <'chg', %v, (%v%+%1), ch, sig> ) ]
+  --[
+  BApply( b, pk, %v, (%v%+%1), ch ),
+  Eq( verify(sig, <'reg', %v, (%v%+%1), ch>, pk), true )
+  ]->
+   [ BReg( b, (%v%+%1) ) ]
+
+  // loop breaker: [1]
+  /*
+  rule (modulo AC) B_apply:
+     [ !BPk( b, pk ), BReg( b, %v ), In( <'chg', %v, (%v%+%1), ch, sig> ) ]
+    --[ BApply( b, pk, %v, (%v%+%1), ch ), Eq( z, true ) ]->
+     [ BReg( b, (%v%+%1) ) ]
+    variants (modulo AC)
+    1. ch    = ch.9
+       pk    = pk.10
+       sig   = sig.11
+       z     = verify(sig.11, <'reg', %v.12, (%v.12%+%1), ch.9>, pk.10)
+       %v    = %v.12
+    
+    2. ch    = ch.11
+       pk    = pk(x.18)
+       sig   = sign(<'reg', %v.14, (%v.14%+%1), ch.11>, x.18)
+       z     = true
+       %v    = %v.14
+    // loop breaker: [1]
+  */
+
+lemma exec_two_steps:
+  exists-trace
+  "∃ b pk %v ch1 ch2 #i #j.
+    (((BApply( b, pk, %v, (%v%+%1), ch1 ) @ #i) ∧
+      (BApply( b, pk, (%v%+%1), (%v%+%1%+%1), ch2 ) @ #j)) ∧
+     (#i < #j)) ∧
+    (¬(∃ x #r. RevealP( x ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ b pk %v ch1 ch2 #i #j.
+  (BApply( b, pk, %v, (%v%+%1), ch1 ) @ #i) ∧
+  (BApply( b, pk, (%v%+%1), (%v%+%1%+%1), ch2 ) @ #j)
+ ∧
+  (#i < #j) ∧ (∀ x #r. (RevealP( x ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma plat_monotone [reuse, use_induction]:
+  all-traces
+  "∀ pk %v1 %v2 %w1 %w2 c1 c2 #i #j.
+    (((PSigned( pk, %v1, %w1, c1 ) @ #i) ∧
+      (PSigned( pk, %v2, %w2, c2 ) @ #j)) ∧
+     (#i < #j)) ⇒
+    (%v1 ⊏ %v2)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ pk %v1 %v2 %w1 %w2 c1 c2 #i #j.
+  (PSigned( pk, %v1, %w1, c1 ) @ #i) ∧ (PSigned( pk, %v2, %w2, c2 ) @ #j)
+ ∧
+  (#i < #j) ∧ (¬(%v1 ⊏ %v2))"
+*/
+by sorry
+
+lemma plat_one_per_step:
+  all-traces
+  "∀ pk %v %w1 %w2 c1 c2 #i #j.
+    ((PSigned( pk, %v, %w1, c1 ) @ #i) ∧ (PSigned( pk, %v, %w2, c2 ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ pk %v %w1 %w2 c1 c2 #i #j.
+  (PSigned( pk, %v, %w1, c1 ) @ #i) ∧ (PSigned( pk, %v, %w2, c2 ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+simplify
+by contradiction /* from formulas */
+
+lemma reg_apply_auth:
+  all-traces
+  "∀ b pk %v %w ch #i.
+    (BApply( b, pk, %v, %w, ch ) @ #i) ⇒
+    ((∃ #j. (PSigned( pk, %v, %w, ch ) @ #j) ∧ (#j < #i)) ∨
+     (∃ #r. RevealP( pk ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ b pk %v %w ch #i.
+  (BApply( b, pk, %v, %w, ch ) @ #i)
+ ∧
+  (∀ #j. (PSigned( pk, %v, %w, ch ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevealP( pk ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma reg_two_changes_same_step:
+  all-traces
+  "∀ b b2 pk %v %w %w2 c1 c2 #i #j.
+    ((BApply( b, pk, %v, %w, c1 ) @ #i) ∧
+     (BApply( b2, pk, %v, %w2, c2 ) @ #j)) ⇒
+    ((c1 = c2) ∨ (∃ #r. RevealP( pk ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ b b2 pk %v %w %w2 c1 c2 #i #j.
+  (BApply( b, pk, %v, %w, c1 ) @ #i) ∧ (BApply( b2, pk, %v, %w2, c2 ) @ #j)
+ ∧
+  (¬(c1 = c2)) ∧ (∀ #r. (RevealP( pk ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma reg_order [use_induction]:
+  all-traces
+  "∀ b pk %v1 %v2 %w1 %w2 c1 c2 #i #j.
+    (((BApply( b, pk, %v1, %w1, c1 ) @ #i) ∧
+      (BApply( b, pk, %v2, %w2, c2 ) @ #j)) ∧
+     (#i < #j)) ⇒
+    (%v1 ⊏ %v2)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ b pk %v1 %v2 %w1 %w2 c1 c2 #i #j.
+  (BApply( b, pk, %v1, %w1, c1 ) @ #i) ∧
+  (BApply( b, pk, %v2, %w2, c2 ) @ #j)
+ ∧
+  (#i < #j) ∧ (¬(%v1 ⊏ %v2))"
+*/
+by sorry
+
+lemma reg_no_repeat:
+  all-traces
+  "∀ b pk %v %w1 %w2 c1 c2 #i #j.
+    ((BApply( b, pk, %v, %w1, c1 ) @ #i) ∧
+     (BApply( b, pk, %v, %w2, c2 ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ b pk %v %w1 %w2 c1 c2 #i #j.
+  (BApply( b, pk, %v, %w1, c1 ) @ #i) ∧ (BApply( b, pk, %v, %w2, c2 ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+by sorry
+
+lemma reg_no_skip:
+  all-traces
+  "∀ b pk %v %w ch #j.
+    (BApply( b, pk, %v, %w, ch ) @ #j) ⇒
+    ((%w = (%v%+%1)) ∧
+     ((∃ #i. (BSetup( b, pk, %v ) @ #i) ∧ (#i < #j)) ∨
+      (∃ %u c #i. (BApply( b, pk, %u, %v, c ) @ #i) ∧ (#i < #j))))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ b pk %v %w ch #j.
+  (BApply( b, pk, %v, %w, ch ) @ #j)
+ ∧
+  ((¬(%w = (%v%+%1))) ∨
+   ((∀ #i. (BSetup( b, pk, %v ) @ #i) ⇒ ¬(#i < #j)) ∧
+    (∀ %u c #i. (BApply( b, pk, %u, %v, c ) @ #i) ⇒ ¬(#i < #j))))"
+*/
+by sorry
+
+lemma exec_holdback:
+  exists-trace
+  "∃ b pk %v ch #i #k.
+    ((((BSetup( b, pk, %v ) @ #i) ∧ (PSigned( pk, %v, (%v%+%1), ch ) @ #k)) ∧
+      (#i < #k)) ∧
+     (¬(∃ %w c #l. BApply( b, pk, %v, %w, c ) @ #l))) ∧
+    (¬(∃ x #r. RevealP( x ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ b pk %v ch #i #k.
+  (BSetup( b, pk, %v ) @ #i) ∧ (PSigned( pk, %v, (%v%+%1), ch ) @ #k)
+ ∧
+  (#i < #k) ∧
+  (∀ %w c #l. (BApply( b, pk, %v, %w, c ) @ #l) ⇒ ⊥) ∧
+  (∀ x #r. (RevealP( x ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma reg_apply_auth_unconditional:
+  all-traces
+  "∀ b pk %v %w ch #i.
+    (BApply( b, pk, %v, %w, ch ) @ #i) ⇒
+    (∃ #j. (PSigned( pk, %v, %w, ch ) @ #j) ∧ (#j < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ b pk %v %w ch #i.
+  (BApply( b, pk, %v, %w, ch ) @ #i)
+ ∧
+  ∀ #j. (PSigned( pk, %v, %w, ch ) @ #j) ⇒ ¬(#j < #i)"
+*/
+by sorry
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5.1
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: registry.spthy
+
+  processing time: 0.48s
+  
+  exec_two_steps (exists-trace): analysis incomplete (1 steps)
+  plat_monotone (all-traces): analysis incomplete (1 steps)
+  plat_one_per_step (all-traces): verified (2 steps)
+  reg_apply_auth (all-traces): analysis incomplete (1 steps)
+  reg_two_changes_same_step (all-traces): analysis incomplete (1 steps)
+  reg_order (all-traces): analysis incomplete (1 steps)
+  reg_no_repeat (all-traces): analysis incomplete (1 steps)
+  reg_no_skip (all-traces): analysis incomplete (1 steps)
+  exec_holdback (exists-trace): analysis incomplete (1 steps)
+  reg_apply_auth_unconditional (all-traces): analysis incomplete (1 steps)
+
+==============================================================================

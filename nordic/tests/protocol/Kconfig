@@ -1,0 +1,23 @@
+menu "NTL protocol tests"
+
+config NTL_WORK_STACK_SIZE
+	int "Stack size of the stack probes (bytes): the role work threads of nordic/Kconfig"
+	default 4096
+	help
+	  The size of the thread the stack probes of tests/protocol run in
+	  (test_wired_work_stack_data_path and the others). It is the value of
+	  CONFIG_NTL_WIRED_WORK_STACK_SIZE and CONFIG_NTL_BATTERY_WORK_STACK_SIZE
+	  of the firmware (nordic/Kconfig: default 4096), the stack of the
+	  threads the adapters run the core on.
+
+config NTL_TEST_LARGE
+	bool "The large test image: NTL_MAX_PAYLOAD = 65 535 and TC-105"
+	default n
+	help
+	  The large-payload test image: the default NTL_MAX_PAYLOAD (65 535) and
+	  the case TC-105 (472 signed registry changes, 65 608 octets). It needs
+	  more RAM than qemu_cortex_m3 has; it runs on native_sim.
+
+endmenu
+
+source "Kconfig.zephyr"

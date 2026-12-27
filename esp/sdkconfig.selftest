@@ -1,0 +1,4 @@
+# NTL firmware, ESP32-C6 — the boot self-test:
+# the conformance vectors of the core at start-up.
+#   tools/build.sh esp wired-selftest
+CONFIG_NTL_SELFTEST=y

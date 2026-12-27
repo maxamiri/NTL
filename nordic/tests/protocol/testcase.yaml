@@ -1,0 +1,49 @@
+tests:
+  ntl.protocol:
+    platform_allow:
+      - qemu_cortex_m3
+      - nrf5340dk/nrf5340/cpuapp
+      - nrf52840dongle/nrf52840
+      - nrf54l15dk/nrf54l15/cpuapp
+    tags: ntl
+    timeout: 1200
+  # The same 48 cases with CONFIG_ASSERT=n, for the images built without asserts.
+  ntl.protocol.no_assert:
+    platform_allow:
+      - qemu_cortex_m3
+      - nrf5340dk/nrf5340/cpuapp
+      - nrf52840dongle/nrf52840
+      - nrf54l15dk/nrf54l15/cpuapp
+    tags: ntl
+    timeout: 1200
+    extra_configs:
+      - CONFIG_ASSERT=n
+  # the large test image (NTL_MAX_PAYLOAD = 65 535, TC-105): the
+  # sessions are 66 kB each and TC-105 needs 65 608 octets of signed changes,
+  # more than qemu_cortex_m3 (64 kB of RAM) can hold. native_sim has the room.
+  # The nRF5340 DK does not hold this image (all vectors and the probes: it
+  # overflows its 448 kB of RAM by 469 052 octets); TC-105 on the nRF5340
+  # board is the app tc105_board/ (ntl.protocol.tc105).
+  ntl.protocol.large:
+    platform_allow:
+      - native_sim
+    tags: ntl
+    timeout: 1200
+    extra_configs:
+      - CONFIG_NTL_TEST_LARGE=y
+      - CONFIG_PSA_CRYPTO=y
+      - CONFIG_PSA_CRYPTO_DRIVER_OBERON=y
+      - CONFIG_PSA_WANT_ALG_ECDH=y
+      - CONFIG_PSA_WANT_ALG_GCM=y
+      - CONFIG_PSA_WANT_ALG_SHA_256=y
+      - CONFIG_PSA_WANT_ALG_HMAC=y
+      - CONFIG_PSA_WANT_ALG_CMAC=y
+      - CONFIG_PSA_WANT_ALG_ECDSA=y
+      - CONFIG_PSA_WANT_ALG_ECB_NO_PADDING=y
+      - CONFIG_PSA_WANT_ECC_SECP_R1_256=y
+      - CONFIG_PSA_WANT_KEY_TYPE_ECC_KEY_PAIR_IMPORT=y
+      - CONFIG_PSA_WANT_KEY_TYPE_ECC_KEY_PAIR_EXPORT=y
+      - CONFIG_PSA_WANT_KEY_TYPE_ECC_PUBLIC_KEY=y
+      - CONFIG_PSA_WANT_KEY_TYPE_AES=y
+      - CONFIG_PSA_WANT_KEY_TYPE_HMAC=y
+      - CONFIG_PSA_WANT_AES_KEY_SIZE_128=y

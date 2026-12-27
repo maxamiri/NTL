@@ -1,0 +1,11 @@
+maude tool: 'maude'
+ checking version: 3.5.1. OK.
+ checking installation: OK.
+[Theory NTL] Theory loaded
+[Theory NTL] Theory translated
+[Theory NTL] Derivation checks started
+[Theory NTL] Derivation checks ended
+[Theory NTL] Theory closed
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Step 2 (Max 5)
+[Saturating Sources] Done

@@ -1,0 +1,9964 @@
+/*
+ * NTL 1.0.0 conformance vectors and core tests — the octets of
+ * spec/conformance.md and of spec/scripts/ntl-vectors.json.
+ *
+ * One function per test case. The functions return 0 on pass and -1 on fail;
+ * ntl_vector_fail_reason() names the failing step. They print nothing: the
+ * ztest suite (tests/protocol) and the host tests run the same code.
+ */
+
+#include "ntl_vectors.h"
+
+#include <stdbool.h>
+#include <string.h>
+
+#include "ntl_accept.h"
+#include "ntl_ble.h"
+#include "ntl_binding.h"
+#include "ntl_bytes.h"
+#include "ntl_codec.h"
+#include "ntl_crypto.h"
+#include "ntl_frame154.h"
+#include "ntl_registry.h"
+#include "ntl_session.h"
+
+/* ==== BEGIN generated from spec/scripts/ntl-vectors.json ==== */
+/* Copied from spec/scripts/ntl-vectors.json by
+ * nordic/tests/protocol/gen_ntl_vectors.py; do not edit by hand. */
+#define V_SPEC "1.0.0"
+#define V_PROTOCOL_VERSION "01"
+#define V_WIRED_ID 101u
+#define V_BATTERY_ID 202u
+#define V_TIME 1767225600u
+#define V_LATITUDE_E4 (-393176)
+#define V_LONGITUDE_E4 (173840)
+#define V_WIRED_EXT "a1a2a3a4a5a60065"
+#define V_BATTERY_EXT "b1b2b3b4b5b600ca"
+#define V_PAN_ID 0x4e54
+#define V_PLATFORM_PUB "03bd629835defd5cb0f5470b7c8e34147b2baa6f2fdb61ce578f271c921b9f48f7"
+#define V_WIRED_PUB "021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24"
+#define V_BATTERY_PUB "034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba758"
+#define V_D_WIRED "000000001a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5"
+#define V_D_BATTERY "000000005a6b7c8d9eafb0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f60718293a4b"
+#define V_D_PLATFORM "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0"
+#define V_Z "c08a2f7884a9332dc87246ee7edb4d9e60cfbfb562537041db0d78d146c02a17"
+#define V_PRK "0e6c6050335e7509bc6e2bd7cda66d8e21ba87ce9297bb2d76c08aab2ae199c9"
+#define V_K_BW "20e3f93df46fafa16c8315777f6a8613"
+#define V_K_WB "c36967cb54bb0b86b7707a09fb6fa3e9"
+#define V_K_BC "00112233445566778899aabbccddeeff"
+
+typedef struct {
+	const char *signed_change;
+	const char *sig_input;
+	const char *signature;
+	uint16_t from;
+	uint16_t to;
+	uint16_t count; /* k: the entries of the change (DEF-R-5) */
+} v_change_t;
+
+typedef struct {
+	const char *name;
+	const char *broadcast;
+	const char *w;
+	const char *nonce_message;
+	const char *nonce_code_input;
+	const char *b;
+	uint16_t registry_version;
+	const char *push_payload;
+	const char *data_aad;
+	const char *data;
+	uint16_t message_number;
+	const char *fetched_payload;
+	const char *ack_aad;
+	const char *ack;
+	const char *n;
+	const char *fetched_aad;
+	const char *fetched_message;
+	const char *ack8_aad;
+	const char *ack8;
+	const char *h;          /* V4: H, 12 octets (DEF-M-10, REQ-N-17) */
+	const char *held_aad;   /* V4: 19 octets (REQ-C-7) */
+	const char *held;       /* V4: 28 octets, the ACK without a download */
+	size_t piece_size;
+	const char *pieces[8];
+	size_t change_count;
+	v_change_t changes[4];
+	const char *registry_before; /* V6, V7: the registry file */
+	const char *registry_after;
+} v_case_t;
+
+static const v_case_t v_cases[] = {
+	{
+		"V1 empty data, nothing waiting",
+		"6500000000b955692800faff10a70200d2f054be9b525df0",
+		"0102030405060708",
+		"0100000065010203040506070803e26e8cd230b3b0",
+		"0401000000650102030405060708",
+		"112233445566778899aabbcc",
+		5u,
+		"",
+		"01ca00000005000000006501020304050607080000",
+		"ca0000000500112233445566778899aabbcc0000e849db2f467475973ea49f437bc42191",
+		0u,
+		"",
+		"02650000000102030405060708e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b8550000",
+		"0000f54182f3d2717f026ecd452243d7cd26",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		0u,
+		{
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+		},
+		0u,
+		{
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+		},
+		"",
+		"",
+	},
+	{
+		"V2 12 octets of data, nothing waiting",
+		"6500000000b955692800faff10a70200d2f054be9b525df0",
+		"0102030405060708",
+		"0100000065010203040506070803e26e8cd230b3b0",
+		"0401000000650102030405060708",
+		"0f1e2d3c4b5a69788796a5b4",
+		5u,
+		"4e544c312064617461203132",
+		"01ca00000005000000006501020304050607080c00",
+		"ca00000005000f1e2d3c4b5a69788796a5b40c0095826a3151b7467da1b72ff8b90504229b2a94c69239d8398ae87763",
+		0u,
+		"",
+		"0265000000010203040506070818fbf1cbe77cce64ff09590c65b2d5aea2dcadb8c99fc58fd489b5a54926e71c0000",
+		"0000d26ad7974a5eab8c623d2bf9587f594c",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		0u,
+		{
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+		},
+		0u,
+		{
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+		},
+		"",
+		"",
+	},
+	{
+		"V3 a payload of several pieces (BLE, 64)",
+		"6500000000b955692800faff10a70200d2f054be9b525df0",
+		"0102030405060708",
+		"0100000065010203040506070803e26e8cd230b3b0",
+		"0401000000650102030405060708",
+		"00112233445566778899aabb",
+		5u,
+		"000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495",
+		"01ca00000005000000006501020304050607089600",
+		"ca000000050000112233445566778899aabb9600c584f2d4e04f6f29c88a865e6a5c70165c22cc11ea2438bd5891a09d0f73f1e4182c2ca5db4ea40dcac7a38e9c5518b1ee144ba4d536e94bd82290b753ef09bbbb1155756161f800a0ef721dea7f63984c4306cf4ab4fa0b06044c7951cee56a655f029c05b1aa645801de29918938579b0db2faf3b97827a3b22bd62d9166f578daef6f25a282ff76162f89e9a83303cae50992a69f973d02c9b316010456cf03698c3fc803",
+		0u,
+		"",
+		"02650000000102030405060708f22b2e614e92d6453612b707385038300293d2cc292b148bc5335754b5ea30fd0000",
+		"0000c8e1ee24ce7472c036cd55b57693c407",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		"",
+		64u,
+		{
+			"ca000000050000112233445566778899aabb9600c584f2d4e04f6f29c88a865e6a5c70165c22cc11ea2438bd5891a09d0f73f1e4182c2ca5db4ea40dcac7a38e",
+			"9c5518b1ee144ba4d536e94bd82290b753ef09bbbb1155756161f800a0ef721dea7f63984c4306cf4ab4fa0b06044c7951cee56a655f029c05b1aa645801de29",
+			"918938579b0db2faf3b97827a3b22bd62d9166f578daef6f25a282ff76162f89e9a83303cae50992a69f973d02c9b316010456cf03698c3fc803",
+			"",
+			"",
+			"",
+			"",
+			"",
+		},
+		0u,
+		{
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+		},
+		"",
+		"",
+	},
+	{
+		"V4 fetch of 20 octets, message number 7",
+		"6500000000b955692800faff10a70200d2f054be9b525df0",
+		"0102030405060708",
+		"0100000065010203040506070803e26e8cd230b3b0",
+		"0401000000650102030405060708",
+		"0102030405060708090a0b0c",
+		5u,
+		"4e544c312064617461203132",
+		"01ca00000005000000006501020304050607080c00",
+		"ca00000005000102030405060708090a0b0c0c00bce308aec069d89b084bcc169618c8df933be63ebace3e27aaea9713",
+		7u,
+		"404142434445464748494a4b4c4d4e4f50515253",
+		"0265000000010203040506070818fbf1cbe77cce64ff09590c65b2d5aea2dcadb8c99fc58fd489b5a54926e71c0700",
+		"070001e67c70c9848436016de067ee900dc2",
+		"a1a2a3a4a5a6a7a8a9aaabac",
+		"0365000000ca0000000102030405060708090a0b0c07001400",
+		"a1a2a3a4a5a6a7a8a9aaabac14008493c83285eec243101094834f8dff3241902c78054693cae8c12c17ab1360d5d43b32e8",
+		"05ca0000000102030405060708090a0b0c4dffa29dcd3bf6b4617312d171b5123d445759c2d704a6f1af09a65c2c836321",
+		"723e38887d82a99eda089c2146d0f526",
+		"d0d1d2d3d4d5d6d7d8d9dadb",
+		"06ca0000000102030405060708090a0b0c0700",
+		"d0d1d2d3d4d5d6d7d8d9dadb7252a15a6a70ca6c19fc199a5dab91b7",
+		0u,
+		{
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+		},
+		0u,
+		{
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+		},
+		"",
+		"",
+	},
+	{
+		"V5 not ready, message number 7",
+		"6500000000b955692800faff10a70200d2f054be9b525df0",
+		"0102030405060708",
+		"0100000065010203040506070803e26e8cd230b3b0",
+		"0401000000650102030405060708",
+		"101112131415161718191a1b",
+		5u,
+		"4e544c312064617461203132",
+		"01ca00000005000000006501020304050607080c00",
+		"ca0000000500101112131415161718191a1b0c0019a92cb1609e84a5c53c11c4f59478fc7b41501e9d14305d278bd032",
+		7u,
+		"",
+		"0265000000010203040506070818fbf1cbe77cce64ff09590c65b2d5aea2dcadb8c99fc58fd489b5a54926e71c0700",
+		"07005aa70b2192ddb2944da78185cb1ceb07",
+		"b0b1b2b3b4b5b6b7b8b9babb",
+		"0365000000ca000000101112131415161718191a1b07000000",
+		"b0b1b2b3b4b5b6b7b8b9babb000003d380ef9739ff29214b25eee5375f9a",
+		"05ca000000101112131415161718191a1be3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+		"00254e9e4c584926262f55924b3bf2c3",
+		"",
+		"",
+		"",
+		0u,
+		{
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+		},
+		0u,
+		{
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+		},
+		"",
+		"",
+	},
+	{
+		"V6 registry update: two signed changes of one entry each, message number 65535",
+		"6500000000b955692800faff10a70200d2f054be9b525df0",
+		"0102030405060708",
+		"0100000065010203040506070803e26e8cd230b3b0",
+		"0401000000650102030405060708",
+		"202122232425262728292a2b",
+		5u,
+		"4e544c312064617461203132",
+		"01ca00000005000000006501020304050607080c00",
+		"ca0000000500202122232425262728292a2b0c00acd1cd46592861f569894fa1643fc89d0800be3ec8a7ebf6f5aeeda2",
+		65535u,
+		"050006000100010000012f01034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000bfa4d42a8ae59e134eb5ddebf99efecf623d32d8138c02be801bd5aade4856dc8f6ff5acb780e5ff8eaceb41bfdda3ac208ca443a929b696ecff3e860e9e5578060007000100010000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff2c294c7b402b975642c34c2b2cd8da3883fd54eb5fbf0eafcd8f47608a8903e897a4aa725727ed56975c6f0ef95624003d3938cd7714dc44181dd381276c8f6e",
+		"0265000000010203040506070818fbf1cbe77cce64ff09590c65b2d5aea2dcadb8c99fc58fd489b5a54926e71cffff",
+		"ffff14741a52383ffcb9a5d1c6f2c97f9475",
+		"c0c1c2c3c4c5c6c7c8c9cacb",
+		"0365000000ca000000202122232425262728292a2bffff0a01",
+		"c0c1c2c3c4c5c6c7c8c9cacb0a01f00b6b4ddd16f4820322f003689c1a4b449fdd06803ddfbdf5f3b3ffc73f9a55a61f26044c1f3f6acfc87a7c19424f2e24bedf27654dd2d45eeacc25f6287aab2a4a6fc84d464be41559fbe99abd4ef0ab49ba1f316efa718196517616887e5fcf6bbad35f71147e2157d4d72930cb6b605b94d9c7e7ab8ed7bea2bad8ee3a369f97f322e78895839a266b13e948caed1eee4182c0fd62cc34481ffd20b391a5218a66e90e1537ada587cdbf166ce459843562ec8ce76106ef808ac1a8f628b37b6fbfc37bfead55d9dba55cde0250fb8a03a0612cde5a5bfa665bfb41a21d379434f1ccd991faccaea35ce68dc86bd2e11768b9f6ae4bbe086eb4369b371252f97c127b784d8d057a06dcced911202c810b1dc9978b2ff7c92a",
+		"05ca000000202122232425262728292a2b48d8d8ba81f098bcf89a627353edc355ff0e4296a77e65d6b3878ee51f185136",
+		"3febb36a120351323674642aab9babb9",
+		"",
+		"",
+		"",
+		0u,
+		{
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+		},
+		2u,
+		{
+			{ "050006000100010000012f01034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000bfa4d42a8ae59e134eb5ddebf99efecf623d32d8138c02be801bd5aade4856dc8f6ff5acb780e5ff8eaceb41bfdda3ac208ca443a929b696ecff3e860e9e5578", "4e544c2d7631207265676973747279050006000100010000012f01034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000", "bfa4d42a8ae59e134eb5ddebf99efecf623d32d8138c02be801bd5aade4856dc8f6ff5acb780e5ff8eaceb41bfdda3ac208ca443a929b696ecff3e860e9e5578", 5u, 6u, 1u },
+			{ "060007000100010000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff2c294c7b402b975642c34c2b2cd8da3883fd54eb5fbf0eafcd8f47608a8903e897a4aa725727ed56975c6f0ef95624003d3938cd7714dc44181dd381276c8f6e", "4e544c2d7631207265676973747279060007000100010000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff", "2c294c7b402b975642c34c2b2cd8da3883fd54eb5fbf0eafcd8f47608a8903e897a4aa725727ed56975c6f0ef95624003d3938cd7714dc44181dd381276c8f6e", 6u, 7u, 1u },
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+		},
+		"4e544c520200000500020000006500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f241234567812345678123456789abcdef000112233445566778899aabbccddeeff000000ca01034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000",
+		"4e544c520200000700040000006500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f241234567812345678123456789abcdef000112233445566778899aabbccddeeff0000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff000000ca01034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba758000000000000000000000000000000000000012f01034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000",
+	},
+	{
+		"V7 one signed change holds several devices, message number 65535",
+		"6500000000b955692800faff10a70200d2f054be9b525df0",
+		"0102030405060708",
+		"0100000065010203040506070803e26e8cd230b3b0",
+		"0401000000650102030405060708",
+		"303132333435363738393a3b",
+		7u,
+		"4e544c312064617461203132",
+		"01ca00000007000000006501020304050607080c00",
+		"ca0000000700303132333435363738393a3b0c00074ebda89f1cfc7fe8fe7dfb19db956522557f845ab93c86c35519b4",
+		65535u,
+		"070008000400020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f030000012f010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff3e59515ceb75e034f42906a53d630e7ee066d344dcacae01034608f6159016c5b6244d6db2475bd946657c6ff2547a2a5b5cfaa9c0102b30fb3b4381b5bd4623",
+		"0265000000010203040506070818fbf1cbe77cce64ff09590c65b2d5aea2dcadb8c99fc58fd489b5a54926e71cffff",
+		"ffff083780a2bd4da69aff9b6af48ca826ec",
+		"d0d1d2c3c4c5c6c7c8c9cacb",
+		"0365000000ca000000303132333435363738393a3bffff1001",
+		"d0d1d2c3c4c5c6c7c8c9cacb1001ef787af21be800ef098f3dbcfb5fe35c3fff9ba15d27e11a33845424fdbc147fe832e7c362983e0831583f6fec8d4e08d4b100b36a504fd26d531ee4f9b77fc5c1373d17cef60fa30d128d7310218726a4f74975210342b2491d210211b64611477f2db926a61d4982a3af6e4fad0d5582214e6319ed912ec3f6b37f2f0f478126d666c9e3dc03a65af7229ffa8fa8793f91f95bf95b0049c1e94a60a3c887162c77659d5ac9a61b8a0d968bbeac9f20f37a373cea8cd86c0dd156c33728bd92ddc0e43834dc9a1d8e3adeb37350cc5962fe06a659aaf97e64680899e0e78fc7d5bd982b53466cbb497fdff79196d4dd3d1784ed26466c37b8089030dcbe2fb74fb6d41f2f208718a1e9c490990bcb535b594457c1473f92139b93a83ab4ee51",
+		"05ca000000303132333435363738393a3bbef6289e2669ad17a21f474b21b188493a806b53b60f445739b45807ac367a8d",
+		"bfc55e874370d9d73df1ca211ebcf18b",
+		"",
+		"",
+		"",
+		0u,
+		{
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+		},
+		1u,
+		{
+			{ "070008000400020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f030000012f010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff3e59515ceb75e034f42906a53d630e7ee066d344dcacae01034608f6159016c5b6244d6db2475bd946657c6ff2547a2a5b5cfaa9c0102b30fb3b4381b5bd4623", "4e544c2d7631207265676973747279070008000400020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f030000012f010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff", "3e59515ceb75e034f42906a53d630e7ee066d344dcacae01034608f6159016c5b6244d6db2475bd946657c6ff2547a2a5b5cfaa9c0102b30fb3b4381b5bd4623", 7u, 8u, 4u },
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+			{ "", "", "", 0, 0, 0 },
+		},
+		"4e544c520200000700040000006500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f241234567812345678123456789abcdef000112233445566778899aabbccddeeff0000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff000000ca01034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba758000000000000000000000000000000000000012f01034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000",
+		"4e544c520200000800050000006500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f241234567812345678123456789abcdef000112233445566778899aabbccddeeff0000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f000000ca01034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba758000000000000000000000000000000000000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba758000000000000000000000000000000000000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff",
+	},
+};
+#define V_CASE_COUNT (sizeof(v_cases) / sizeof(v_cases[0]))
+
+typedef struct {
+	const char *case_name;
+	const char *message;
+	const char *field;
+	const char *changed;
+	const char *check;
+} v_neg_t;
+
+static const v_neg_t v_negatives[] = {
+	{ "broadcast: one bit of wiredId", "broadcast", "wiredId", "6400000000b955692800faff10a70200d2f054be9b525df0", "the code verifies under K_bc" },
+	{ "broadcast: one bit of time", "broadcast", "time", "6500000001b955692800faff10a70200d2f054be9b525df0", "the code verifies under K_bc" },
+	{ "broadcast: one bit of latitudeE4", "broadcast", "latitudeE4", "6500000000b955692900faff10a70200d2f054be9b525df0", "the code verifies under K_bc" },
+	{ "broadcast: one bit of longitudeE4", "broadcast", "longitudeE4", "6500000000b955692800faff11a70200d2f054be9b525df0", "the code verifies under K_bc" },
+	{ "broadcast: one bit of code", "broadcast", "code", "6500000000b955692800faff10a70200d3f054be9b525df0", "the code verifies under K_bc" },
+	{ "nonce message: one bit of protocolVersion", "nonceMessage", "protocolVersion", "0000000065010203040506070803e26e8cd230b3b0", "the code verifies under K_bc over 0x04 || the first 13 octets" },
+	{ "nonce message: one bit of wiredId", "nonceMessage", "wiredId", "0101000065010203040506070803e26e8cd230b3b0", "the code verifies under K_bc over 0x04 || the first 13 octets" },
+	{ "nonce message: one bit of W", "nonceMessage", "W", "0100000065000203040506070803e26e8cd230b3b0", "the code verifies under K_bc over 0x04 || the first 13 octets" },
+	{ "nonce message: one bit of code", "nonceMessage", "code", "0100000065010203040506070802e26e8cd230b3b0", "the code verifies under K_bc over 0x04 || the first 13 octets" },
+	{ "data: one bit of batteryId", "data", "batteryId", "cb00000005000102030405060708090a0b0c0c00bce308aec069d89b084bcc169618c8df933be63ebace3e27aaea9713", "the GCM tag verifies with the AAD of §3" },
+	{ "data: one bit of registryVersion", "data", "registryVersion", "ca00000004000102030405060708090a0b0c0c00bce308aec069d89b084bcc169618c8df933be63ebace3e27aaea9713", "the GCM tag verifies with the AAD of §3" },
+	{ "data: one bit of B", "data", "B", "ca00000005000002030405060708090a0b0c0c00bce308aec069d89b084bcc169618c8df933be63ebace3e27aaea9713", "the GCM tag verifies with the AAD of §3" },
+	{ "data: one bit of length", "data", "length", "ca00000005000102030405060708090a0b0c0d00bce308aec069d89b084bcc169618c8df933be63ebace3e27aaea9713", "the GCM tag verifies with the AAD of §3" },
+	{ "data: one bit of ciphertext", "data", "ciphertext", "ca00000005000102030405060708090a0b0c0c00bde308aec069d89b084bcc169618c8df933be63ebace3e27aaea9713", "the GCM tag verifies with the AAD of §3" },
+	{ "data: one bit of tag", "data", "tag", "ca00000005000102030405060708090a0b0c0c00bce308aec069d89b084bcc169718c8df933be63ebace3e27aaea9713", "the GCM tag verifies with the AAD of §3" },
+	{ "ACK: one bit of messageNumber", "ack", "messageNumber", "060001e67c70c9848436016de067ee900dc2", "the GCM tag verifies with the AAD of §3" },
+	{ "ACK: one bit of tag", "ack", "tag", "070000e67c70c9848436016de067ee900dc2", "the GCM tag verifies with the AAD of §3" },
+	{ "fetched data: one bit of N", "fetchedMessage", "N", "a0a2a3a4a5a6a7a8a9aaabac14008493c83285eec243101094834f8dff3241902c78054693cae8c12c17ab1360d5d43b32e8", "the GCM tag verifies with the AAD of §3" },
+	{ "fetched data: one bit of length", "fetchedMessage", "length", "a1a2a3a4a5a6a7a8a9aaabac15008493c83285eec243101094834f8dff3241902c78054693cae8c12c17ab1360d5d43b32e8", "the GCM tag verifies with the AAD of §3" },
+	{ "fetched data: one bit of ciphertext", "fetchedMessage", "ciphertext", "a1a2a3a4a5a6a7a8a9aaabac14008593c83285eec243101094834f8dff3241902c78054693cae8c12c17ab1360d5d43b32e8", "the GCM tag verifies with the AAD of §3" },
+	{ "fetched data: one bit of tag", "fetchedMessage", "tag", "a1a2a3a4a5a6a7a8a9aaabac14008493c83285eec243101094834f8dff3241902c78044693cae8c12c17ab1360d5d43b32e8", "the GCM tag verifies with the AAD of §3" },
+	{ "last ACK: one bit of the tag", "ack8", "tag", "733e38887d82a99eda089c2146d0f526", "the GCM tag verifies with the AAD of §3" },
+	{ "ACK without a download: one bit of H", "held", "H", "d1d1d2d3d4d5d6d7d8d9dadb7252a15a6a70ca6c19fc199a5dab91b7", "the GCM tag verifies with the AAD of §3" },
+	{ "ACK without a download: one bit of tag", "held", "tag", "d0c1d2d3d4d5d6d7d8d9dadb7252a15a6a70ca6c19fc199a5dab91b7", "the GCM tag verifies with the AAD of §3" },
+	{ "registry change: one bit of the signed input", "signedChange", "sigInput", "4f544c2d7631207265676973747279050006000100010000012f01034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000", "the ECDSA signature verifies" },
+	{ "registry change: one bit of the signature", "signedChange", "signature", "bea4d42a8ae59e134eb5ddebf99efecf623d32d8138c02be801bd5aade4856dc8f6ff5acb780e5ff8eaceb41bfdda3ac208ca443a929b696ecff3e860e9e5578", "the ECDSA signature verifies" },
+};
+#define V_NEG_COUNT (sizeof(v_negatives) / sizeof(v_negatives[0]))
+
+/* The negative cases of V7 (TC-108): each breaks one rule of DEF-R-5 /
+ * REQ-R-15 .. REQ-R-17 and is signed correctly except the first. */
+typedef struct {
+	const char *case_name;
+	const char *rule;
+	const char *signed_change;
+	const char *sig_input;
+	const char *signature;
+	int signature_verifies;
+} v_neg7_t;
+
+static const v_neg7_t v_neg7[] = {
+	{ "V7: one bit of the signature", "signature", "070008000400020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f030000012f010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeefff555c954a7dda2f44fb1ad20a0fe9dbd4fa6a3e18fb815b95ff05d8be221b3cb7688ff9abcd972019688ea31f87e6c05346b150686d8d87711e4c244a97b5f24", "4e544c2d7631207265676973747279070008000400020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f030000012f010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff", "f555c954a7dda2f44fb1ad20a0fe9dbd4fa6a3e18fb815b95ff05d8be221b3cb7688ff9abcd972019688ea31f87e6c05346b150686d8d87711e4c244a97b5f24", 0 },
+	{ "V7: count too small (3 for 4 entries)", "count", "070008000300020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f030000012f010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeffad655cd0c40123cb445429bb68cf077862d676a7dae9a9dc80be750dc4fcbed20547a6080789a57cdafa2bc3054d6a4125c767a85afb6141ba0a235c0d7a9221", "4e544c2d7631207265676973747279070008000300020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f030000012f010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff", "ad655cd0c40123cb445429bb68cf077862d676a7dae9a9dc80be750dc4fcbed20547a6080789a57cdafa2bc3054d6a4125c767a85afb6141ba0a235c0d7a9221", 1 },
+	{ "V7: count too large (5 for 4 entries)", "count", "070008000500020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f030000012f010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeefff267112f44135ed2fd20cf63d7c4309c1471e6146d357134a08f1676c18c9becf3de50a2caf1dd0a6d214674552eef4c5fca54952db48ead49b68ba03e1d35cc", "4e544c2d7631207265676973747279070008000500020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f030000012f010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff", "f267112f44135ed2fd20cf63d7c4309c1471e6146d357134a08f1676c18c9becf3de50a2caf1dd0a6d214674552eef4c5fca54952db48ead49b68ba03e1d35cc", 1 },
+	{ "V7: count 0", "count", "070008000000c06e75188767073dd7ddf616a4bfe93ee381781dec5f99e970d30bf0c0d059fa0b214667ea1a9d1471be5b648ad638906697785d81e8a51f97f1bba237b05e85", "4e544c2d7631207265676973747279070008000000", "c06e75188767073dd7ddf616a4bfe93ee381781dec5f99e970d30bf0c0d059fa0b214667ea1a9d1471be5b648ad638906697785d81e8a51f97f1bba237b05e85", 1 },
+	{ "V7: entries out of order (405 before 404)", "order", "070008000400020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f030000012f010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba758000000000000000000000000000000006587303ab18010ecc72abf571055e384a61d2b12242844880e6b84c64f5bc4b1c93c33541ab594848ff8e06ad06c96a97c6a40a79257ff3236e19a781d3cd8f1", "4e544c2d7631207265676973747279070008000400020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f030000012f010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000", "6587303ab18010ecc72abf571055e384a61d2b12242844880e6b84c64f5bc4b1c93c33541ab594848ff8e06ad06c96a97c6a40a79257ff3236e19a781d3cd8f1", 1 },
+	{ "V7: the same device twice (102 replaced twice)", "duplicate", "070008000400020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24a0a1a2a3a4a5a6a7b0b1b2b3b4b5b6b70f0e0d0c0b0a09080706050403020100010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff3d2a8e3589fecd92e17b729859dcd574f58d08c1f65effaf484576498a25cbe36a6e98059b4ea6b5b4e27fe07b96804c1f5221b2381f62b3769312fee7e1fff5", "4e544c2d7631207265676973747279070008000400020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24a0a1a2a3a4a5a6a7b0b1b2b3b4b5b6b70f0e0d0c0b0a09080706050403020100010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff", "3d2a8e3589fecd92e17b729859dcd574f58d08c1f65effaf484576498a25cbe36a6e98059b4ea6b5b4e27fe07b96804c1f5221b2381f62b3769312fee7e1fff5", 1 },
+	{ "V7: one impossible operation in the middle (remove of 250)", "operation", "070008000400020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f03000000fa010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeffc2efb6710a87cebc592820e4a35b510f20c0181ed9ecb35d650db013e86f9836da7a6ca47648910fdfb8ef5e00c34cde0cdfac44bc041eb44072fc3e953da3f3", "4e544c2d7631207265676973747279070008000400020000006600021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f03000000fa010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f24d1e2f3a4b5c69788001122334455667700112233445566778899aabbccddeeff", "c2efb6710a87cebc592820e4a35b510f20c0181ed9ecb35d650db013e86f9836da7a6ca47648910fdfb8ef5e00c34cde0cdfac44bc041eb44072fc3e953da3f3", 1 },
+};
+#define V_NEG7_COUNT (sizeof(v_neg7) / sizeof(v_neg7[0]))
+/* ==== END generated ================================================ */
+/* ==== BEGIN registry test vectors (gen_registry_vectors.py) ==== */
+/* Copied from nordic/tests/protocol/gen_registry_vectors.py (the demo
+ * platform key of conformance §2.1, test credentials, SEC-14); do
+ * not edit by hand. */
+#define REG_SEVERAL_CHANGE "050006000400020000006500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f03000000ca010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff00112233445566778899aabbccddeeff83a7e582a3d497cb2872abee55fcdaf3f3e67802bcd45278faf747587f4a31c9f9defcfad709161a758fe75b7c863badca965da0f1298ffc30dab486b35daade"
+#define REG_SEVERAL_BEFORE "4e544c520200000500020000006500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f241234567812345678123456789abcdef000112233445566778899aabbccddeeff000000ca01034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000"
+#define REG_SEVERAL_AFTER "4e544c520200000600030000006500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f0000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba758000000000000000000000000000000000000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff00112233445566778899aabbccddeeff"
+#define REG_IMPOSSIBLE_FIRST "0500060004000300000032020000006500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff102132435465768798a9bacbdcedfe0f010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff00112233445566778899aabbccddeeff9c4b0fd0c18360cfeb5e9b04c828d7a73ee9bbf429f89c1235a49b18f2f8880933307cb12250f8f30e467ed775edc414e9f4174804a0b557509d4410e08d3ffe"
+#define REG_IMPOSSIBLE_MIDDLE "05000600040003000000ca020000012c01034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff00112233445566778899aabbccddeeffba259281c8f503c608b7b853e44d6ea916a982c22a821ed2670280d65d5dd0a91cbb520a3cfadb6ffdb3e9d497de1df204121882949820c93dcc57934e51b355"
+#define REG_IMPOSSIBLE_LAST "05000600040003000000ca010000019401034081abe6356bd585b3fe8a764fe0c2fa5a3b3c232a8a041f9b9b2e4f092ba75800000000000000000000000000000000010000019500021c4e364de9b0dae6d5cfd5f1aee849548c982529a17187ef4144828db1154f2401020304050607088899aabbccddeeff00112233445566778899aabbccddeeff03000003e7887a0c45f20a23b5e9d0d724ecd9e8c1cdda5a680672af16f7d9c5e30882880fa97c0cfdfc030f98bd343de1047e37a336f49a5c974732ff65cbc5f493c2571b"
+#define REG_LARGE_SIG "e2e777512289f3dc6b3d6f1ff20810a3438b5fdb23cd5bee8d2b94a731f4e86c5cdabb628655717a532cd1dc266391b05f21be91dd73ed981eed18945c46c18d"
+#define REG_LARGE_AFTER_SHA256 "cad0b0c3c8d43de552c3fc929ef120c4f7fcb51f6631e8edfef267b7856e6e82"
+/* ==== END registry test vectors ==== */
+
+static const char *g_fail;
+
+const char *ntl_vector_fail_reason(void)
+{
+	return g_fail != NULL ? g_fail : "";
+}
+
+#define FAIL(m)                                                               \
+	do {                                                                  \
+		g_fail = (m);                                                 \
+		return -1;                                                    \
+	} while (0)
+
+static int hex_val(char c)
+{
+	if (c >= '0' && c <= '9') {
+		return c - '0';
+	}
+	if (c >= 'a' && c <= 'f') {
+		return c - 'a' + 10;
+	}
+	if (c >= 'A' && c <= 'F') {
+		return c - 'A' + 10;
+	}
+	return -1;
+}
+
+/* Decodes a hex string; returns the octets or -1 (does not fail the test). */
+static int hbin(const char *h, uint8_t *out, size_t cap)
+{
+	size_t n;
+
+	if (h == NULL) {
+		return 0;
+	}
+	n = strlen(h) / 2;
+	if (n > cap) {
+		return -1;
+	}
+	for (size_t i = 0; i < n; i++) {
+		int hi = hex_val(h[2 * i]);
+		int lo = hex_val(h[2 * i + 1]);
+
+		if (hi < 0 || lo < 0) {
+			return -1;
+		}
+		out[i] = (uint8_t)((hi << 4) | lo);
+	}
+	return (int)n;
+}
+
+static int hequal(const uint8_t *b, size_t n, const char *hex, const char *what)
+{
+	uint8_t tmp[1024];
+	int m = hbin(hex, tmp, sizeof(tmp));
+
+	if (m < 0) {
+		FAIL(what);
+	}
+	if ((size_t)m != n) {
+		FAIL(what);
+	}
+	if (n > 0 && memcmp(b, tmp, n) != 0) {
+		FAIL(what);
+	}
+	return 0;
+}
+
+/* ------------------------------------------------------------------------- */
+/* TC-1, TC-2: the demo key pair, ECDH and the key schedule                  */
+/* ------------------------------------------------------------------------- */
+
+static int tc1_ecdh(void)
+{
+	uint8_t d_w[32], d_b[32], pub[65], comp[33], peer[65], z[32];
+
+	if (hbin(V_D_WIRED, d_w, sizeof(d_w)) != 32 ||
+	    hbin(V_D_BATTERY, d_b, sizeof(d_b)) != 32) {
+		FAIL("TC-1 key octets");
+	}
+	if (ntl_ecdh_public_key(d_w, pub) != NTL_OK) {
+		FAIL("TC-1 public key of the wired device");
+	}
+	if (ntl_ecdh_compress_public(pub, comp) != NTL_OK) {
+		FAIL("TC-1 compress");
+	}
+	if (hequal(comp, 33, V_WIRED_PUB, "TC-1 wired public key") != 0) {
+		return -1;
+	}
+	if (ntl_ecdh_public_key(d_b, pub) != NTL_OK ||
+	    ntl_ecdh_compress_public(pub, comp) != NTL_OK) {
+		FAIL("TC-1 battery public key");
+	}
+	if (hequal(comp, 33, V_BATTERY_PUB, "TC-1 battery public key") != 0) {
+		return -1;
+	}
+	/* Z from the battery's private key and the wired device's public key */
+	if (hbin(V_WIRED_PUB, comp, sizeof(comp)) != 33 ||
+	    ntl_p256_decompress(comp, peer) != NTL_OK) {
+		FAIL("TC-1 decompress wired key");
+	}
+	if (ntl_ecdh_shared_secret(d_b, peer, z) != NTL_OK) {
+		FAIL("TC-1 ECDH");
+	}
+	if (hequal(z, 32, V_Z, "TC-1 Z") != 0) {
+		return -1;
+	}
+	return 0;
+}
+
+static int tc2_key_schedule(void)
+{
+	uint8_t z[32], prk[32], k_bw[16], k_wb[16];
+
+	if (hbin(V_Z, z, sizeof(z)) != 32) {
+		FAIL("TC-2 Z");
+	}
+	if (ntl_hkdf_extract(NULL, 0, z, 32, prk) != NTL_OK) {
+		FAIL("TC-2 HKDF extract");
+	}
+	if (hequal(prk, 32, V_PRK, "TC-2 PRK") != 0) {
+		return -1;
+	}
+	if (ntl_key_schedule(z, k_bw, k_wb) != NTL_OK) {
+		FAIL("TC-2 key schedule");
+	}
+	if (hequal(k_bw, 16, V_K_BW, "TC-2 K_BW") != 0) {
+		return -1;
+	}
+	if (hequal(k_wb, 16, V_K_WB, "TC-2 K_WB") != 0) {
+		return -1;
+	}
+	return 0;
+}
+
+/* TC-4 (RFC 5869 Appendix A.1), TC-5 and TC-6 (NIST CAVP), TC-7 */
+static int tc4_hkdf(void)
+{
+	static const uint8_t salt[13] = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x05,
+					  0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b,
+					  0x0c };
+	static const uint8_t info[10] = { 0xf0, 0xf1, 0xf2, 0xf3, 0xf4,
+					  0xf5, 0xf6, 0xf7, 0xf8, 0xf9 };
+	uint8_t ikm[22], prk[32], okm[42];
+
+	memset(ikm, 0x0b, sizeof(ikm));
+	if (ntl_hkdf_extract(salt, sizeof(salt), ikm, sizeof(ikm), prk) !=
+	    NTL_OK) {
+		FAIL("TC-4 extract");
+	}
+	if (hequal(prk, 32,
+		   "077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5",
+		   "TC-4 PRK") != 0) {
+		return -1;
+	}
+	if (ntl_hkdf_expand(prk, info, sizeof(info), okm, sizeof(okm)) !=
+	    NTL_OK) {
+		FAIL("TC-4 expand");
+	}
+	if (hequal(okm, 42,
+		   "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865",
+		   "TC-4 OKM") != 0) {
+		return -1;
+	}
+	return 0;
+}
+
+static int tc5_gcm(void)
+{
+	uint8_t k[16], iv[12], pt[16], aad[16], ct[32], back[16];
+
+	if (hbin("c939cc13397c1d37de6ae0e1cb7c423c", k, 16) != 16 ||
+	    hbin("b3d8cc017cbb89b39e0f67e2", iv, 12) != 12 ||
+	    hbin("c3b3c41f113a31b73d9a5cd432103069", pt, 16) != 16 ||
+	    hbin("24825602bd12a984e0092d3e448eda5f", aad, 16) != 16) {
+		FAIL("TC-5 inputs");
+	}
+	if (ntl_aead_seal(k, iv, aad, 16, pt, 16, ct) != NTL_OK) {
+		FAIL("TC-5 seal");
+	}
+	if (hequal(ct, 16, "93fe7d9e9bfd10348a5606e5cafa7354",
+		   "TC-5 ciphertext") != 0) {
+		return -1;
+	}
+	if (hequal(ct + 16, 16, "0032a1dc85f1c9786925a2e71d8272dd",
+		   "TC-5 tag") != 0) {
+		return -1;
+	}
+	if (ntl_aead_open(k, iv, aad, 16, ct, 16, back) != NTL_OK ||
+	    memcmp(back, pt, 16) != 0) {
+		FAIL("TC-5 open");
+	}
+	return 0;
+}
+
+static int tc6_gcm_empty(void)
+{
+	uint8_t k[16], iv[12], tag[16];
+
+	if (hbin("11754cd72aec309bf52f7687212e8957", k, 16) != 16 ||
+	    hbin("3c819d9a9bed087615030b65", iv, 12) != 12) {
+		FAIL("TC-6 inputs");
+	}
+	if (ntl_aead_seal(k, iv, NULL, 0, NULL, 0, tag) != NTL_OK) {
+		FAIL("TC-6 seal");
+	}
+	if (hequal(tag, 16, "250327c674aaf477aef2675748cf6971", "TC-6 tag") !=
+	    0) {
+		return -1;
+	}
+	if (ntl_aead_open(k, iv, NULL, 0, tag, 0, NULL) != NTL_OK) {
+		FAIL("TC-6 open");
+	}
+	return 0;
+}
+
+static int tc7_tag_rejection(void)
+{
+	uint8_t k[16], iv[12], pt[16], aad[16], ct[32];
+
+	if (hbin("c939cc13397c1d37de6ae0e1cb7c423c", k, 16) != 16 ||
+	    hbin("b3d8cc017cbb89b39e0f67e2", iv, 12) != 12 ||
+	    hbin("c3b3c41f113a31b73d9a5cd432103069", pt, 16) != 16 ||
+	    hbin("24825602bd12a984e0092d3e448eda5f", aad, 16) != 16) {
+		FAIL("TC-7 inputs");
+	}
+	if (ntl_aead_seal(k, iv, aad, 16, pt, 16, ct) != NTL_OK) {
+		FAIL("TC-7 seal");
+	}
+	ct[16 + 15] ^= 0x01u;
+	if (ntl_aead_open(k, iv, aad, 16, ct, 16, pt) != NTL_OUTCOME_BAD_TAG) {
+		FAIL("TC-7 a changed tag must be refused");
+	}
+	return 0;
+}
+
+/* ------------------------------------------------------------------------- */
+/* The vectors V1 ... V6                                                     */
+/* ------------------------------------------------------------------------- */
+
+static const v_case_t *find_case(const char *name)
+{
+	for (size_t i = 0; i < V_CASE_COUNT; i++) {
+		const char *n = v_cases[i].name;
+
+		if (strncmp(n, name, strlen(name)) == 0) {
+			return &v_cases[i];
+		}
+	}
+	return NULL;
+}
+
+static int run_vector(const v_case_t *v)
+{
+	uint8_t k_bc[16], k_bw[16], k_wb[16], w[8], b[12], nn[12];
+	uint8_t payload[600], fetched[600], buf[1024], aad[64], hash[32];
+	uint8_t nonce_msg[21], ci[14], nonce_out[21];
+	ntl_record_t rec;
+	ntl_data_header_t dh;
+	ntl_fetched_header_t fh;
+	size_t n = 0;
+	uint16_t number = 0;
+	int plen = hbin(v->push_payload, payload, sizeof(payload));
+	int flen = hbin(v->fetched_payload, fetched, sizeof(fetched));
+	int rc;
+
+	if (hbin(V_K_BC, k_bc, 16) != 16 || hbin(V_K_BW, k_bw, 16) != 16 ||
+	    hbin(V_K_WB, k_wb, 16) != 16 || hbin(v->w, w, 8) != 8 ||
+	    hbin(v->b, b, 12) != 12 || plen < 0 || flen < 0 ||
+	    (size_t)plen > NTL_MAX_PAYLOAD || (size_t)flen > NTL_MAX_PAYLOAD) {
+		FAIL("vector inputs");
+	}
+
+	/* the broadcast */
+	rec.device_id = V_WIRED_ID;
+	rec.time = V_TIME;
+	rec.latitude_e4 = V_LATITUDE_E4;
+	rec.longitude_e4 = V_LONGITUDE_E4;
+	if (ntl_broadcast_payload_encode(&rec, k_bc, buf) != NTL_OK) {
+		FAIL("broadcast encode");
+	}
+	if (hequal(buf, 24, v->broadcast, "broadcast octets") != 0) {
+		return -1;
+	}
+	if (ntl_broadcast_payload_decode(buf, 24, &rec, aad) != NTL_OK ||
+	    rec.device_id != V_WIRED_ID || rec.time != V_TIME) {
+		FAIL("broadcast decode");
+	}
+	if (!ntl_broadcast_mac_ok(k_bc, buf)) {
+		FAIL("broadcast code");
+	}
+
+	/* the nonce message and its code input */
+	if (ntl_nonce_code_input(NTL_PROTOCOL_VERSION, V_WIRED_ID, w, ci) !=
+	    NTL_OK) {
+		FAIL("nonce code input");
+	}
+	if (hequal(ci, 14, v->nonce_code_input, "nonceCodeInput") != 0) {
+		return -1;
+	}
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w, k_bc,
+				     nonce_msg) != NTL_OK) {
+		FAIL("nonce message encode");
+	}
+	if (hequal(nonce_msg, 21, v->nonce_message, "nonceMessage") != 0) {
+		return -1;
+	}
+	{
+		uint8_t ver = 0, wid_out = 0, w_out[8], code[8];
+		uint32_t wid = 0;
+
+		if (ntl_nonce_message_decode(nonce_msg, 21, &ver, &wid, w_out,
+					     code) != NTL_OK ||
+		    ver != NTL_PROTOCOL_VERSION || wid != V_WIRED_ID ||
+		    memcmp(w_out, w, 8) != 0) {
+			FAIL("nonce message decode");
+		}
+		(void)wid_out;
+	}
+	if (ntl_nonce_message_code_ok(k_bc, nonce_msg) != NTL_OK) {
+		FAIL("nonce message code");
+	}
+	memcpy(nonce_out, nonce_msg, 21);
+
+	/* the data message */
+	if (ntl_data_aad(V_BATTERY_ID, v->registry_version, V_WIRED_ID, w,
+			 (uint16_t)plen, aad) != NTL_OK) {
+		FAIL("data AAD");
+	}
+	if (hequal(aad, 21, v->data_aad, "dataAad") != 0) {
+		return -1;
+	}
+	if (ntl_data_seal(k_bw, V_BATTERY_ID, v->registry_version, b,
+			  V_WIRED_ID, w, payload, (size_t)plen, buf,
+			  sizeof(buf)) != NTL_OK) {
+		FAIL("data seal");
+	}
+	if (hequal(buf, (size_t)36 + (size_t)plen, v->data, "data octets") !=
+	    0) {
+		return -1;
+	}
+	if (ntl_data_length_check(buf, (size_t)36 + (size_t)plen, &dh) !=
+	    NTL_OK) {
+		FAIL("data length check");
+	}
+	if (dh.battery_id != V_BATTERY_ID ||
+	    dh.registry_version != v->registry_version ||
+	    dh.length != (uint16_t)plen || memcmp(dh.b, b, 12) != 0) {
+		FAIL("data header");
+	}
+	/* open in place: the plaintext replaces the ciphertext */
+	rc = ntl_data_open(k_bw, V_WIRED_ID, w, buf, (size_t)36 + (size_t)plen,
+			   &dh, &n);
+	if (rc != NTL_OK || n != (size_t)plen ||
+	    (plen > 0 && memcmp(buf + 20, payload, n) != 0)) {
+		FAIL("data open");
+	}
+
+	/* the ACK */
+	if (ntl_sha256(payload, (size_t)plen, hash) != NTL_OK) {
+		FAIL("push hash");
+	}
+	if (ntl_ack_aad(V_WIRED_ID, w, hash, v->message_number, aad) !=
+	    NTL_OK) {
+		FAIL("ack AAD");
+	}
+	if (hequal(aad, 47, v->ack_aad, "ackAad") != 0) {
+		return -1;
+	}
+	if (ntl_ack_seal(k_wb, b, V_WIRED_ID, w, hash, v->message_number,
+			 buf) != NTL_OK) {
+		FAIL("ack seal");
+	}
+	if (hequal(buf, 18, v->ack, "ack octets") != 0) {
+		return -1;
+	}
+	if (ntl_ack_open(k_wb, b, V_WIRED_ID, w, hash, buf, 18, &number) !=
+	    NTL_OK) {
+		FAIL("ack open");
+	}
+	if (number != v->message_number) {
+		FAIL("ack message number");
+	}
+
+	/* the fetched data and the last ACK (V4, V5, V6) */
+	if (v->fetched_message[0] != '\0') {
+		if (hbin(v->n, nn, 12) != 12) {
+			FAIL("N");
+		}
+		if (ntl_fetched_aad(V_WIRED_ID, V_BATTERY_ID, b,
+				    v->message_number, (uint16_t)flen,
+				    aad) != NTL_OK) {
+			FAIL("fetched AAD");
+		}
+		if (hequal(aad, 25, v->fetched_aad, "fetchedAad") != 0) {
+			return -1;
+		}
+		if (ntl_fetched_seal(k_wb, nn, V_WIRED_ID, V_BATTERY_ID, b,
+				     v->message_number, fetched, (size_t)flen,
+				     buf, sizeof(buf)) != NTL_OK) {
+			FAIL("fetched seal");
+		}
+		if (hequal(buf, (size_t)30 + (size_t)flen,
+			   v->fetched_message, "fetchedMessage") != 0) {
+			return -1;
+		}
+		if (ntl_fetched_length_check(buf, (size_t)30 + (size_t)flen,
+					     &fh) != NTL_OK ||
+		    fh.length != (uint16_t)flen) {
+			FAIL("fetched length");
+		}
+		if (ntl_fetched_open(k_wb, V_WIRED_ID, V_BATTERY_ID, b,
+				     v->message_number, buf,
+				     (size_t)30 + (size_t)flen, &fh, &n) !=
+		    NTL_OK) {
+			FAIL("fetched open");
+		}
+		if (n != (size_t)flen ||
+		    (flen > 0 && memcmp(buf + 14, fetched, n) != 0)) {
+			FAIL("fetched payload");
+		}
+		if (ntl_sha256(fetched, (size_t)flen, hash) != NTL_OK) {
+			FAIL("fetched hash");
+		}
+		if (ntl_ack8_aad(V_BATTERY_ID, b, hash, aad) != NTL_OK) {
+			FAIL("ack8 AAD");
+		}
+		if (hequal(aad, 49, v->ack8_aad, "ack8Aad") != 0) {
+			return -1;
+		}
+		if (ntl_ack8_seal(k_bw, nn, V_BATTERY_ID, b, hash, buf) !=
+		    NTL_OK) {
+			FAIL("ack8 seal");
+		}
+		if (hequal(buf, 16, v->ack8, "ack8 octets") != 0) {
+			return -1;
+		}
+		if (ntl_ack8_open(k_bw, nn, V_BATTERY_ID, b, hash, buf, 16) !=
+		    NTL_OK) {
+			FAIL("ack8 open");
+		}
+	}
+
+	/* the ACK without a download (V4: H, heldAad, held; DEF-M-10) */
+	if (v->held[0] != '\0') {
+		uint8_t h[NTL_NONCE_LEN];
+
+		if (hbin(v->h, h, NTL_NONCE_LEN) != (int)NTL_NONCE_LEN) {
+			FAIL("H");
+		}
+		if (ntl_held_aad(V_BATTERY_ID, b, v->message_number, aad) !=
+		    NTL_OK) {
+			FAIL("held AAD");
+		}
+		if (hequal(aad, NTL_HELD_AAD_LEN, v->held_aad, "heldAad") != 0) {
+			return -1;
+		}
+		if (ntl_held_seal(k_bw, h, V_BATTERY_ID, b, v->message_number,
+				  buf) != NTL_OK) {
+			FAIL("held seal");
+		}
+		if (hequal(buf, NTL_HELD_LEN, v->held, "held octets") != 0) {
+			return -1;
+		}
+		if (ntl_held_open(k_bw, V_BATTERY_ID, b, v->message_number, buf,
+				  NTL_HELD_LEN) != NTL_OK) {
+			FAIL("held open");
+		}
+	}
+
+	/* the pieces of V3 */
+	if (v->piece_size != 0 && v->pieces[0][0] != '\0') {
+		size_t total = (size_t)36 + (size_t)plen;
+
+		for (size_t i = 0; i < 8 && v->pieces[i][0] != '\0'; i++) {
+			size_t off = 0, plen_piece = 0;
+			uint8_t tmp[1024];
+			int m = hbin(v->pieces[i], tmp, sizeof(tmp));
+
+			if (ntl_piece_at(total, v->piece_size, i, &off,
+					 &plen_piece) != NTL_OK) {
+				FAIL("piece index");
+			}
+			if (m < 0 || (size_t)m != plen_piece ||
+			    memcmp(v->data + 2 * off, v->pieces[i],
+				   2 * plen_piece) != 0) {
+				FAIL("piece octets");
+			}
+		}
+		if (ntl_pieces_count(total, v->piece_size) != 3u) {
+			FAIL("V3: 186 octets in 3 pieces of 64");
+		}
+	}
+
+	/* the signed changes of V6 (one entry each) and V7 (four entries in
+	 * one change: DEF-R-5) */
+	for (size_t i = 0; i < v->change_count; i++) {
+		const uint8_t *raw;
+		ntl_change_t ch;
+		uint8_t signed_change[512];
+		uint8_t platform[33];
+		uint8_t sig_in[512];
+		size_t raw_len = strlen(v->changes[i].signed_change) / 2;
+		size_t in_len = strlen(v->changes[i].sig_input) / 2;
+
+		if (raw_len > sizeof(signed_change) || in_len > sizeof(sig_in) ||
+		    hbin(v->changes[i].signed_change, signed_change,
+			 sizeof(signed_change)) < 0) {
+			FAIL("change hex");
+		}
+		raw = signed_change;
+		rc = ntl_change_parse(raw, raw_len, &ch);
+		if (rc != NTL_OK || ch.from_version != v->changes[i].from ||
+		    ch.to_version != v->changes[i].to ||
+		    ch.count != v->changes[i].count) {
+			FAIL("change parse");
+		}
+		if (ch.raw_len != raw_len) {
+			FAIL("change length");
+		}
+		rc = ntl_change_sig_input(&ch, sig_in, sizeof(sig_in));
+		if (rc < 0 || (size_t)rc != in_len) {
+			FAIL("sigInput build");
+		}
+		if (hequal(sig_in, (size_t)rc, v->changes[i].sig_input,
+			   "sigInput") != 0) {
+			return -1;
+		}
+		if (hequal(ch.signature, 64, v->changes[i].signature,
+			   "signature") != 0) {
+			return -1;
+		}
+		if (hbin(V_PLATFORM_PUB, platform, 33) != 33) {
+			FAIL("platform key");
+		}
+		if (ntl_change_verify(platform, &ch) != NTL_OK) {
+			FAIL("change signature");
+		}
+	}
+	/* the registry before, the change applied to it, the registry after
+	 * (V6: two changes; V7: one change of four entries) */
+	if (v->registry_before[0] != '\0' && v->registry_after[0] != '\0') {
+		/* on the 8 kB stack of a test case; V7, the largest, needs
+		 * 328 octets. Not static: the image for qemu_cortex_m3 has no
+		 * RAM to spare (see tests/protocol/prj.conf). */
+		uint8_t before[384], after[384], work[384], list[384];
+		uint8_t platform[33];
+		size_t before_len = strlen(v->registry_before) / 2;
+		size_t after_len = strlen(v->registry_after) / 2;
+		size_t list_len = 0;
+		ntl_registry_holder_t holder;
+		size_t applied = 0, used = 0;
+
+		if (before_len > sizeof(before) ||
+		    after_len > sizeof(after) ||
+		    hbin(v->registry_before, before, sizeof(before)) < 0 ||
+		    hbin(v->registry_after, after, sizeof(after)) < 0 ||
+		    hbin(V_PLATFORM_PUB, platform, 33) != 33) {
+			FAIL("registry before/after hex");
+		}
+		for (size_t i = 0; i < v->change_count; i++) {
+			size_t n = strlen(v->changes[i].signed_change) / 2;
+
+			if (list_len + n > sizeof(list) ||
+			    hbin(v->changes[i].signed_change,
+				 list + list_len, sizeof(list) - list_len) < 0) {
+				FAIL("change list hex");
+			}
+			list_len += n;
+		}
+		if (ntl_registry_holder_init(&holder, work, sizeof(work),
+					     before, before_len) != NTL_OK) {
+			FAIL("registry before");
+		}
+		if (ntl_registry_apply_list(&holder, platform, list, list_len,
+					    NULL, NULL, NULL, &applied,
+					    &used) != NTL_OK ||
+		    applied != v->change_count || used != list_len) {
+			FAIL("the changes applied");
+		}
+		if (holder.len != after_len ||
+		    memcmp(holder.buf, after, after_len) != 0) {
+			FAIL("registry after");
+		}
+	}
+	(void)nonce_out;
+	return 0;
+}
+
+/* ------------------------------------------------------------------------- */
+/* The negative cases (conformance.md §2.3)                                   */
+/* ------------------------------------------------------------------------- */
+
+static int run_negatives(void)
+{
+	const v_case_t *v4 = find_case("V4");
+	uint8_t k_bc[16], k_bw[16], k_wb[16], w4[8], b4[12], n4[12];
+	uint8_t changed[1024];
+	uint16_t number = 0;
+
+	if (v4 == NULL) {
+		FAIL("V4 not found");
+	}
+	if (hbin(V_K_BC, k_bc, 16) != 16 || hbin(V_K_BW, k_bw, 16) != 16 ||
+	    hbin(V_K_WB, k_wb, 16) != 16 || hbin(v4->w, w4, 8) != 8 ||
+	    hbin(v4->b, b4, 12) != 12 || hbin(v4->n, n4, 12) != 12) {
+		FAIL("negative keys");
+	}
+	for (size_t i = 0; i < V_NEG_COUNT; i++) {
+		const v_neg_t *ng = &v_negatives[i];
+		int m = hbin(ng->changed, changed, sizeof(changed));
+
+		if (m < 0) {
+			FAIL("negative hex");
+		}
+		if (strcmp(ng->message, "broadcast") == 0) {
+			if (m != 24 || ntl_broadcast_mac_ok(k_bc, changed)) {
+				FAIL("broadcast negative accepted");
+			}
+		} else if (strcmp(ng->message, "nonceMessage") == 0) {
+			if (m != 21 ||
+			    ntl_nonce_message_code_ok(k_bc, changed) == NTL_OK) {
+				FAIL("nonce message negative accepted");
+			}
+		} else if (strcmp(ng->message, "data") == 0) {
+			uint8_t payload[600];
+			ntl_data_header_t dh;
+			size_t plen = 0;
+			uint8_t hash[32];
+			int ok = 0;
+
+			if (hbin(v4->push_payload, payload, sizeof(payload)) <
+			    0) {
+				FAIL("payload hex");
+			}
+			if (ntl_sha256(payload,
+				       (size_t)(strlen(v4->push_payload) / 2),
+				       hash) != NTL_OK) {
+				FAIL("hash");
+			}
+			if (m >= 20 &&
+			    ntl_data_length_check(changed, (size_t)m, &dh) ==
+				    NTL_OK) {
+				ok = ntl_data_open(k_bw, V_WIRED_ID, w4, changed,
+						   (size_t)m, &dh,
+						   &plen) == NTL_OK;
+			}
+			if (ok) {
+				FAIL("data negative accepted");
+			}
+		} else if (strcmp(ng->message, "ack") == 0) {
+			uint8_t hash[32];
+
+			if (ntl_sha256(NULL, 0, hash) != NTL_OK) {
+				FAIL("hash");
+			}
+			{
+				uint8_t payload[600];
+				size_t plen = (size_t)(strlen(v4->push_payload) /
+						       2);
+
+				if (hbin(v4->push_payload, payload,
+					 sizeof(payload)) < 0 ||
+				    ntl_sha256(payload, plen, hash) != NTL_OK) {
+					FAIL("hash");
+				}
+			}
+			if (m == 18 &&
+			    ntl_ack_open(k_wb, b4, V_WIRED_ID, w4, hash,
+					 changed, 18, &number) == NTL_OK) {
+				FAIL("ack negative accepted");
+			}
+		} else if (strcmp(ng->message, "fetchedMessage") == 0) {
+			ntl_fetched_header_t fh;
+			int ok = 0;
+
+			if (m >= 14 &&
+			    ntl_fetched_length_check(changed, (size_t)m,
+						     &fh) == NTL_OK) {
+				size_t flen = 0;
+
+				ok = ntl_fetched_open(k_wb, V_WIRED_ID,
+						      V_BATTERY_ID, b4,
+						      v4->message_number, changed,
+						      (size_t)m, &fh,
+						      &flen) == NTL_OK;
+			}
+			if (ok) {
+				FAIL("fetched negative accepted");
+			}
+		} else if (strcmp(ng->message, "ack8") == 0) {
+			uint8_t fetched[600], hash[32];
+			int flen = hbin(v4->fetched_payload, fetched,
+					sizeof(fetched));
+
+			if (flen < 0 ||
+			    ntl_sha256(fetched, (size_t)flen, hash) != NTL_OK) {
+				FAIL("hash");
+			}
+			if (m == 16 &&
+			    ntl_ack8_open(k_bw, n4, V_BATTERY_ID, b4, hash,
+					  changed, 16) == NTL_OK) {
+				FAIL("ack8 negative accepted");
+			}
+		} else if (strcmp(ng->message, "held") == 0) {
+			if (m == NTL_HELD_LEN &&
+			    ntl_held_open(k_bw, V_BATTERY_ID, b4,
+					  v4->message_number, changed,
+					  (size_t)m) == NTL_OK) {
+				FAIL("held negative accepted");
+			}
+		} else if (strcmp(ng->message, "signedChange") == 0) {
+			uint8_t platform[33];
+			uint8_t sig[64], input[512];
+			size_t in_len = strlen(v_cases[5].changes[0].sig_input) / 2;
+
+			if (hbin(V_PLATFORM_PUB, platform, 33) != 33 ||
+			    hbin(v_cases[5].changes[0].signature, sig, 64) !=
+				    64 ||
+			    in_len > sizeof(input) ||
+			    hbin(v_cases[5].changes[0].sig_input, input,
+				 sizeof(input)) < 0) {
+				FAIL("signed change vector");
+			}
+			if (strcmp(ng->field, "sigInput") == 0) {
+				if (ntl_ecdsa_verify(platform, changed,
+						     (size_t)m, sig) == NTL_OK) {
+					FAIL("sigInput negative accepted");
+				}
+			} else {
+				if (ntl_ecdsa_verify(platform, input, in_len,
+						     changed) == NTL_OK) {
+					FAIL("signature negative accepted");
+				}
+			}
+		} else {
+			FAIL("unknown negative message");
+		}
+	}
+	return 0;
+}
+
+/* ------------------------------------------------------------------------- */
+/* V7: one signed change that holds several devices (TC-107, TC-108)   */
+/* ------------------------------------------------------------------------- */
+
+/* The structure of V7's change without any signature check: the count, the
+ * entries in ascending order, the change and its length, the sigInput (21 + S
+ * octets) and the signature octets. Runs also where ECDSA cannot (host). */
+static int v7_parse(void)
+{
+	const v_case_t *v7 = find_case("V7");
+	const v_change_t *c;
+	ntl_change_t ch;
+	ntl_change_iter_t it;
+	uint8_t raw[512];
+	uint8_t sig_in[512];
+	uint8_t op;
+	const uint8_t *body;
+	size_t body_len;
+	uint32_t id;
+	uint32_t prev = 0;
+	size_t n = 0;
+	size_t len;
+	int rc;
+
+	if (v7 == NULL || v7->change_count != 1u) {
+		FAIL("V7 not found");
+	}
+	c = &v7->changes[0];
+	len = strlen(c->signed_change) / 2;
+	if (len > sizeof(raw) ||
+	    hbin(c->signed_change, raw, sizeof(raw)) < 0) {
+		FAIL("V7 change hex");
+	}
+	rc = ntl_change_parse(raw, len, &ch);
+	if (rc != NTL_OK || ch.from_version != c->from ||
+	    ch.to_version != c->to || ch.count != c->count || ch.count != 4u ||
+	    ch.raw_len != len || ch.change_len != 2u + ch.entries_len) {
+		FAIL("V7 change parse");
+	}
+	if (ch.change_len != 204u || ch.raw_len != 272u) {
+		FAIL("V7 change 272 octets (6 + 71 + 5 + 55 + 71 + 64)");
+	}
+	/* the k entries in strictly ascending device-ID order, each operation
+	 * with the body its role gives (REQ-R-15) */
+	ntl_change_iter_init(&ch, &it);
+	while (ntl_change_iter_next(&it, &op, &body, &body_len, &id) ==
+	       NTL_OK) {
+		if (id <= prev) {
+			FAIL("V7 entries not ascending");
+		}
+		prev = id;
+		if (op == 0x03u && body_len != 4u) {
+			FAIL("V7 a remove is 4 octets");
+		}
+		if (op != 0x03u &&
+		    body_len != ntl_registry_entry_len(body[4])) {
+			FAIL("V7 an entry has the length of its role");
+		}
+		n++;
+	}
+	if (n != 4u || it.index != 4u || it.left != 0u) {
+		FAIL("V7 four entries");
+	}
+	rc = ntl_change_sig_input(&ch, sig_in, sizeof(sig_in));
+	if (rc != 223 || hequal(sig_in, (size_t)rc, c->sig_input,
+				"V7 sigInput") != 0) {
+		return -1;
+	}
+	if (hequal(ch.signature, 64, c->signature, "V7 signature") != 0) {
+		return -1;
+	}
+	return 0;
+}
+
+/* TC-108: the seven negative cases of V7 — a change of several entries that
+ * breaks one rule of DEF-R-5 / REQ-R-15 .. REQ-R-17. Each is signed correctly
+ * except the first, so a device that checked only the signature would accept
+ * it. Nothing of it is applied: the registry stays at version 7, octet for
+ * octet. The outcome is the one the rule names: BAD_TAG for the signature,
+ * BAD_STATE for the count, the order, the repeated device and the impossible
+ * operation. `with_ecdsa` false leaves out the two cases that reach the
+ * signature check (the host tests have a stand-in that verifies no signature)
+ * and runs the five the structure alone refuses. */
+static int negatives_v7(bool with_ecdsa)
+{
+	const v_case_t *v7 = find_case("V7");
+	uint8_t before[512];
+	uint8_t platform[33];
+	size_t before_len;
+	size_t ran = 0;
+
+	if (v7 == NULL) {
+		FAIL("V7 not found");
+	}
+	before_len = strlen(v7->registry_before) / 2;
+	if (before_len == 0 || before_len > sizeof(before) ||
+	    hbin(v7->registry_before, before, sizeof(before)) < 0 ||
+	    hbin(V_PLATFORM_PUB, platform, 33) != 33) {
+		FAIL("V7 registry before");
+	}
+	for (size_t i = 0; i < V_NEG7_COUNT; i++) {
+		const v_neg7_t *ng = &v_neg7[i];
+		uint8_t signed_change[512];
+		uint8_t work[512];
+		size_t len = strlen(ng->signed_change) / 2;
+		ntl_registry_holder_t holder;
+		size_t applied = 1;
+		size_t used = 0;
+		int rc;
+		int want;
+
+		if (!with_ecdsa && (strcmp(ng->rule, "signature") == 0 ||
+				    strcmp(ng->rule, "operation") == 0)) {
+			continue; /* needs the real signature check */
+		}
+		if (len > sizeof(signed_change) ||
+		    hbin(ng->signed_change, signed_change,
+			 sizeof(signed_change)) < 0) {
+			FAIL("negativesV7 hex");
+		}
+		if (ntl_registry_holder_init(&holder, work, sizeof(work),
+					     before, before_len) != NTL_OK ||
+		    holder.view.version != 7) {
+			FAIL("negativesV7 registry before");
+		}
+		rc = ntl_registry_apply_list(&holder, platform, signed_change,
+					     len, NULL, NULL, NULL, &applied,
+					     &used);
+		if (rc == NTL_OK || applied != 0) {
+			FAIL(ng->case_name); /* accepted, or something applied */
+		}
+		if (holder.len != before_len ||
+		    memcmp(holder.buf, before, before_len) != 0) {
+			FAIL("negativesV7: nothing of the change may be applied");
+		}
+		want = strcmp(ng->rule, "signature") == 0 ?
+			       NTL_OUTCOME_BAD_TAG : NTL_OUTCOME_BAD_STATE;
+		if (rc != want) {
+			FAIL(ng->case_name); /* refused at another rule */
+		}
+		ran++;
+	}
+	if (ran == 0u || (with_ecdsa && ran != V_NEG7_COUNT)) {
+		FAIL("negativesV7 cases");
+	}
+	return 0;
+}
+
+static int run_negatives_v7(void)
+{
+	return negatives_v7(true);
+}
+
+/* The five negative cases of V7 the structure alone refuses (count, order,
+ * repeated device): no signature is checked, so the host tests run them. */
+static int v7_negatives_struct(void)
+{
+	return negatives_v7(false);
+}
+
+/* ------------------------------------------------------------------------- */
+/* a signed change that holds several entries — applied in one step,   */
+/* refused as a whole, undone when the store refuses the commit, and a change */
+/* of several hundred entries                                                 */
+/* ------------------------------------------------------------------------- */
+
+/* The store of these tests (ntl_store.h): the registry file the device holds
+ * and a commit that can be made to fail. A refused commit leaves the file as
+ * it was, which is the old registry the holder reads back (REQ-R-18). */
+typedef struct {
+	uint8_t file[2048];
+	size_t len;
+	uint16_t version;
+	bool refuse; /* the commit of the next change fails */
+	int commits;
+} t280_store_t;
+
+static bool t280_commit(void *ctx, const uint8_t *file, size_t len,
+			uint16_t version, const uint8_t *change,
+			size_t change_len)
+{
+	t280_store_t *s = ctx;
+
+	(void)change;
+	(void)change_len;
+	s->commits++;
+	if (s->refuse || len > sizeof(s->file)) {
+		return false; /* the store refuses; its file is the old one */
+	}
+	memcpy(s->file, file, len);
+	s->len = len;
+	s->version = version;
+	return true;
+}
+
+static bool t280_reload(void *ctx, uint8_t *buf, size_t cap, size_t *len)
+{
+	t280_store_t *s = ctx;
+
+	if (s->len == 0u || s->len > cap) {
+		return false;
+	}
+	memcpy(buf, s->file, s->len);
+	*len = s->len;
+	return true;
+}
+
+static void t280_store_init(t280_store_t *s, const uint8_t *file, size_t len,
+			    uint16_t version)
+{
+	memset(s, 0, sizeof(*s));
+	memcpy(s->file, file, len);
+	s->len = len;
+	s->version = version;
+}
+
+/* One change of four entries (replace 101, remove 202, add 404, add 405) on
+ * the demo registry at version 5: applied in one step (version 6, every entry
+ * of the change), and — when the store refuses the commit — the registry is
+ * octet for octet the old one (add, replace and remove in one change). */
+static int t280_several(void)
+{
+	uint8_t before[256], after[512], work[512], chg[512];
+	uint8_t platform[33];
+	size_t before_len = strlen(REG_SEVERAL_BEFORE) / 2;
+	size_t after_len = strlen(REG_SEVERAL_AFTER) / 2;
+	size_t chg_len = strlen(REG_SEVERAL_CHANGE) / 2;
+	ntl_registry_holder_t holder;
+	t280_store_t store;
+	size_t applied = 0, used = 0;
+	int rc;
+
+	if (before_len > sizeof(before) || after_len > sizeof(after) ||
+	    chg_len > sizeof(chg) ||
+	    hbin(REG_SEVERAL_BEFORE, before, sizeof(before)) < 0 ||
+	    hbin(REG_SEVERAL_AFTER, after, sizeof(after)) < 0 ||
+	    hbin(REG_SEVERAL_CHANGE, chg, sizeof(chg)) < 0 ||
+	    hbin(V_PLATFORM_PUB, platform, 33) != 33) {
+		FAIL("T280 several: hex");
+	}
+	/* (1) no store: the change applies, one version, all four entries */
+	if (ntl_registry_holder_init(&holder, work, sizeof(work), before,
+				     before_len) != NTL_OK) {
+		FAIL("T280 several: the registry before");
+	}
+	rc = ntl_registry_apply_list(&holder, platform, chg, chg_len, NULL, NULL,
+				     NULL, &applied, &used);
+	if (rc != NTL_OK || applied != 1u || used != chg_len) {
+		FAIL("T280 several: one change of four entries applies");
+	}
+	if (holder.view.version != 6u || holder.view.entry_count != 3u ||
+	    holder.len != after_len ||
+	    memcmp(holder.buf, after, after_len) != 0) {
+		FAIL("T280 several: the registry after (version 6: 101 replaced, 202 gone, 404 and 405 added)");
+	}
+	/* (2) the store refuses the commit: the registry is octet for octet the
+	 * old one and its version stays 5; nothing of the change is kept */
+	t280_store_init(&store, before, before_len, 5u);
+	store.refuse = true;
+	if (ntl_registry_holder_init(&holder, work, sizeof(work), before,
+				     before_len) != NTL_OK) {
+		FAIL("T280 several: the registry before (store)");
+	}
+	applied = 7u;
+	used = 0u;
+	rc = ntl_registry_apply_list(&holder, platform, chg, chg_len,
+				     t280_commit, t280_reload, &store, &applied,
+				     &used);
+	if (rc != NTL_OUTCOME_BAD_STATE || applied != 0u ||
+	    store.commits != 1) {
+		FAIL("T280 several: a refused commit is a failed change");
+	}
+	if (holder.len != before_len ||
+	    memcmp(holder.buf, before, before_len) != 0 ||
+	    holder.view.version != 5u || holder.view.entry_count != 2u) {
+		FAIL("T280 several: the registry after a refused commit is the old one, octet for octet");
+	}
+	/* (3) the store accepts: the file it holds is the registry after */
+	store.refuse = false;
+	if (ntl_registry_holder_init(&holder, work, sizeof(work), before,
+				     before_len) != NTL_OK) {
+		FAIL("T280 several: the registry before (commit)");
+	}
+	rc = ntl_registry_apply_list(&holder, platform, chg, chg_len,
+				     t280_commit, t280_reload, &store, &applied,
+				     &used);
+	if (rc != NTL_OK || applied != 1u || store.commits != 2 ||
+	    store.version != 6u || store.len != after_len ||
+	    memcmp(store.file, after, after_len) != 0) {
+		FAIL("T280 several: the committed file");
+	}
+	return 0;
+}
+
+/* An impossible entry first, in the middle and last: the whole change fails,
+ * nothing of it is applied (REQ-R-17 all or nothing) and the registry is
+ * octet for octet the old one. The other entries of each change are possible
+ * and its signature is valid. */
+static int t280_impossible(void)
+{
+	const char *const cases[3] = { REG_IMPOSSIBLE_FIRST,
+				       REG_IMPOSSIBLE_MIDDLE,
+				       REG_IMPOSSIBLE_LAST };
+	uint8_t before[256], work[512], chg[512];
+	uint8_t platform[33];
+	size_t before_len = strlen(REG_SEVERAL_BEFORE) / 2;
+
+	if (before_len > sizeof(before) ||
+	    hbin(REG_SEVERAL_BEFORE, before, sizeof(before)) < 0 ||
+	    hbin(V_PLATFORM_PUB, platform, 33) != 33) {
+		FAIL("T280 impossible: hex");
+	}
+	for (size_t i = 0; i < 3u; i++) {
+		size_t chg_len = strlen(cases[i]) / 2;
+		ntl_registry_holder_t holder;
+		t280_store_t store;
+		size_t applied = 1u, used = 0;
+		int rc;
+
+		if (chg_len > sizeof(chg) ||
+		    hbin(cases[i], chg, sizeof(chg)) < 0) {
+			FAIL("T280 impossible: change hex");
+		}
+		t280_store_init(&store, before, before_len, 5u);
+		if (ntl_registry_holder_init(&holder, work, sizeof(work),
+					     before, before_len) != NTL_OK) {
+			FAIL("T280 impossible: the registry before");
+		}
+		rc = ntl_registry_apply_list(&holder, platform, chg, chg_len,
+					     t280_commit, t280_reload, &store,
+					     &applied, &used);
+		if (rc != NTL_OUTCOME_BAD_STATE || applied != 0u ||
+		    store.commits != 0) {
+			FAIL("T280 impossible: the change fails and commits nothing");
+		}
+		if (holder.len != before_len ||
+		    memcmp(holder.buf, before, before_len) != 0 ||
+		    holder.view.version != 5u) {
+			FAIL("T280 impossible: nothing of the change may be applied");
+		}
+	}
+	return 0;
+}
+
+#if NTL_MAX_PAYLOAD >= 65535
+/* A change of several hundred entries (300 adds, 16 570 octets): its octets
+ * are built here, its signature is the one of the vector, the signed input is
+ * hashed in parts and the registry after is checked by its SHA-256. The large
+ * test image only (CONFIG_NTL_TEST_LARGE, native_sim): the change is larger
+ * than a payload of the small image (NTL_MAX_PAYLOAD 512, qemu_cortex_m3). */
+static int t280_large(void)
+{
+	static uint8_t work[20000];
+	static uint8_t chg[17000];
+	uint8_t before[256], sig[64], digest[64];
+	uint8_t platform[33], pub[33];
+	ntl_registry_holder_t holder;
+	size_t before_len = strlen(REG_SEVERAL_BEFORE) / 2;
+	size_t at;
+	size_t applied = 0, used = 0;
+	ntl_change_t ch;
+	int rc;
+
+	if (before_len > sizeof(before) ||
+	    hbin(REG_SEVERAL_BEFORE, before, sizeof(before)) < 0 ||
+	    hbin(V_PLATFORM_PUB, platform, 33) != 33 ||
+	    hbin(V_BATTERY_PUB, pub, 33) != 33 ||
+	    hbin(REG_LARGE_SIG, sig, sizeof(sig)) != 64) {
+		FAIL("T280 large: hex");
+	}
+	/* from 5 to 6, k = 300, add battery devices 5000 .. 5299 */
+	ntl_put_u16le(chg, 5u);
+	ntl_put_u16le(chg + 2, 6u);
+	ntl_put_u16le(chg + 4, 300u);
+	at = 6u;
+	for (uint32_t i = 0; i < 300u; i++) {
+		chg[at] = 0x01u; /* add */
+		ntl_put_u32be(chg + at + 1, 5000u + i);
+		chg[at + 5] = NTL_REGISTRY_ROLE_BATTERY;
+		memcpy(chg + at + 6, pub, 33);
+		memset(chg + at + 39, 0, 16); /* the 16-octet record is zero */
+		at += 55u;
+	}
+	if (at != 6u + 300u * 55u) {
+		FAIL("T280 large: the entries");
+	}
+	memcpy(chg + at, sig, 64);
+	at += 64u;
+	if (at != 16570u) {
+		FAIL("T280 large: 16 570 octets (6 + 16 500 + 64)");
+	}
+	/* the signed input (16 521 octets) is as long as a payload: verify() hashes
+	 * it in parts and holds no copy of it */
+	rc = ntl_change_parse(chg, at, &ch);
+	if (rc != NTL_OK || ch.count != 300u || ch.raw_len != at ||
+	    ch.entries_len != 300u * 55u) {
+		FAIL("T280 large: parse");
+	}
+	if (ntl_change_verify(platform, &ch) != NTL_OK) {
+		FAIL("T280 large: the signature of the 300 entries");
+	}
+	if (ntl_registry_holder_init(&holder, work, sizeof(work), before,
+				     before_len) != NTL_OK) {
+		FAIL("T280 large: the registry before");
+	}
+	rc = ntl_registry_apply_list(&holder, platform, chg, at, NULL, NULL,
+				     NULL, &applied, &used);
+	if (rc != NTL_OK || applied != 1u || used != at) {
+		FAIL("T280 large: the change applies");
+	}
+	if (holder.view.version != 6u || holder.view.entry_count != 302u ||
+	    holder.len != before_len + 300u * 54u) {
+		FAIL("T280 large: version 6, 302 entries, 16 334 octets");
+	}
+	if (ntl_sha256(holder.buf, holder.len, digest) != NTL_OK ||
+	    hequal(digest, 32, REG_LARGE_AFTER_SHA256, "T280 large after") !=
+		    0) {
+		FAIL("T280 large: the registry after (SHA-256)");
+	}
+	return 0;
+}
+#endif /* NTL_MAX_PAYLOAD >= 65535 */
+
+/* A signed change that stops before its signature (truncated, REQ-R-15): the
+ * list is not a change, nothing is applied (BAD_STATE). Runs in the host
+ * tests too: no signature is checked. */
+static int t280_truncated(void)
+{
+	const v_case_t *v7 = find_case("V7");
+	uint8_t chg[512], work[512], before[512];
+	uint8_t platform[33];
+	size_t len;
+	size_t before_len;
+	ntl_registry_holder_t holder;
+	size_t applied = 1u, used = 0;
+	int rc;
+
+	if (v7 == NULL) {
+		FAIL("V7 not found");
+	}
+	len = strlen(v7->changes[0].signed_change) / 2;
+	before_len = strlen(v7->registry_before) / 2;
+	if (len > sizeof(chg) || before_len > sizeof(before) ||
+	    hbin(v7->changes[0].signed_change, chg, sizeof(chg)) < 0 ||
+	    hbin(v7->registry_before, before, sizeof(before)) < 0 ||
+	    hbin(V_PLATFORM_PUB, platform, 33) != 33) {
+		FAIL("T280 truncated: hex");
+	}
+	/* one octet short of the signature, then the middle of the entries */
+	for (size_t cut = 1u; cut <= 2u; cut++) {
+		size_t n = (cut == 1u) ? len - 1u : 100u;
+
+		if (ntl_registry_holder_init(&holder, work, sizeof(work),
+					     before, before_len) != NTL_OK) {
+			FAIL("T280 truncated: the registry before");
+		}
+		rc = ntl_registry_apply_list(&holder, platform, chg, n, NULL,
+					     NULL, NULL, &applied, &used);
+		if (rc != NTL_OUTCOME_BAD_STATE || applied != 0u) {
+			FAIL("T280 truncated: a change that stops short is not a change");
+		}
+		if (holder.len != before_len ||
+		    memcmp(holder.buf, before, before_len) != 0 ||
+		    holder.view.version != 7u) {
+			FAIL("T280 truncated: nothing may be applied");
+		}
+	}
+	return 0;
+}
+
+/* ------------------------------------------------------------------------- */
+/* TC-21: the demo registry                                                   */
+/* ------------------------------------------------------------------------- */
+
+static int build_demo_registry(uint8_t *out, size_t cap, size_t *len,
+			       uint16_t version)
+{
+	ntl_registry_entry_t e[2];
+	int rc;
+
+	memset(e, 0, sizeof(e));
+	e[0].device_id = V_WIRED_ID;
+	e[0].role = NTL_REGISTRY_ROLE_WIRED;
+	e[1].device_id = V_BATTERY_ID;
+	e[1].role = NTL_REGISTRY_ROLE_BATTERY;
+	if (hbin(V_WIRED_PUB, e[0].public_key, 33) != 33 ||
+	    hbin(V_BATTERY_PUB, e[1].public_key, 33) != 33 ||
+	    hbin("1234567812345678123456789abcdef0", e[0].service_uuid, 16) !=
+		    16 || hbin(V_K_BC, e[0].broadcast_key, 16) != 16) {
+		return NTL_ERR_FORMAT;
+	}
+	rc = ntl_registry_encode(e, 2, version, out, cap);
+	if (rc != NTL_OK) {
+		return rc;
+	}
+	*len = (size_t)10 + 70 + 54;
+	return NTL_OK;
+}
+
+static int tc21_demo_registry(void)
+{
+	uint8_t file[256];
+	size_t len = 0;
+	ntl_registry_t reg;
+	ntl_registry_entry_t e;
+
+	if (build_demo_registry(file, sizeof(file), &len, 5) != NTL_OK) {
+		FAIL("registry encode");
+	}
+	if (len != 134) {
+		FAIL("registry size 134");
+	}
+	if (ntl_registry_decode(file, len, &reg) != NTL_OK || reg.version != 5 ||
+	    reg.entry_count != 2) {
+		FAIL("registry decode");
+	}
+	if (ntl_registry_lookup(&reg, V_WIRED_ID, NTL_REGISTRY_ROLE_WIRED,
+				&e) != NTL_OK ||
+	    memcmp(e.broadcast_key, "\x00\x11\x22\x33\x44\x55\x66\x77\x88\x99"
+				     "\xaa\xbb\xcc\xdd\xee\xff",
+		   16) != 0) {
+		FAIL("registry lookup wired");
+	}
+	if (ntl_registry_lookup(&reg, V_BATTERY_ID,
+				NTL_REGISTRY_ROLE_BATTERY, &e) != NTL_OK ||
+	    ntl_registry_lookup(&reg, V_WIRED_ID, NTL_REGISTRY_ROLE_BATTERY,
+				&e) != NTL_ERR_NOT_FOUND) {
+		FAIL("registry lookup battery / role");
+	}
+	return 0;
+}
+
+/* ------------------------------------------------------------------------- */
+/* The core on a wire: the two sessions of state.md §6 driven against each     */
+/* other through their commands and events (real crypto, the demo keys)        */
+/* ------------------------------------------------------------------------- */
+
+#define H_BIG 160u /* the largest payload of the session tests */
+
+static const char *g_push_12 = "4e544c312064617461203132"; /* "NTL1 data 12" */
+static const char *g_fetch_20 =
+	"404142434445464748494a4b4c4d4e4f50515253"; /* V4's fetched payload */
+
+static void h_kbc(uint8_t k[16]) { (void)hbin(V_K_BC, k, 16); }
+static void h_kbw(uint8_t k[16]) { (void)hbin(V_K_BW, k, 16); }
+static void h_kwb(uint8_t k[16]) { (void)hbin(V_K_WB, k, 16); }
+
+typedef struct {
+	uint8_t reg[512];
+	size_t reglen;
+	uint8_t kept[1024]; /* the largest list of the cases: the two changes of V6, 266 octets */
+	size_t keptlen;
+	uint8_t pkey[33];
+	int has_pkey;
+	int commits;      /* commits called */
+	int fail_commit_at; /* 1: the first commit fails, 2: the second ... */
+} h_store_t;
+
+static bool st_registry_get(void *ctx, uint8_t *buf, size_t cap, size_t *len)
+{
+	h_store_t *s = ctx;
+
+	if (s->reglen == 0 || s->reglen > cap) {
+		return false;
+	}
+	memcpy(buf, s->reg, s->reglen);
+	*len = s->reglen;
+	return true;
+}
+
+static bool st_registry_commit(void *ctx, const uint8_t *file, size_t len,
+			       uint16_t version)
+{
+	h_store_t *s = ctx;
+
+	(void)version;
+	s->commits++;
+	if (s->fail_commit_at != 0 && s->commits >= s->fail_commit_at) {
+		return false; /* a power loss before the write lands */
+	}
+	if (len > sizeof(s->reg)) {
+		return false;
+	}
+	memcpy(s->reg, file, len);
+	s->reglen = len;
+	return true;
+}
+
+static const uint8_t *st_changes_get(void *ctx, size_t *len)
+{
+	h_store_t *s = ctx;
+
+	*len = s->keptlen;
+	return s->keptlen > 0 ? s->kept : NULL;
+}
+
+static bool st_changes_append(void *ctx, const uint8_t *list, size_t len)
+{
+	h_store_t *s = ctx;
+
+	if (s->keptlen + len > sizeof(s->kept)) {
+		return false;
+	}
+	memcpy(s->kept + s->keptlen, list, len);
+	s->keptlen += len;
+	return true;
+}
+
+static bool st_pkey_get(void *ctx, uint8_t out[33])
+{
+	h_store_t *s = ctx;
+
+	if (!s->has_pkey) {
+		return false;
+	}
+	memcpy(out, s->pkey, 33);
+	return true;
+}
+
+typedef struct {
+	ntl_wired_t w;
+	ntl_battery_t b;
+	h_store_t ws, bs;
+	uint8_t w_regbuf[512];
+	uint8_t b_regbuf[512];
+	ntl_store_t wstore, bstore;
+	bool pulled;
+	size_t max_piece;
+	bool connected;
+	bool spoil_ack8; /* one bit of the last ACK is changed on the way */
+	bool drop_ack8;  /* a last ACK or an ACK without a download is lost */
+	bool no_wired; /* the battery alone: its commands only captured */
+	uint32_t now;
+	uint8_t offer[H_BIG];
+	size_t offer_len;
+	bool timer_on[8];
+	uint32_t timer_ms[8];
+	uint8_t data[H_BIG];
+	size_t data_len;
+	uint32_t data_id;
+	uint16_t data_rv;
+	int data_calls;
+	uint16_t deliv_num;
+	bool deliv_ok;
+	int deliv_calls;
+	uint32_t deliv_id;
+	uint8_t fetched[H_BIG];
+	size_t fetched_len;
+	uint16_t fetched_num;
+	uint32_t fetch_outcome;
+	int fetch_calls;
+	int bcast_calls;
+	uint32_t bcast_time;
+	int32_t bcast_lat, bcast_lon;
+	uint32_t outcome;
+	int have_outcome;
+	int closes;
+	int bcloses;
+	int refuses;
+	int nonce_msgs;
+	int acks;
+	int ack8s;
+	int refusal_bytes;
+	uint8_t refusal_value;
+	uint16_t ack_number;
+	/* REQ-A-25: the application's decision before the fetch: the
+	 * number it received last (a fetch reported with OK) and what it was
+	 * asked. The harness answers as the bench applications do: no to that
+	 * number only. */
+	uint16_t last_fetch_ok;
+	int wants_calls;
+	uint16_t wants_number;
+	uint8_t last_wire[320];
+	size_t last_wire_len;
+	uint8_t last_wire_kind;
+	uint32_t last_request;
+	int requests;
+} h_t;
+
+static h_t g_h; /* static: the session buffers are large */
+
+typedef struct {
+	int type;
+	uint8_t kind;
+	uint32_t code;
+	uint64_t arg;
+	uint32_t sender_id, battery_id;
+	uint16_t registry_version, message_number;
+	bool delivered;
+	uint8_t data[160];
+	size_t len;
+} h_cmd_t;
+
+typedef struct {
+	bool wired;
+	h_cmd_t c;
+} h_qitem_t;
+
+#define H_Q 16
+static h_qitem_t g_q[H_Q];
+static uint8_t g_qh;
+static uint8_t g_qt;
+static int g_overflow;
+
+static uint32_t h_time(void *ctx)
+{
+	return ((h_t *)ctx)->now;
+}
+
+static int h_keys(void *ctx, uint32_t peer_id, uint8_t role, uint8_t k_bw[16],
+		  uint8_t k_wb[16])
+{
+	(void)ctx;
+	if ((role == NTL_REGISTRY_ROLE_BATTERY && peer_id == V_BATTERY_ID) ||
+	    (role == NTL_REGISTRY_ROLE_WIRED && peer_id == V_WIRED_ID)) {
+		h_kbw(k_bw);
+		h_kwb(k_wb);
+		return NTL_OK;
+	}
+	return NTL_ERR_NOT_FOUND;
+}
+
+static void h_data(void *ctx, uint32_t sender_id, const uint8_t *payload,
+		   size_t len, uint16_t registry_version)
+{
+	h_t *h = ctx;
+
+	if (len > sizeof(h->data)) {
+		len = sizeof(h->data);
+	}
+	h->data_calls++;
+	h->data_id = sender_id;
+	h->data_rv = registry_version;
+	if (len > 0 && payload != NULL) {
+		memcpy(h->data, payload, len);
+	}
+	h->data_len = len;
+}
+
+static void h_delivery(void *ctx, uint32_t battery_id, uint16_t number,
+		       bool delivered)
+{
+	h_t *h = ctx;
+
+	h->deliv_calls++;
+	h->deliv_id = battery_id;
+	h->deliv_num = number;
+	h->deliv_ok = delivered;
+}
+
+static void h_fetch(void *ctx, uint32_t outcome, uint16_t number,
+		    const uint8_t *payload, size_t len)
+{
+	h_t *h = ctx;
+
+	h->fetch_calls++;
+	h->fetch_outcome = outcome;
+	h->fetched_num = number;
+	if (outcome == NTL_OUTCOME_OK) {
+		h->last_fetch_ok = number; /* REQ-A-25: received */
+	}
+	if (len > sizeof(h->fetched)) {
+		len = sizeof(h->fetched);
+	}
+	if (len > 0 && payload != NULL) {
+		memcpy(h->fetched, payload, len);
+	}
+	h->fetched_len = len;
+}
+
+/* REQ-A-25: the application is asked with the message number of the ACK and
+ * says no to the number it received last only (a fetch reported with OK). */
+static bool h_wants(void *ctx, uint16_t number)
+{
+	h_t *h = ctx;
+
+	h->wants_calls++;
+	h->wants_number = number;
+	return number != h->last_fetch_ok;
+}
+
+static void h_broadcast(void *ctx, uint32_t time, int32_t lat, int32_t lon)
+{
+	h_t *h = ctx;
+
+	h->bcast_calls++;
+	h->bcast_time = time;
+	h->bcast_lat = lat;
+	h->bcast_lon = lon;
+}
+
+static void h_init(h_t *h, bool pulled, size_t max_piece, uint16_t w_version,
+		   uint16_t b_version)
+{
+	ntl_wired_config_t wcfg;
+	ntl_battery_config_t bcfg;
+	uint8_t pkey[33];
+
+	memset(h, 0, sizeof(*h));
+	g_qh = 0;
+	g_qt = 0;
+	g_overflow = 0;
+	h->now = V_TIME;
+	h->pulled = pulled;
+	h->max_piece = max_piece;
+	(void)hbin(V_PLATFORM_PUB, pkey, 33);
+	memcpy(h->ws.pkey, pkey, 33);
+	memcpy(h->bs.pkey, pkey, 33);
+	h->ws.has_pkey = 1;
+	h->bs.has_pkey = 1;
+	(void)build_demo_registry(h->ws.reg, sizeof(h->ws.reg), &h->ws.reglen,
+				  w_version);
+	(void)build_demo_registry(h->bs.reg, sizeof(h->bs.reg), &h->bs.reglen,
+				  b_version);
+
+	h->wstore.registry_get = st_registry_get;
+	h->wstore.registry_commit = st_registry_commit;
+	h->wstore.changes_get = st_changes_get;
+	h->wstore.changes_append = st_changes_append;
+	h->wstore.platform_key_get = st_pkey_get;
+	h->wstore.ctx = &h->ws;
+	h->bstore = h->wstore;
+	h->bstore.ctx = &h->bs;
+
+	memset(&wcfg, 0, sizeof(wcfg));
+	wcfg.own_id = V_WIRED_ID;
+	wcfg.registry_buf = h->w_regbuf;
+	wcfg.registry_cap = sizeof(h->w_regbuf);
+	wcfg.keys = h_keys;
+	wcfg.key_ctx = h;
+	wcfg.store = &h->wstore;
+	wcfg.time_now = h_time;
+	wcfg.time_ctx = h;
+	wcfg.params.broadcast_period_ms = 1000;
+	wcfg.params.broadcast_restart_after_exchange_ms = 2000;
+	wcfg.binding.max_piece = (uint16_t)max_piece;
+	wcfg.binding.pulled = pulled;
+	ntl_wired_init(&h->w, &wcfg);
+
+	memset(&bcfg, 0, sizeof(bcfg));
+	bcfg.own_id = V_BATTERY_ID;
+	bcfg.registry_buf = h->b_regbuf;
+	bcfg.registry_cap = sizeof(h->b_regbuf);
+	bcfg.keys = h_keys;
+	bcfg.key_ctx = h;
+	bcfg.store = &h->bstore;
+	bcfg.params.read_timeout_ms = 5000;
+	bcfg.params.write_timeout_ms = 5000;
+	bcfg.params.ack_timeout_ms = 5000;
+	bcfg.params.cooldown_ms = 8000;
+	bcfg.params.retry_max = 2;
+	bcfg.params.not_ready_max = 2;
+	bcfg.params.not_ready_wait_ms = 2000;
+	bcfg.binding.max_piece = (uint16_t)max_piece;
+	bcfg.binding.pulled = pulled;
+	bcfg.on_fetch = h_fetch;
+	bcfg.fetch_ctx = h;
+	bcfg.on_broadcast = h_broadcast;
+	bcfg.broadcast_ctx = h;
+	ntl_battery_init(&h->b, &bcfg);
+}
+
+static void h_set_position(h_t *h)
+{
+	(void)ntl_wired_set_position(&h->w, V_LATITUDE_E4, V_LONGITUDE_E4);
+}
+
+/* ---- the wire ------------------------------------------------------------ */
+
+
+
+/* The commands of a session go into a small queue of the harness: the wire
+ * is driven iteratively, so that no long recursion of command lists sits on
+ * the stack (the qemu_cortex_m3 build has 16 kB of thread stack). */
+
+
+static bool g_q_running;
+static void h_drive(h_t *h);
+static void w_execute(h_t *h, const h_cmd_t *c);
+static void b_execute(h_t *h, const h_cmd_t *c);
+
+/* Copies the commands of a wired list into the queue (one item each). */
+static void h_enqueue_w(const ntl_wcommands_t *cmds)
+{
+	for (size_t i = 0; cmds != NULL && i < cmds->count; i++) {
+		const ntl_wcommand_t *c = &cmds->cmd[i];
+
+		if ((uint8_t)(g_qt - g_qh) >= H_Q) {
+			g_overflow++;
+			return;
+		}
+		{
+			h_qitem_t *it = &g_q[g_qt % H_Q];
+
+			g_qt++;
+			memset(it, 0, sizeof(*it));
+			it->wired = true;
+			it->c.type = (int)c->type;
+			it->c.kind = c->kind;
+			it->c.code = c->code;
+			it->c.arg = c->arg;
+			it->c.sender_id = c->sender_id;
+			it->c.battery_id = c->battery_id;
+			it->c.registry_version = c->registry_version;
+			it->c.message_number = c->message_number;
+			it->c.delivered = c->delivered;
+			it->c.len = c->len < sizeof(it->c.data)
+					   ? c->len
+					   : sizeof(it->c.data);
+			if (c->data != NULL && it->c.len > 0) {
+				memcpy(it->c.data, c->data, it->c.len);
+			}
+		}
+	}
+}
+
+static void h_enqueue_b(const ntl_bcommands_t *cmds)
+{
+	for (size_t i = 0; cmds != NULL && i < cmds->count; i++) {
+		const ntl_bcommand_t *c = &cmds->cmd[i];
+		h_qitem_t *it;
+
+		if ((uint8_t)(g_qt - g_qh) >= H_Q) {
+			g_overflow++;
+			return;
+		}
+		it = &g_q[g_qt % H_Q];
+		g_qt++;
+		memset(it, 0, sizeof(*it));
+		it->wired = false;
+		it->c.type = (int)c->type;
+		it->c.kind = c->kind;
+		it->c.code = c->code;
+		it->c.arg = c->arg;
+		it->c.battery_id = c->device_id;
+		it->c.len = c->len < sizeof(it->c.data) ? c->len
+						       : sizeof(it->c.data);
+		if (c->data != NULL && it->c.len > 0) {
+			memcpy(it->c.data, c->data, it->c.len);
+		}
+	}
+}
+
+static void w_feed(h_t *h, const ntl_wevent_t *ev)
+{
+	(void)ntl_wired_handle(&h->w, ev);
+	h_drive(h);
+}
+
+static void b_feed(h_t *h, const ntl_bevent_t *ev)
+{
+	(void)ntl_battery_handle(&h->b, ev);
+	h_drive(h);
+}
+
+/* Takes the commands a session has just returned (its own list) into the
+ * queue, then carries out queued commands until the queue is empty. */
+static void h_drive(h_t *h)
+{
+	if (h->w.out.count > 0) {
+		h_enqueue_w(&h->w.out);
+		h->w.out.count = 0;
+	}
+	if (h->b.out.count > 0) {
+		h_enqueue_b(&h->b.out);
+		h->b.out.count = 0;
+	}
+	/* One loop carries out everything: a call from inside it only adds to the
+	 * queue. Nested loops take about 1.3 kB of stack for every message of an
+	 * exchange, more than the 8 kB test stack of qemu_cortex_m3 holds. */
+	if (g_q_running) {
+		return;
+	}
+	g_q_running = true;
+	while (g_qh != g_qt) {
+		h_qitem_t it = g_q[g_qh % H_Q];
+
+		g_qh++;
+		if (it.wired) {
+			w_execute(h, &it.c);
+		} else {
+			b_execute(h, &it.c);
+		}
+	}
+	g_q_running = false;
+}
+
+static void w_execute(h_t *h, const h_cmd_t *c)
+{
+	ntl_wevent_t ev;
+	ntl_bevent_t bev;
+
+	switch (c->type) {
+	case NTL_WCMD_STOP_BROADCAST:
+	case NTL_WCMD_RESTART_BROADCAST_IN:
+		h->timer_on[7] = c->type == NTL_WCMD_RESTART_BROADCAST_IN;
+		h->timer_ms[7] = (uint32_t)c->arg;
+		break;
+	case NTL_WCMD_SEND_MESSAGE:
+		if (c->kind == (uint8_t)NTL_KIND_NONCE_MESSAGE) {
+			h->nonce_msgs++;
+		} else if (c->kind == (uint8_t)NTL_KIND_ACK) {
+			h->acks++;
+			if (c->len >= 2) {
+				h->ack_number = ntl_get_u16le(c->data);
+			}
+		} else if (c->kind == (uint8_t)NTL_KIND_REFUSAL) {
+			h->refusal_bytes++;
+			h->refusal_value = c->len > 0 ? c->data[0] : 0;
+		}
+		memcpy(h->last_wire, c->data, c->len);
+		h->last_wire_len = c->len;
+		h->last_wire_kind = c->kind;
+		memset(&bev, 0, sizeof(bev));
+		bev.type = NTL_BEV_MESSAGE_RECEIVED;
+		bev.kind = c->kind;
+		bev.data = c->data;
+		bev.len = c->len;
+		b_feed(h, &bev);
+		memset(&ev, 0, sizeof(ev));
+		ev.type = NTL_WEV_MESSAGE_DELIVERED;
+		ev.kind = c->kind;
+		w_feed(h, &ev);
+		break;
+	case NTL_WCMD_REFUSE:
+		h->refuses++;
+		memset(&bev, 0, sizeof(bev));
+		bev.type = NTL_BEV_REFUSED;
+		b_feed(h, &bev);
+		break;
+	case NTL_WCMD_START_TIMER:
+		if (c->code < 8) {
+			h->timer_on[c->code] = true;
+			h->timer_ms[c->code] = (uint32_t)c->arg;
+		}
+		break;
+	case NTL_WCMD_CANCEL_TIMER:
+		if (c->code < 8) {
+			h->timer_on[c->code] = false;
+		}
+		break;
+	case NTL_WCMD_CLOSE_EXCHANGE:
+		h->closes++;
+		if (h->connected) {
+			h->connected = false;
+			memset(&bev, 0, sizeof(bev));
+			bev.type = NTL_BEV_EXCHANGE_CLOSED;
+			b_feed(h, &bev);
+		}
+		break;
+	case NTL_WCMD_DELIVER_DATA:
+		h_data(h, c->sender_id, c->data, c->len, c->registry_version);
+		break;
+	case NTL_WCMD_DELIVERY:
+		h_delivery(h, c->battery_id, c->message_number, c->delivered);
+		break;
+	default:
+		break;
+	}
+}
+
+static void b_execute(h_t *h, const h_cmd_t *c)
+{
+	ntl_wevent_t we;
+	ntl_bevent_t be;
+
+	switch (c->type) {
+	case NTL_BCMD_OPEN_EXCHANGE:
+		h->connected = true;
+		if (!h->no_wired) {
+			memset(&we, 0, sizeof(we));
+			we.type = NTL_WEV_EXCHANGE_OPENED;
+			w_feed(h, &we);
+		}
+		memset(&be, 0, sizeof(be));
+		be.type = NTL_BEV_EXCHANGE_OPENED;
+		b_feed(h, &be);
+		break;
+	case NTL_BCMD_CLOSE_EXCHANGE:
+		h->bcloses++;
+		h->connected = false;
+		memset(&be, 0, sizeof(be));
+		be.type = NTL_BEV_EXCHANGE_CLOSED;
+		b_feed(h, &be);
+		if (!h->no_wired) {
+			memset(&we, 0, sizeof(we));
+			we.type = NTL_WEV_EXCHANGE_CLOSED;
+			w_feed(h, &we);
+		}
+		break;
+	case NTL_BCMD_SEND_MESSAGE: {
+		ntl_bevent_t be2;
+		uint8_t spoiled[sizeof(h->last_wire)];
+
+		memcpy(h->last_wire, c->data, c->len);
+		h->last_wire_len = c->len;
+		h->last_wire_kind = c->kind;
+		if (c->kind == (uint8_t)NTL_KIND_ACK8) {
+			h->ack8s++;
+		}
+		if (!h->no_wired &&
+		    !(h->drop_ack8 && c->kind == (uint8_t)NTL_KIND_ACK8)) {
+			memset(&we, 0, sizeof(we));
+			we.type = NTL_WEV_MESSAGE_RECEIVED;
+			we.kind = c->kind;
+			we.data = c->data;
+			we.len = c->len;
+			if (h->spoil_ack8 &&
+			    c->kind == (uint8_t)NTL_KIND_ACK8) {
+				memcpy(spoiled, c->data, c->len);
+				spoiled[3] ^= 0x10u;
+				we.data = spoiled;
+			}
+			w_feed(h, &we);
+		}
+		memset(&be2, 0, sizeof(be2));
+		be2.type = NTL_BEV_MESSAGE_DELIVERED;
+		be2.kind = c->kind;
+		b_feed(h, &be2);
+		break;
+	}
+	case NTL_BCMD_REQUEST:
+		h->requests++;
+		h->last_request = c->kind;
+		if (!h->no_wired) {
+			memset(&we, 0, sizeof(we));
+			we.type = NTL_WEV_REQUESTED;
+			we.kind = c->kind;
+			w_feed(h, &we);
+		}
+		break;
+	case NTL_BCMD_START_TIMER:
+		if (c->code < 8) {
+			h->timer_on[c->code] = true;
+			h->timer_ms[c->code] = (uint32_t)c->arg;
+		}
+		break;
+	case NTL_BCMD_CANCEL_TIMER:
+		if (c->code < 8) {
+			h->timer_on[c->code] = false;
+		}
+		break;
+	case NTL_BCMD_REPORT_OUTCOME:
+		h->have_outcome++;
+		h->outcome = (uint32_t)c->arg;
+		break;
+	default:
+		break;
+	}
+}
+
+static void h_fire_timer(h_t *h, bool wired, uint8_t timer)
+{
+	if (wired) {
+		ntl_wevent_t ev;
+
+		memset(&ev, 0, sizeof(ev));
+		ev.type = NTL_WEV_TIMER_FIRED;
+		ev.timer = timer;
+		w_feed(h, &ev);
+	} else {
+		ntl_bevent_t ev;
+
+		memset(&ev, 0, sizeof(ev));
+		ev.type = NTL_BEV_TIMER_FIRED;
+		ev.timer = timer;
+		b_feed(h, &ev);
+	}
+}
+
+static void h_broadcast_msg(h_t *h, uint8_t out[NTL_BROADCAST_PAYLOAD_LEN])
+{
+	(void)ntl_wired_broadcast_payload(&h->w, out);
+}
+
+static int h_offer(h_t *h, uint16_t number)
+{
+	uint8_t buf[H_BIG];
+	int n = hbin(g_fetch_20, buf, sizeof(buf));
+
+	if (n < 0) {
+		return NTL_ERR_PARAM;
+	}
+	memcpy(h->offer, buf, (size_t)n);
+	h->offer_len = (size_t)n;
+	return ntl_wired_offer(&h->w, V_BATTERY_ID, number, h->offer,
+			       h->offer_len);
+}
+
+static int h_run_exchange(h_t *h, const uint8_t *push, size_t push_len)
+{
+	uint8_t bcast[NTL_BROADCAST_PAYLOAD_LEN];
+
+	if (ntl_battery_submit(&h->b, push, push_len) != NTL_OK) {
+		return NTL_ERR_PARAM;
+	}
+	h_set_position(h);
+	if (ntl_wired_broadcast_payload(&h->w, bcast) != NTL_OK) {
+		return NTL_ERR_STATE;
+	}
+	if (ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL, 0,
+				     -40) != NTL_VERDICT_ACCEPT) {
+		return NTL_ERR_FORMAT;
+	}
+	h_drive(h);
+	return NTL_OK;
+}
+
+/* S-01: the exchange of V4 on BLE: push 12 octets, fetch 20 octets (message
+ * number 7), the last ACK delivered. */
+static int s01_exchange(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16];
+	int n = hbin(g_push_12, push, sizeof(push));
+
+	h_init(h, true, 244, 5, 5);
+	if (h_offer(h, 7) != NTL_OK) {
+		FAIL("S-01 offer");
+	}
+	if (h_run_exchange(h, push, (size_t)n) != NTL_OK) {
+		FAIL("S-01 exchange start");
+	}
+	if (h->data_calls != 1 || h->data_len != (size_t)n ||
+	    memcmp(h->data, push, (size_t)n) != 0 ||
+	    h->data_id != V_BATTERY_ID || h->data_rv != 5) {
+		FAIL("S-01 wired delivery of the payload");
+	}
+	if (h->have_outcome != 1 || h->outcome != NTL_OUTCOME_OK) {
+		FAIL("S-01 submit outcome OK");
+	}
+	if (h->fetch_calls != 1 || h->fetch_outcome != NTL_OUTCOME_OK ||
+	    h->fetched_num != 7 || h->fetched_len != 20 ||
+	    memcmp(h->fetched, h->offer, 20) != 0) {
+		FAIL("S-01 fetched payload");
+	}
+	if (h->deliv_calls != 1 || !h->deliv_ok || h->deliv_num != 7 ||
+	    h->deliv_id != V_BATTERY_ID) {
+		FAIL("S-01 delivery report");
+	}
+	if (h->ack_number != 7) {
+		FAIL("S-01 the ACK carries 7");
+	}
+	return 0;
+}
+
+/* REQ-A-27: a payload marked delivered is not offered again; one whose last ACK
+ * does not verify stays and is offered in the next exchange. */
+static int a27_offered_once(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16];
+	int n = hbin(g_push_12, push, sizeof(push));
+
+	h_init(h, true, 244, 5, 5);
+	if (h_offer(h, 7) != NTL_OK) {
+		FAIL("REQ-A-27 offer");
+	}
+	/* the last ACK is damaged: not delivered, the offer stays */
+	h->spoil_ack8 = true;
+	if (h_run_exchange(h, push, (size_t)n) != NTL_OK ||
+	    h->ack_number != 7 || h->deliv_calls != 1 || h->deliv_ok) {
+		FAIL("REQ-A-27 a damaged last ACK reports delivered = false");
+	}
+	/* offered again, and now the last ACK arrives */
+	h->spoil_ack8 = false;
+	h_fire_timer(h, false, NTL_BTIMER_COOLDOWN);
+	if (h_run_exchange(h, push, (size_t)n) != NTL_OK ||
+	    h->ack_number != 7 || h->fetch_calls != 2 ||
+	    h->deliv_calls != 2 || !h->deliv_ok || h->deliv_num != 7) {
+		FAIL("REQ-A-27 the payload is offered again and delivered");
+	}
+	/* delivered: the next ACK carries 0 and nothing is fetched */
+	h_fire_timer(h, false, NTL_BTIMER_COOLDOWN);
+	if (h_run_exchange(h, push, (size_t)n) != NTL_OK ||
+	    h->have_outcome != 3 || h->outcome != NTL_OUTCOME_OK) {
+		FAIL("REQ-A-27 the exchange after the delivery");
+	}
+	if (h->ack_number != 0 || h->fetch_calls != 2 || h->deliv_calls != 2) {
+		FAIL("REQ-A-27 a delivered payload is not offered again");
+	}
+	/* the same number given anew by the platform is a new offer */
+	h_fire_timer(h, false, NTL_BTIMER_COOLDOWN);
+	if (h_offer(h, 7) != NTL_OK ||
+	    h_run_exchange(h, push, (size_t)n) != NTL_OK ||
+	    h->ack_number != 7) {
+		FAIL("REQ-A-27 a new offer");
+	}
+	return 0;
+}
+
+/* S-02: an empty push with nothing waiting: 36 octets, ACK 0, outcome OK. */
+static int s02_empty_push(void)
+{
+	h_t *h = &g_h;
+
+	h_init(h, true, 244, 5, 5);
+	if (h_run_exchange(h, NULL, 0) != NTL_OK) {
+		FAIL("S-02 exchange");
+	}
+	if (h->data_calls != 1 || h->data_len != 0) {
+		FAIL("S-02 empty payload delivered");
+	}
+	if (h->have_outcome != 1 || h->outcome != NTL_OUTCOME_OK ||
+	    h->ack_number != 0 || h->fetch_calls != 0 || h->acks != 1) {
+		FAIL("S-02 nothing to fetch");
+	}
+	return 0;
+}
+
+/* S-03: the battery's checks of the nonce message (REQ-M-13). */
+static int s03_nonce_checks(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16], bcast[NTL_BROADCAST_PAYLOAD_LEN], msg[21];
+	uint8_t k_bc[16], w[8];
+	ntl_bevent_t ev;
+	int n = hbin(g_push_12, push, sizeof(push));
+
+	h_kbc(k_bc);
+	memcpy(w, "\x01\x02\x03\x04\x05\x06\x07\x08", 8);
+
+	/* (a) a version other than the protocol version, valid code */
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	(void)ntl_battery_submit(&h->b, push, (size_t)n);
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	(void)ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL, 0,
+				       -40);
+	h_drive(h);
+	if (ntl_nonce_message_encode(0x05, V_WIRED_ID, w, k_bc, msg) != NTL_OK) {
+		FAIL("S-03 craft");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	b_feed(h, &ev);
+	if (h->have_outcome != 1 ||
+	    h->outcome != (uint32_t)NTL_OUTCOME_UNSUPPORTED_VERSION) {
+		FAIL("S-03 version 0x05 is UNSUPPORTED_VERSION");
+	}
+
+	/* (b) a changed code: BAD_NONCE */
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	(void)ntl_battery_submit(&h->b, push, (size_t)n);
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	(void)ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL, 0,
+				       -40);
+	h_drive(h);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w,
+				     k_bc, msg) != NTL_OK) {
+		FAIL("S-03 craft");
+	}
+	msg[20] ^= 0x01u;
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	b_feed(h, &ev);
+	if (h->have_outcome != 1 ||
+	    h->outcome != (uint32_t)NTL_OUTCOME_BAD_NONCE) {
+		FAIL("S-03 a changed code is BAD_NONCE");
+	}
+
+	/* (c) a nonce message of another wired device: BAD_NONCE */
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	(void)ntl_battery_submit(&h->b, push, (size_t)n);
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	(void)ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL, 0,
+				       -40);
+	h_drive(h);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, 102, w, k_bc, msg) !=
+	    NTL_OK) {
+		FAIL("S-03 craft");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	b_feed(h, &ev);
+	if (h->have_outcome != 1 ||
+	    h->outcome != (uint32_t)NTL_OUTCOME_BAD_NONCE) {
+		FAIL("S-03 another wired device is BAD_NONCE");
+	}
+
+	/* (d) the wrong length: PROTOCOL */
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	(void)ntl_battery_submit(&h->b, push, (size_t)n);
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	(void)ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL, 0,
+				       -40);
+	h_drive(h);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 20;
+	b_feed(h, &ev);
+	if (h->have_outcome != 1 ||
+	    h->outcome != (uint32_t)NTL_OUTCOME_PROTOCOL) {
+		FAIL("S-03 20 octets is PROTOCOL");
+	}
+	return 0;
+}
+
+/* S-04: the wired device's checks of the reads and of the data message
+ * (REQ-M-11, REQ-M-21): the setup and idle timers by default. */
+static int s04_wired_refusals(void)
+{
+	h_t *h = &g_h;
+	ntl_wevent_t ev;
+	uint8_t msg[64], k_bw[16], w[8], b[12], payload[8], first[21];
+
+	h_init(h, true, 244, 5, 5);
+	h_set_position(h);
+	h_kbw(k_bw);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	w_feed(h, &ev);
+	if (!h->timer_on[NTL_WTIMER_SETUP] ||
+	    h->timer_ms[NTL_WTIMER_SETUP] != NTL_SETUP_TIMEOUT_DEFAULT_MS) {
+		FAIL("S-04 the setup timer, 30000 ms by default");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	w_feed(h, &ev);
+	if (h->nonce_msgs != 1) {
+		FAIL("S-04 the first read issues the nonce message");
+	}
+	if (!h->timer_on[NTL_WTIMER_IDLE] ||
+	    h->timer_ms[NTL_WTIMER_IDLE] != NTL_IDLE_TIMEOUT_DEFAULT_MS) {
+		FAIL("S-04 the idle timer, 10000 ms by default");
+	}
+	memcpy(w, h->w.w, 8);
+	memcpy(first, h->last_wire, 21);
+	/* a second read in NONCE_ISSUED is refused (REQ-M-11) */
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	w_feed(h, &ev);
+	if (h->refuses != 1 || h->nonce_msgs != 1) {
+		FAIL("S-04 the second read is refused");
+	}
+	if (memcmp(w, h->w.w, 8) != 0 ||
+	    memcmp(first, h->last_wire, 21) != 0) {
+		FAIL("S-04 the W of the exchange is kept");
+	}
+	/* data message with a changed ciphertext octet: refusal byte 1 */
+	memset(payload, 'a', sizeof(payload));
+	if (ntl_data_seal(k_bw, V_BATTERY_ID, 5, b, V_WIRED_ID, w, payload,
+			  sizeof(payload), msg, sizeof(msg)) != NTL_OK) {
+		FAIL("S-04 seal");
+	}
+	msg[36 + sizeof(payload) - 1] ^= 0x01u;
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.data = msg;
+	ev.len = 36 + sizeof(payload);
+	w_feed(h, &ev);
+	if (h->refusal_bytes != 1 || h->refusal_value != 1 ||
+	    h->data_calls != 0) {
+		FAIL("S-04 a bad tag is refused 1 (REQ-M-21 step 4)");
+	}
+	/* a second data message: no W outstanding: refusal 3 */
+	if (ntl_data_seal(k_bw, V_BATTERY_ID, 5, b, V_WIRED_ID, w, payload,
+			  sizeof(payload), msg, sizeof(msg)) != NTL_OK) {
+		FAIL("S-04 seal");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.data = msg;
+	ev.len = 36 + sizeof(payload);
+	w_feed(h, &ev);
+	if (h->refusal_bytes != 2 || h->refusal_value != 3) {
+		FAIL("S-04 a used W is refused 3 (REQ-M-21 step 3)");
+	}
+	return 0;
+}
+
+/* S-05: refusal byte 2 (an unknown sender); a message of too few octets
+ * delivered to nobody; refusal 1 (too many octets at the last piece). */
+static int s05_refusal_bytes(void)
+{
+	h_t *h = &g_h;
+	ntl_wevent_t ev;
+	uint8_t msg[64], k_bw[16], w[8], b[12], payload[4];
+
+	h_init(h, true, 244, 5, 5);
+	h_kbw(k_bw);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	w_feed(h, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	w_feed(h, &ev);
+	memcpy(w, h->w.w, 8);
+
+	/* step 2: a battery device that is not in the registry */
+	memset(payload, 'b', sizeof(payload));
+	if (ntl_data_seal(k_bw, 999, 5, b, V_WIRED_ID, w, payload,
+			  sizeof(payload), msg, sizeof(msg)) != NTL_OK) {
+		FAIL("S-05 seal");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.data = msg;
+	ev.len = 36 + sizeof(payload);
+	w_feed(h, &ev);
+	if (h->refusal_bytes != 1 || h->refusal_value != 2 ||
+	    h->data_calls != 0) {
+		FAIL("S-05 an unknown sender is refused 2 (REQ-M-21 step 2)");
+	}
+
+	/* too many octets at the last piece: refusal byte 1 (REQ-M-48) */
+	h_init(h, true, 244, 5, 5);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	w_feed(h, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	w_feed(h, &ev);
+	memcpy(w, h->w.w, 8);
+	if (ntl_data_seal(k_bw, V_BATTERY_ID, 5, b, V_WIRED_ID, w, payload,
+			  sizeof(payload), msg, sizeof(msg)) != NTL_OK) {
+		FAIL("S-05 seal");
+	}
+	msg[36 + sizeof(payload)] = 0x00; /* one octet too many */
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.data = msg;
+	ev.len = 36 + sizeof(payload) + 1;
+	w_feed(h, &ev);
+	if (h->refusal_bytes != 1 || h->refusal_value != 1 ||
+	    h->data_calls != 0) {
+		FAIL("S-05 too many octets is refused 1 (REQ-M-48)");
+	}
+
+	/* a message of too few octets stays in RECEIVING, nothing delivered */
+	h_init(h, true, 244, 5, 5);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	w_feed(h, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	w_feed(h, &ev);
+	memcpy(w, h->w.w, 8);
+	if (ntl_data_seal(k_bw, V_BATTERY_ID, 5, b, V_WIRED_ID, w, payload,
+			  sizeof(payload), msg, sizeof(msg)) != NTL_OK) {
+		FAIL("S-05 seal");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.data = msg;
+	ev.len = 36 + sizeof(payload) - 2;
+	w_feed(h, &ev);
+	if (h->data_calls != 0 || h->acks != 0 ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_RECEIVING) {
+		FAIL("S-05 too few octets: RECEIVING, nothing delivered");
+	}
+	return 0;
+}
+
+/* S-06: the pieces: a payload of 150 octets in three pieces of 64 (BLE,
+ * pulled). */
+static int s06_pieces(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[150];
+
+	memset(push, 'P', sizeof(push));
+	h_init(h, true, 64, 5, 5);
+	if (h_offer(h, 7) != NTL_OK) {
+		FAIL("S-06 offer");
+	}
+	if (h_run_exchange(h, push, sizeof(push)) != NTL_OK) {
+		FAIL("S-06 exchange");
+	}
+	if (h->data_calls != 1 || h->data_len != sizeof(push) ||
+	    memcmp(h->data, push, sizeof(push)) != 0) {
+		FAIL("S-06 the payload of 150 octets in three pieces");
+	}
+	if (h->have_outcome != 1 || h->outcome != NTL_OUTCOME_OK) {
+		FAIL("S-06 outcome OK");
+	}
+	if (h->fetched_len != 20 || h->fetched_num != 7) {
+		FAIL("S-06 fetched 20 octets");
+	}
+	return 0;
+}
+
+/* S-07: "not ready": length 0, the read again after the wait, then the
+ * payload (REQ-M-54, REQ-M-56). */
+static int s07_not_ready(void)
+{
+	h_t *h = &g_h;
+	ntl_bevent_t ev;
+	uint8_t push[16], bcast[NTL_BROADCAST_PAYLOAD_LEN];
+	uint8_t k_wb[16], b[12], msg[64], hash[32], ack[18];
+	uint8_t nn[12] = { 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6,
+			   0xa7, 0xa8, 0xa9, 0xaa, 0xab, 0xac };
+	uint8_t k_bc[16], w[8];
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	h_kwb(k_wb);
+	h_kbc(k_bc);
+	memcpy(w, "\x01\x02\x03\x04\x05\x06\x07\x08", 8);
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("S-07 submit");
+	}
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	(void)ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL, 0,
+				       -40);
+	h_drive(h);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w, k_bc,
+				     msg) != NTL_OK) {
+		FAIL("S-07 craft");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	b_feed(h, &ev);
+	if (h->last_wire_kind != (uint8_t)NTL_KIND_DATA) {
+		FAIL("S-07 the data message");
+	}
+	memcpy(b, h->last_wire + 6, 12);
+	if (ntl_sha256(push, 12, hash) != NTL_OK ||
+	    ntl_ack_seal(k_wb, b, V_WIRED_ID, w, hash, 7, ack) != NTL_OK) {
+		FAIL("S-07 ack");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_DELIVERED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	b_feed(h, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_ACK;
+	ev.data = ack;
+	ev.len = 18;
+	b_feed(h, &ev);
+	if (h->fetched_num != 0 || h->have_outcome != 0) {
+		FAIL("S-07 the ACK 7 opens the fetch");
+	}
+	if (h->requests != 2 ||
+	    h->last_request != (uint32_t)NTL_KIND_FETCHED_DATA) {
+		FAIL("S-07 the read for the fetched data");
+	}
+	/* a fetched message of length 0: "not ready" */
+	if (ntl_fetched_seal(k_wb, nn, V_WIRED_ID, V_BATTERY_ID, b, 7, NULL, 0,
+			     msg, sizeof(msg)) != NTL_OK) {
+		FAIL("S-07 not ready seal");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_FETCHED_DATA;
+	ev.data = msg;
+	ev.len = 30;
+	b_feed(h, &ev);
+	if (h->fetch_calls != 0 || h->have_outcome != 0) {
+		FAIL("S-07 not ready is not an outcome");
+	}
+	if (!h->timer_on[NTL_BTIMER_READ] ||
+	    h->timer_ms[NTL_BTIMER_READ] != 2000) {
+		FAIL("S-07 the wait after not ready");
+	}
+	h_fire_timer(h, false, NTL_BTIMER_READ);
+	if (h->requests != 3) {
+		FAIL("S-07 a second read after the wait");
+	}
+	{
+		uint8_t fpay[20], fm[64];
+
+		(void)hbin(g_fetch_20, fpay, sizeof(fpay));
+		if (ntl_fetched_seal(k_wb, nn, V_WIRED_ID, V_BATTERY_ID, b, 7,
+				     fpay, 20, fm, sizeof(fm)) != NTL_OK) {
+			FAIL("S-07 fetched seal");
+		}
+		memset(&ev, 0, sizeof(ev));
+		ev.type = NTL_BEV_MESSAGE_RECEIVED;
+		ev.kind = (uint8_t)NTL_KIND_FETCHED_DATA;
+		ev.data = fm;
+		ev.len = 50;
+		b_feed(h, &ev);
+	}
+	if (h->fetch_calls != 1 || h->fetch_outcome != NTL_OUTCOME_OK ||
+	    h->fetched_num != 7 || h->fetched_len != 20 || h->ack8s != 1) {
+		FAIL("S-07 the payload after not ready and the last ACK");
+	}
+	if (h->have_outcome != 1 || h->outcome != NTL_OUTCOME_OK) {
+		FAIL("S-07 outcome OK");
+	}
+	return 0;
+}
+
+/* S-08: the registry update: the wired device at version 7 with the two
+ * changes of V6; the battery at version 5; ACK 65 535; the update; the
+ * battery at version 7 (REQ-R-21, REQ-M-63, TC-87, TC-92). */
+static int s08_registry_update(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16];
+	size_t c1, c2;
+
+	h_init(h, true, 100, 7, 5);
+	c1 = strlen(v_cases[5].changes[0].signed_change) / 2;
+	c2 = strlen(v_cases[5].changes[1].signed_change) / 2;
+	if (c1 != 125 || c2 != 141) {
+		FAIL("S-08 change sizes");
+	}
+	/* straight into the store: copies on the stack take 1.1 kB, and the two
+	 * signature checks of this case need that room (qemu_cortex_m3) */
+	if (hbin(v_cases[5].changes[0].signed_change, h->ws.kept,
+		 sizeof(h->ws.kept)) < 0 ||
+	    hbin(v_cases[5].changes[1].signed_change, h->ws.kept + c1,
+		 sizeof(h->ws.kept) - c1) < 0) {
+		FAIL("S-08 changes");
+	}
+	h->ws.keptlen = c1 + c2;
+	(void)hbin(g_push_12, push, sizeof(push));
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("S-08 exchange");
+	}
+	if (h->ack_number != 65535) {
+		FAIL("S-08 the ACK carries 65 535 (REQ-M-63)");
+	}
+	if (h->fetch_calls != 0) {
+		FAIL("S-08 an update is not delivered to the application");
+	}
+	if (h->have_outcome != 1 || h->outcome != NTL_OUTCOME_OK) {
+		FAIL("S-08 outcome OK");
+	}
+	if (h->deliv_calls != 1 || !h->deliv_ok || h->deliv_num != 65535) {
+		FAIL("S-08 the last ACK of the update");
+	}
+	if (h->bs.reglen == 0 ||
+	    ntl_registry_decode(h->bs.reg, h->bs.reglen, &h->b.reg.view) !=
+		    NTL_OK ||
+	    h->b.reg.view.version != 7 || h->b.reg.view.entry_count != 4) {
+		FAIL("S-08 the battery applied both changes (version 7)");
+	}
+	return 0;
+}
+
+/* S-09: give_registry_changes on the wired device: applied and kept; a bad
+ * signature or a change out of order changes nothing (REQ-R-17, REQ-R-19,
+ * TC-88, TC-89). */
+static int s09_give_changes(void)
+{
+	h_t *h = &g_h;
+	uint8_t ch1[256], ch2[256], list[600], bad[600];
+	size_t c1, c2, total;
+	int rc;
+
+	h_init(h, true, 244, 5, 5);
+	if (hbin(v_cases[5].changes[0].signed_change, ch1, sizeof(ch1)) < 0 ||
+	    hbin(v_cases[5].changes[1].signed_change, ch2, sizeof(ch2)) < 0) {
+		FAIL("S-09 changes");
+	}
+	c1 = strlen(v_cases[5].changes[0].signed_change) / 2;
+	c2 = strlen(v_cases[5].changes[1].signed_change) / 2;
+	memcpy(list, ch1, c1);
+	memcpy(list + c1, ch2, c2);
+	total = c1 + c2;
+	rc = ntl_wired_give_registry_changes(&h->w, list, total);
+	if (rc != NTL_OUTCOME_OK || ntl_wired_registry_version(&h->w) != 7) {
+		FAIL("S-09 the two changes applied (version 7)");
+	}
+	if (h->ws.keptlen != total ||
+	    memcmp(h->ws.kept, list, total) != 0) {
+		FAIL("S-09 the changes kept in the store (REQ-R-19)");
+	}
+	rc = ntl_wired_give_registry_changes(&h->w, list, total);
+	if (rc == NTL_OUTCOME_OK || ntl_wired_registry_version(&h->w) != 7) {
+		FAIL("S-09 a change whose from is not the version fails");
+	}
+	/* the second change's signature is corrupt: change 1 is applied (the
+	 * device stops at the failing one, REQ-R-17, TC-90) */
+	h_init(h, true, 244, 5, 5);
+	memcpy(bad, list, total);
+	bad[total - 1] ^= 0x01u;
+	rc = ntl_wired_give_registry_changes(&h->w, bad, total);
+	if (rc != NTL_OUTCOME_BAD_TAG ||
+	    ntl_wired_registry_version(&h->w) != 6 ||
+	    h->ws.keptlen != c1) {
+		FAIL("S-09 a bad signature stops the list at version 6 (TC-88)");
+	}
+	h_init(h, true, 244, 5, 5);
+	rc = ntl_wired_give_registry_changes(&h->w, ch2, c2);
+	if (rc == NTL_OUTCOME_OK || ntl_wired_registry_version(&h->w) != 5) {
+		FAIL("S-09 a change out of order changes nothing (TC-89)");
+	}
+	return 0;
+}
+
+/* S-10: after the update the next exchange carries the application payload
+ * (REQ-R-21, TC-93). */
+static int s10_after_update(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16], ch1[256], ch2[256], list[600], bcast[24];
+	size_t c1, c2;
+	int rc;
+
+	h_init(h, true, 100, 5, 5);
+	if (hbin(v_cases[5].changes[0].signed_change, ch1, sizeof(ch1)) < 0 ||
+	    hbin(v_cases[5].changes[1].signed_change, ch2, sizeof(ch2)) < 0) {
+		FAIL("S-10 changes");
+	}
+	c1 = strlen(v_cases[5].changes[0].signed_change) / 2;
+	c2 = strlen(v_cases[5].changes[1].signed_change) / 2;
+	memcpy(list, ch1, c1);
+	memcpy(list + c1, ch2, c2);
+	rc = ntl_wired_give_registry_changes(&h->w, list, c1 + c2);
+	if (rc != NTL_OUTCOME_OK) {
+		FAIL("S-10 give changes");
+	}
+	if (h_offer(h, 12) != NTL_OK) {
+		FAIL("S-10 offer");
+	}
+	(void)hbin(g_push_12, push, sizeof(push));
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("S-10 exchange");
+	}
+	if (h->ack_number != 65535 || h->fetch_calls != 0) {
+		FAIL("S-10 the update goes first (REQ-M-63)");
+	}
+	if (h->b.reg.view.version != 7) {
+		FAIL("S-10 the battery at version 7");
+	}
+	/* the battery rests in COOLDOWN after the exchange (REQ-S-5) */
+	h_fire_timer(h, false, NTL_BTIMER_COOLDOWN);
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_LISTENING) {
+		FAIL("S-10 LISTENING after the cooldown timer");
+	}
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("S-10 submit again");
+	}
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	if (ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL, 0,
+				     -40) != NTL_VERDICT_ACCEPT) {
+		FAIL("S-10 second exchange");
+	}
+	h_drive(h);
+	if (h->ack_number != 12) {
+		FAIL("S-10 the offered payload number 12");
+	}
+	if (h->fetch_calls != 1 || h->fetch_outcome != NTL_OUTCOME_OK ||
+	    h->fetched_num != 12 || h->fetched_len != 20) {
+		FAIL("S-10 the offered payload");
+	}
+	return 0;
+}
+
+/* S-11: the broadcast verdicts: ACCEPT, BAD_LENGTH, UNKNOWN_DEVICE, BAD_MAC;
+ * the application gets time and position; every accepted broadcast counts
+ * (no stored time, DEF-13). */
+static int s11_broadcast_verdicts(void)
+{
+	h_t *h = &g_h;
+	uint8_t bcast[NTL_BROADCAST_PAYLOAD_LEN], bad[24], k_bc[16];
+	ntl_record_t rec;
+
+	h_init(h, true, 244, 5, 5);
+	h_kbc(k_bc);
+	h_set_position(h);
+	if (ntl_wired_broadcast_payload(&h->w, bcast) != NTL_OK) {
+		FAIL("S-11 broadcast");
+	}
+	if (ntl_battery_on_broadcast(&h->b, bcast, 23, NULL, 0, -40) !=
+	    NTL_VERDICT_BAD_LENGTH) {
+		FAIL("S-11 23 octets is BAD_LENGTH");
+	}
+	memcpy(bad, bcast, 24);
+	bad[20] ^= 0x01u;
+	if (ntl_battery_on_broadcast(&h->b, bad, 24, NULL, 0, -40) !=
+	    NTL_VERDICT_BAD_MAC) {
+		FAIL("S-11 a changed code is BAD_MAC");
+	}
+	rec.device_id = 100;
+	rec.time = V_TIME;
+	rec.latitude_e4 = V_LATITUDE_E4;
+	rec.longitude_e4 = V_LONGITUDE_E4;
+	if (ntl_broadcast_payload_encode(&rec, k_bc, bad) != NTL_OK) {
+		FAIL("S-11 encode");
+	}
+	if (ntl_battery_on_broadcast(&h->b, bad, 24, NULL, 0, -40) !=
+	    NTL_VERDICT_UNKNOWN_DEVICE) {
+		FAIL("S-11 device 100 is UNKNOWN_DEVICE");
+	}
+	if (ntl_battery_verdict_count(&h->b, NTL_VERDICT_BAD_LENGTH) != 1 ||
+	    ntl_battery_verdict_count(&h->b, NTL_VERDICT_BAD_MAC) != 1 ||
+	    ntl_battery_verdict_count(&h->b, NTL_VERDICT_UNKNOWN_DEVICE) !=
+		    1) {
+		FAIL("S-11 the verdict counters (REQ-BC-5)");
+	}
+	if (ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0, -40) !=
+	    NTL_VERDICT_ACCEPT) {
+		FAIL("S-11 ACCEPT");
+	}
+	if (h->bcast_calls != 1 || h->bcast_time != V_TIME ||
+	    h->bcast_lat != V_LATITUDE_E4 ||
+	    h->bcast_lon != V_LONGITUDE_E4) {
+		FAIL("S-11 the handler values (REQ-A-22)");
+	}
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_LISTENING) {
+		FAIL("S-11 no exchange without a submission (REQ-M-11)");
+	}
+	if (ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0, -40) !=
+	    NTL_VERDICT_ACCEPT || h->bcast_calls != 2) {
+		FAIL("S-11 a second accepted broadcast counts too");
+	}
+	if (ntl_battery_verdict_count(&h->b, NTL_VERDICT_ACCEPT) != 2) {
+		FAIL("S-11 the ACCEPT counter");
+	}
+	return 0;
+}
+
+/* S-12: submit: the length, a second submit, a cancel, the outcome taken
+ * once (REQ-A-3 … REQ-A-6, REQ-S-10). */
+static int s12_submit(void)
+{
+	h_t *h = &g_h;
+	uint8_t big[H_BIG];
+	ntl_bevent_t ev;
+	uint32_t out = 0;
+
+	h_init(h, true, 244, 5, 5);
+	memset(big, 0x5a, sizeof(big));
+#if NTL_MAX_PAYLOAD < 700u
+	(void)ev;
+	(void)out;
+	if (ntl_battery_submit(&h->b, big, (size_t)NTL_MAX_PAYLOAD + 1u) !=
+	    NTL_ERR_LENGTH) {
+		FAIL("S-12 one octet over the largest payload is refused");
+	}
+#else
+	if (ntl_battery_submit(&h->b, big, sizeof(big)) != NTL_OK) {
+		FAIL("S-12 submit 700 octets");
+	}
+	if (ntl_battery_submit(&h->b, big, 1) !=
+	    (uint32_t)NTL_OUTCOME_BAD_STATE) {
+		FAIL("S-12 a second submit while pending is BAD_STATE");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_CANCEL;
+	b_feed(h, &ev);
+	if (h->have_outcome != 1 || h->outcome != NTL_OUTCOME_CANCELLED) {
+		FAIL("S-12 cancel: outcome CANCELLED");
+	}
+	if (h->bcloses != 1) {
+		FAIL("S-12 cancel closes the exchange");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_EXCHANGE_CLOSED;
+	b_feed(h, &ev);
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_COOLDOWN) {
+		FAIL("S-12 COOLDOWN after the close");
+	}
+	h_fire_timer(h, false, NTL_BTIMER_COOLDOWN);
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_LISTENING) {
+		FAIL("S-12 LISTENING after the cooldown timer");
+	}
+	if (!ntl_battery_take_outcome(&h->b, &out) ||
+	    out != NTL_OUTCOME_CANCELLED ||
+	    ntl_battery_take_outcome(&h->b, &out)) {
+		FAIL("S-12 take_outcome returns the outcome once");
+	}
+#endif
+	return 0;
+}
+
+/* S-13: the retry of REQ-S-6: a transport failure before the data message is
+ * sent is retried, up to retry_max; then the outcome is reported. */
+static int s13_retry(void)
+{
+	h_t *h = &g_h;
+	ntl_bevent_t ev;
+	uint8_t push[16], bcast[NTL_BROADCAST_PAYLOAD_LEN];
+	int n = hbin(g_push_12, push, sizeof(push));
+
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	(void)ntl_battery_submit(&h->b, push, (size_t)n);
+	h_set_position(h);
+
+	for (int attempt = 1; attempt <= 3; attempt++) {
+		h_broadcast_msg(h, bcast);
+		if (ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL,
+					     0, -40) != NTL_VERDICT_ACCEPT) {
+			FAIL("S-13 broadcast (attempt)");
+		}
+		/* the binding reports a failure before the exchange is open
+		 * (REQ-S-4 CANDIDATE row): the OPEN command is not carried out */
+		memset(&ev, 0, sizeof(ev));
+		ev.type = NTL_BEV_EXCHANGE_FAILED;
+		ev.outcome = NTL_OUTCOME_DISCONNECTED;
+		b_feed(h, &ev);
+		if (attempt < 3) {
+			/* a retry is allowed before the data message
+			 * (REQ-S-6) */
+			if (h->have_outcome != 0) {
+				FAIL("S-13 a retry is allowed before data");
+			}
+			if (ntl_battery_state(&h->b) !=
+			    NTL_BATTERY_COOLDOWN) {
+				FAIL("S-13 COOLDOWN after the failed exchange");
+			}
+			h_fire_timer(h, false, NTL_BTIMER_COOLDOWN);
+			if (ntl_battery_state(&h->b) !=
+			    NTL_BATTERY_LISTENING) {
+				FAIL("S-13 LISTENING after the cooldown timer");
+			}
+		} else if (h->have_outcome != 1 ||
+			   h->outcome != (uint32_t)NTL_OUTCOME_DISCONNECTED) {
+			/* the retries are used up: the outcome is reported */
+			FAIL("S-13 after retry_max the outcome is reported");
+		}
+	}
+	return 0;
+}
+
+/* S-14: the ACK and the fetched data checked: a bad tag is BAD_TAG; after
+ * the ACK the submit outcome is OK and a broken fetched message goes to the
+ * fetch handler only (REQ-M-49, REQ-M-55, REQ-A-26). */
+static int s14_ack_and_fetch_checks(void)
+{
+	h_t *h = &g_h;
+	ntl_bevent_t ev;
+	uint8_t push[16], bcast[NTL_BROADCAST_PAYLOAD_LEN], msg[64];
+	uint8_t k_bc[16], k_wb[16], w[8], b[12], hash[32], ack[18];
+	int n = hbin(g_push_12, push, sizeof(push));
+
+	h_kbc(k_bc);
+	h_kwb(k_wb);
+	memcpy(w, "\x01\x02\x03\x04\x05\x06\x07\x08", 8);
+	memset(b, 0x22, 12);
+
+	/* (a) an ACK with a changed tag: BAD_TAG */
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	(void)ntl_battery_submit(&h->b, push, (size_t)n);
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	(void)ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL, 0,
+				       -40);
+	h_drive(h);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w, k_bc,
+				     msg) != NTL_OK) {
+		FAIL("S-14 craft");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	b_feed(h, &ev);
+	if (h->last_wire_kind != (uint8_t)NTL_KIND_DATA) {
+		FAIL("S-14 data message");
+	}
+	memcpy(b, h->last_wire + 6, 12); /* the B of the battery's message */
+	if (ntl_sha256(push, (size_t)n, hash) != NTL_OK ||
+	    ntl_ack_seal(k_wb, b, V_WIRED_ID, w, hash, 7, ack) != NTL_OK) {
+		FAIL("S-14 ack");
+	}
+	ack[17] ^= 0x01u;
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_DELIVERED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	b_feed(h, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_ACK;
+	ev.data = ack;
+	ev.len = 18;
+	b_feed(h, &ev);
+	if (h->have_outcome != 1 ||
+	    h->outcome != (uint32_t)NTL_OUTCOME_BAD_TAG) {
+		FAIL("S-14 a changed ACK tag is BAD_TAG (REQ-M-49)");
+	}
+
+	/* (b) a valid ACK, then a fetched message with a changed octet */
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	(void)ntl_battery_submit(&h->b, push, (size_t)n);
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	(void)ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL, 0,
+				       -40);
+	h_drive(h);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w, k_bc,
+				     msg) != NTL_OK) {
+		FAIL("S-14 craft");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	b_feed(h, &ev);
+	memcpy(b, h->last_wire + 6, 12);
+	if (ntl_ack_seal(k_wb, b, V_WIRED_ID, w, hash, 7, ack) != NTL_OK) {
+		FAIL("S-14 ack");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_DELIVERED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	b_feed(h, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_ACK;
+	ev.data = ack;
+	ev.len = 18;
+	b_feed(h, &ev);
+	if (h->requests != 2 ||
+	    h->last_request != (uint32_t)NTL_KIND_FETCHED_DATA) {
+		FAIL("S-14 the read for the fetched data");
+	}
+	{
+		uint8_t nn[12] = { 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6,
+				   0xa7, 0xa8, 0xa9, 0xaa, 0xab, 0xac };
+		uint8_t fpay[20], fm[64];
+
+		(void)hbin(g_fetch_20, fpay, sizeof(fpay));
+		if (ntl_fetched_seal(k_wb, nn, V_WIRED_ID, V_BATTERY_ID, b,
+				     7, fpay, 20, fm, sizeof(fm)) != NTL_OK) {
+			FAIL("S-14 seal");
+		}
+		fm[20] ^= 0x01u;
+		memset(&ev, 0, sizeof(ev));
+		ev.type = NTL_BEV_MESSAGE_RECEIVED;
+		ev.kind = (uint8_t)NTL_KIND_FETCHED_DATA;
+		ev.data = fm;
+		ev.len = 50;
+		b_feed(h, &ev);
+	}
+	if (h->fetch_calls != 1 ||
+	    h->fetch_outcome != (uint32_t)NTL_OUTCOME_BAD_TAG) {
+		FAIL("S-14 a changed fetched tag is BAD_TAG");
+	}
+	if (h->have_outcome != 1 || h->outcome != NTL_OUTCOME_OK) {
+		FAIL("S-14 the push outcome stays OK");
+	}
+	if (h->ack8s != 0) {
+		FAIL("S-14 no last ACK after a failing fetched message");
+	}
+	return 0;
+}
+
+/* S-15: the wired device's timers; the broadcast retry backoff. */
+static int s15_timers(void)
+{
+	h_t *h = &g_h;
+	ntl_wevent_t ev;
+
+	h_init(h, true, 244, 5, 5);
+	h->w.cfg.params.setup_timeout_ms = 1200;
+	h->w.cfg.params.idle_timeout_ms = 700;
+	h_set_position(h);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	w_feed(h, &ev);
+	if (h->timer_ms[NTL_WTIMER_SETUP] != 1200) {
+		FAIL("S-15 setup_timeout_ms");
+	}
+	h_fire_timer(h, true, NTL_WTIMER_SETUP);
+	if (h->closes != 1 || !h->timer_on[7] || h->timer_ms[7] != 2000) {
+		FAIL("S-15 the setup timer closes and restarts the broadcast");
+	}
+	if (ntl_wired_state(&h->w) != NTL_WIRED_BROADCASTING) {
+		FAIL("S-15 BROADCASTING after the close");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	w_feed(h, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	w_feed(h, &ev);
+	if (!h->timer_on[NTL_WTIMER_IDLE] ||
+	    h->timer_ms[NTL_WTIMER_IDLE] != 700) {
+		FAIL("S-15 idle_timeout_ms");
+	}
+	h_fire_timer(h, true, NTL_WTIMER_IDLE);
+	if (h->closes != 2) {
+		FAIL("S-15 the idle timer closes the exchange");
+	}
+	if (ntl_broadcast_retry_ms(1) != 1000 ||
+	    ntl_broadcast_retry_ms(2) != 2000 ||
+	    ntl_broadcast_retry_ms(3) != 4000 ||
+	    ntl_broadcast_retry_ms(4) != 8000 ||
+	    ntl_broadcast_retry_ms(99) != 8000) {
+		FAIL("S-15 ntl_broadcast_retry_ms");
+	}
+	return 0;
+}
+
+/* S-16: a loss of power between the two writes of a wired device
+ * (REQ-R-18, REQ-R-19): the change is kept before the
+ * registry file is committed; a kept change above the registry's version is
+ * not offered; a change given again is not kept twice. */
+static int s16_loss_of_power(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16], ch1[256], ch2[256], list[600], bcast[24];
+	size_t c1, c2, total;
+	int rc;
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	(void)hbin(v_cases[5].changes[0].signed_change, ch1, sizeof(ch1));
+	(void)hbin(v_cases[5].changes[1].signed_change, ch2, sizeof(ch2));
+	c1 = strlen(v_cases[5].changes[0].signed_change) / 2;
+	c2 = strlen(v_cases[5].changes[1].signed_change) / 2;
+	memcpy(list, ch1, c1);
+	memcpy(list + c1, ch2, c2);
+	total = c1 + c2;
+
+	/* (a) the commit of the first change fails after it was kept */
+	h_init(h, true, 100, 5, 5);
+	h->ws.fail_commit_at = 1;
+	rc = ntl_wired_give_registry_changes(&h->w, list, total);
+	if (rc == NTL_OUTCOME_OK || ntl_wired_registry_version(&h->w) != 5) {
+		FAIL("S-16 a failed commit leaves the registry at version 5");
+	}
+	if (h->ws.keptlen != c1 || memcmp(h->ws.kept, ch1, c1) != 0) {
+		FAIL("S-16 the change is kept before the commit");
+	}
+	/* the platform gives the same list again: the kept change is not kept
+	 * twice, the commit succeeds, then the second change */
+	h->ws.fail_commit_at = 0;
+	rc = ntl_wired_give_registry_changes(&h->w, list, total);
+	if (rc != NTL_OUTCOME_OK || ntl_wired_registry_version(&h->w) != 7) {
+		FAIL("S-16 the list given again applies");
+	}
+	if (h->ws.keptlen != total || memcmp(h->ws.kept, list, total) != 0) {
+		FAIL("S-16 a change given again is not kept twice");
+	}
+
+	/* (b) the commit of the second change fails: version 6, the second
+	 * change kept but not offered */
+	h_init(h, true, 100, 5, 5);
+	h->ws.fail_commit_at = 2;
+	rc = ntl_wired_give_registry_changes(&h->w, list, total);
+	if (rc == NTL_OUTCOME_OK || ntl_wired_registry_version(&h->w) != 6) {
+		FAIL("S-16 the second commit fails: the registry is at 6");
+	}
+	if (h->ws.keptlen != total) {
+		FAIL("S-16 the second change is kept though not committed");
+	}
+	/* the battery at 5 is offered the first change only (125 octets) */
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("S-16 exchange");
+	}
+	if (h->ack_number != 65535) {
+		FAIL("S-16 the ACK carries 65 535");
+	}
+	if (h->b.reg.view.version != 6) {
+		FAIL("S-16 only the change below the wired version is offered");
+	}
+	/* the platform gives the second change again: the kept list already
+	 * holds it (kept above the version), it is not kept twice, the commit
+	 * succeeds this time */
+	h->ws.fail_commit_at = 0;
+	rc = ntl_wired_give_registry_changes(&h->w, ch2, c2);
+	if (rc != NTL_OUTCOME_OK || ntl_wired_registry_version(&h->w) != 7 ||
+	    h->ws.keptlen != total) {
+		FAIL("S-16 the second change given again is kept once");
+	}
+	h_fire_timer(h, false, NTL_BTIMER_COOLDOWN);
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("S-16 submit again");
+	}
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	if (ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL, 0,
+				     -40) != NTL_VERDICT_ACCEPT) {
+		FAIL("S-16 second exchange");
+	}
+	h_drive(h);
+	if (h->b.reg.view.version != 7) {
+		FAIL("S-16 the second change follows in a further exchange");
+	}
+	return 0;
+}
+
+/* S-17: the associated data of the messages (DEF-M-4, DEF-M-5, DEF-M-8),
+ * against the octets of the vectors: no cipher is involved, so this runs on
+ * the host with the stand-in too. */
+static int s17_aad_vectors(void)
+{
+	const v_case_t *v2 = find_case("V2");
+	const v_case_t *v4 = find_case("V4");
+	uint8_t w[8], b[12], aad[64], hash[32];
+	char pre[27];
+
+	if (hbin(v2->w, w, 8) != 8 || hbin(v4->b, b, 12) != 12) {
+		FAIL("S-17 inputs");
+	}
+	if (ntl_data_aad(V_BATTERY_ID, v2->registry_version, V_WIRED_ID, w, 12,
+			 aad) != NTL_OK ||
+	    hequal(aad, 21, v2->data_aad, "S-17 dataAad") != 0) {
+		return -1;
+	}
+	if (ntl_fetched_aad(V_WIRED_ID, V_BATTERY_ID, b, v4->message_number, 20,
+			    aad) != NTL_OK ||
+	    hequal(aad, 25, v4->fetched_aad, "S-17 fetchedAad") != 0) {
+		return -1;
+	}
+	/* the ACK AAD: the 13-octet prefix (type, wired ID, W) and the message
+	 * number in its last 2 octets */
+	memset(hash, 0, sizeof(hash));
+	if (ntl_ack_aad(V_WIRED_ID, w, hash, v4->message_number, aad) != NTL_OK) {
+		FAIL("S-17 ack aad");
+	}
+	memcpy(pre, v4->ack_aad, 26);
+	pre[26] = '\0';
+	if (hequal(aad, 13, pre, "S-17 ackAad prefix") != 0) {
+		return -1;
+	}
+	if (hequal(aad + 45, 2, v4->ack_aad + strlen(v4->ack_aad) - 4,
+		   "S-17 ackAad message number") != 0) {
+		return -1;
+	}
+	return 0;
+}
+
+/* S-18: the fetched data in two pieces on a pulled binding: one read per
+ * piece (REQ-M-55); the handler once, after the last piece. (A read after the
+ * completed message is TC-85, part 2.) */
+static int s18_fetched_in_pieces(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16];
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_init(h, true, 32, 5, 5);
+	if (h_offer(h, 7) != NTL_OK) {
+		FAIL("S-18 offer");
+	}
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("S-18 exchange");
+	}
+	if (h->have_outcome != 1 || h->outcome != NTL_OUTCOME_OK) {
+		FAIL("S-18 outcome OK");
+	}
+	if (h->fetched_len != 20 || h->fetched_num != 7 ||
+	    memcmp(h->fetched, h->offer, 20) != 0) {
+		FAIL("S-18 fetched payload");
+	}
+	/* one read for the nonce, two for the 50-octet message of 32+18 */
+	if (h->requests != 3) {
+		FAIL("S-18 one read per piece (REQ-M-55)");
+	}
+	if (h->deliv_calls != 1 || !h->deliv_ok) {
+		FAIL("S-18 delivery report");
+	}
+	return 0;
+}
+
+/* S-19: the W is used up by the accepted data message (REQ-N-6): the same
+ * message sent again in the same exchange is refused 3 (no W outstanding). */
+static int s19_w_used_up(void)
+{
+	h_t *h = &g_h;
+	ntl_wevent_t ev;
+	uint8_t msg[64], k_bw[16], w[8], b[12], payload[4];
+
+	h_init(h, true, 244, 5, 5);
+	h_kbw(k_bw);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	w_feed(h, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	w_feed(h, &ev);
+	memcpy(w, h->w.w, 8);
+	memset(payload, 'u', sizeof(payload));
+	if (ntl_data_seal(k_bw, V_BATTERY_ID, 5, b, V_WIRED_ID, w, payload,
+			  sizeof(payload), msg, sizeof(msg)) != NTL_OK) {
+		FAIL("S-19 seal");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.data = msg;
+	ev.len = 36 + sizeof(payload);
+	w_feed(h, &ev);
+	if (h->data_calls != 1 || h->acks != 1 || h->refusal_bytes != 0) {
+		FAIL("S-19 the data message is accepted and the ACK sent");
+	}
+	/* the same message again: no W is outstanding any more */
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.data = msg;
+	ev.len = 36 + sizeof(payload);
+	w_feed(h, &ev);
+	if (h->refusal_bytes != 1 || h->refusal_value != 3 ||
+	    h->data_calls != 1) {
+		FAIL("S-19 the W is used up: the message again is refused 3");
+	}
+	return 0;
+}
+
+/* S-20: a fetched message that runs beyond 30 + n is refused: the outcome is
+ * PROTOCOL, nothing delivered (REQ-M-48). */
+static int s20_fetched_too_many(void)
+{
+	h_t *h = &g_h;
+	ntl_bevent_t ev;
+	uint8_t push[16], bcast[NTL_BROADCAST_PAYLOAD_LEN], msg[64];
+	uint8_t k_bc[16], k_wb[16], w[8], b[12], hash[32], ack[18], nn[12];
+	uint8_t fpay[20], fm[64];
+	size_t t;
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	(void)hbin(g_push_12, push, 12);
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	h_kwb(k_wb);
+	h_kbc(k_bc);
+	memcpy(w, "\x01\x02\x03\x04\x05\x06\x07\x08", 8);
+	memcpy(nn, "\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac", 12);
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("S-20 submit");
+	}
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	(void)ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL, 0,
+				       -40);
+	h_drive(h);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w, k_bc,
+				     msg) != NTL_OK) {
+		FAIL("S-20 craft");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	b_feed(h, &ev);
+	memcpy(b, h->last_wire + 6, 12);
+	if (ntl_sha256(push, 12, hash) != NTL_OK ||
+	    ntl_ack_seal(k_wb, b, V_WIRED_ID, w, hash, 7, ack) != NTL_OK) {
+		FAIL("S-20 ack");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_DELIVERED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	b_feed(h, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_ACK;
+	ev.data = ack;
+	ev.len = 18;
+	b_feed(h, &ev);
+	(void)hbin(g_fetch_20, fpay, sizeof(fpay));
+	if (ntl_fetched_seal(k_wb, nn, V_WIRED_ID, V_BATTERY_ID, b, 7, fpay, 20,
+			     fm, sizeof(fm)) != NTL_OK) {
+		FAIL("S-20 seal");
+	}
+	t = 50;
+	/* 49 octets: one short */
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_FETCHED_DATA;
+	ev.data = fm;
+	ev.len = t - 1;
+	b_feed(h, &ev);
+	if (h->fetch_calls != 0 || h->have_outcome != 0) {
+		FAIL("S-20 one octet short waits for the rest");
+	}
+	/* 2 octets more: 51 > 30 + 20: PROTOCOL (REQ-M-48) */
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_FETCHED_DATA;
+	ev.data = fm + t - 1;
+	ev.len = 2;
+	b_feed(h, &ev);
+	if (h->fetch_calls != 1 ||
+	    h->fetch_outcome != (uint32_t)NTL_OUTCOME_PROTOCOL) {
+		FAIL("S-20 the extra octet is PROTOCOL");
+	}
+	if (h->ack8s != 0) {
+		FAIL("S-20 no last ACK");
+	}
+	return 0;
+}
+
+/* TC-95(c): injection for the test runners' ntl_random(). The state lives
+ * here, so that src/ntl references no symbol the platform does not define;
+ * a draw of the product's ntl_random never asks. */
+static int v_rand_fail_at; /* 0: never */
+static int v_rand_calls;
+
+int ntl_vector_random_fail(void)
+{
+	v_rand_calls++;
+	return v_rand_fail_at != 0 && v_rand_calls == v_rand_fail_at;
+}
+
+/* TC-3: the demo key pair and the keys of the vectors: the public keys
+ * derived from d_wired and d_battery are the compressed points of §2.1
+ * (ztest only: needs the real ECDH). */
+static int tc3_demo_keys(void)
+{
+	uint8_t d[32], pub[65], comp[33];
+
+	if (hbin(V_D_WIRED, d, sizeof(d)) != 32 ||
+	    ntl_ecdh_public_key(d, pub) != NTL_OK ||
+	    ntl_ecdh_compress_public(pub, comp) != NTL_OK ||
+	    hequal(comp, 33, V_WIRED_PUB, "TC-3 wired public key") != 0) {
+		return -1;
+	}
+	if (hbin(V_D_BATTERY, d, sizeof(d)) != 32 ||
+	    ntl_ecdh_public_key(d, pub) != NTL_OK ||
+	    ntl_ecdh_compress_public(pub, comp) != NTL_OK ||
+	    hequal(comp, 33, V_BATTERY_PUB, "TC-3 battery public key") != 0) {
+		return -1;
+	}
+	if (hbin(V_D_PLATFORM, d, sizeof(d)) != 32 ||
+	    ntl_ecdh_public_key(d, pub) != NTL_OK ||
+	    ntl_ecdh_compress_public(pub, comp) != NTL_OK ||
+	    hequal(comp, 33, V_PLATFORM_PUB, "TC-3 platform public key") !=
+		    0) {
+		return -1;
+	}
+	return 0;
+}
+
+
+
+/* TC-84: "not ready" repeated, then the data (REQ-M-56): the wired device
+ * announces the number (offer of 0 octets), notReadyMax = 3, the payload is
+ * offered after two "not ready"; the third read returns the data of V4. */
+static int tc84_not_ready_repeated(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16], fpay[20];
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	(void)hbin(g_fetch_20, fpay, sizeof(fpay));
+	h_init(h, true, 244, 5, 5);
+	h->b.cfg.params.not_ready_max = 3;
+	if (ntl_wired_offer(&h->w, V_BATTERY_ID, 7, NULL, 0) != NTL_OK) {
+		FAIL("TC-84 offer of 0 octets (REQ-A-23)");
+	}
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-84 exchange");
+	}
+	if (h->ack_number != 7) {
+		FAIL("TC-84 the ACK carries the announced number 7");
+	}
+	if (h->fetch_calls != 0 || h->have_outcome != 0 ||
+	    !h->timer_on[NTL_BTIMER_READ] ||
+	    h->timer_ms[NTL_BTIMER_READ] != 2000) {
+		FAIL("TC-84 the first read gives \"not ready\" and the wait");
+	}
+	h_fire_timer(h, false, NTL_BTIMER_READ);
+	if (h->requests != 3 || h->fetch_calls != 0 || h->have_outcome != 0 ||
+	    !h->timer_on[NTL_BTIMER_READ] ||
+	    h->timer_ms[NTL_BTIMER_READ] != 2000) {
+		FAIL("TC-84 the second read gives another \"not ready\"");
+	}
+	if (ntl_wired_offer(&h->w, V_BATTERY_ID, 7, fpay, sizeof(fpay)) !=
+	    NTL_OK) {
+		FAIL("TC-84 the offer supplies the payload");
+	}
+	h_fire_timer(h, false, NTL_BTIMER_READ);
+	if (h->requests != 4) {
+		FAIL("TC-84 the third read");
+	}
+	if (h->fetch_calls != 1 || h->fetch_outcome != NTL_OUTCOME_OK ||
+	    h->fetched_num != 7 || h->fetched_len != 20 ||
+	    memcmp(h->fetched, fpay, 20) != 0) {
+		FAIL("TC-84 the third read returns the data (V4 fetched)");
+	}
+	if (h->have_outcome != 1 || h->outcome != NTL_OUTCOME_OK ||
+	    h->deliv_calls != 1 || !h->deliv_ok || h->deliv_num != 7) {
+		FAIL("TC-84 one last ACK, outcome OK");
+	}
+	return 0;
+}
+
+/* TC-106 (core part): offer(202, 7, 0 octets); one read -> "not ready";
+ * offer(202, 7, payload of V4); a second read in the same exchange -> the
+ * payload with a new N; the last ACK. (The write of the 16-octet last ACK to
+ * the ack characteristic is the BLE adapter's, app_battery.c.) */
+static int tc106_announced_payload(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16], fpay[20];
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	(void)hbin(g_fetch_20, fpay, sizeof(fpay));
+	h_init(h, true, 244, 5, 5);
+	if (ntl_wired_offer(&h->w, V_BATTERY_ID, 7, NULL, 0) != NTL_OK) {
+		FAIL("TC-106 offer of 0 octets");
+	}
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-106 exchange");
+	}
+	if (h->ack_number != 7 || h->fetch_calls != 0 || h->have_outcome != 0) {
+		FAIL("TC-106 the ACK carries 7, the read gives \"not ready\"");
+	}
+	if (ntl_wired_offer(&h->w, V_BATTERY_ID, 7, fpay, sizeof(fpay)) !=
+	    NTL_OK) {
+		FAIL("TC-106 the offer during the exchange");
+	}
+	if (h->closes != 0 || h->b.state != NTL_BATTERY_READ_FETCH) {
+		FAIL("TC-106 the exchange is still open (READ_FETCH)");
+	}
+	h_fire_timer(h, false, NTL_BTIMER_READ);
+	if (h->fetch_calls != 1 || h->fetch_outcome != NTL_OUTCOME_OK ||
+	    h->fetched_num != 7 || h->fetched_len != 20 ||
+	    memcmp(h->fetched, fpay, 20) != 0) {
+		FAIL("TC-106 the second read gives the payload");
+	}
+	if (h->ack8s != 1 || h->have_outcome != 1 ||
+	    h->outcome != NTL_OUTCOME_OK) {
+		FAIL("TC-106 the last ACK and outcome OK");
+	}
+	if (h->deliv_calls != 1 || !h->deliv_ok || h->deliv_num != 7) {
+		FAIL("TC-106 the last ACK verifies");
+	}
+	return 0;
+}
+
+/* TC-94: the largest payload, 65 535 octets: the data message of 65 571 and
+ * the fetched message of 65 565 octets, the length arithmetic and the pieces
+ * (host build, default NTL_MAX_PAYLOAD; the qemu image holds 512). */
+#if NTL_MAX_PAYLOAD >= 65535
+static int tc94_largest_payload(void)
+{
+	static uint8_t payload[65535];
+	static uint8_t msg[NTL_DATA_OVERHEAD + 65535];
+	static uint8_t fm[NTL_FETCH_OVERHEAD + 65535];
+	uint8_t k[16] = { 1 }, b[12] = { 2 }, w[8] = { 3 }, nn[12] = { 4 };
+	uint8_t hash[33];
+	ntl_data_header_t dh;
+	ntl_fetched_header_t fh;
+	size_t n = 0;
+	size_t off = 0;
+	size_t plen = 0;
+
+	for (size_t i = 0; i < sizeof(payload); i++) {
+		payload[i] = (uint8_t)((i * 7u + 3u) & 0xFF);
+	}
+	memset(hash, 0, sizeof(hash));
+	if (ntl_data_seal(k, 202, 5, b, 101, w, payload, sizeof(payload),
+			  msg, sizeof(msg)) != NTL_OK) {
+		FAIL("TC-94 data seal");
+	}
+	if (ntl_data_length_check(msg, sizeof(msg), &dh) != NTL_OK ||
+	    dh.length != 65535) {
+		FAIL("TC-94 the length field 65 535");
+	}
+	if (ntl_data_open(k, 101, w, msg, sizeof(msg), &dh, &n) != NTL_OK ||
+	    n != sizeof(payload) || memcmp(msg + 20, payload, n) != 0) {
+		FAIL("TC-94 data open");
+	}
+	if (ntl_pieces_count(sizeof(msg), 64) != 1025) {
+		FAIL("TC-94 65 571 octets in 1025 pieces of 64");
+	}
+	if (ntl_piece_at(sizeof(msg), 64, 1024, &off, &plen) != NTL_OK ||
+	    off != 65536 || plen != 35) {
+		FAIL("TC-94 the last piece 35 octets");
+	}
+	if (ntl_fetched_seal(k, nn, 101, 202, b, 7, payload, sizeof(payload),
+			     fm, sizeof(fm)) != NTL_OK) {
+		FAIL("TC-94 fetched seal");
+	}
+	if (ntl_fetched_length_check(fm, sizeof(fm), &fh) != NTL_OK ||
+	    fh.length != 65535) {
+		FAIL("TC-94 fetched length 65 535");
+	}
+	if (ntl_fetched_open(k, 101, 202, b, 7, fm, sizeof(fm), &fh, &n) !=
+	    NTL_OK) {
+		FAIL("TC-94 fetched open");
+	}
+	if (n != sizeof(payload) || memcmp(fm + 14, payload, n) != 0) {
+		FAIL("TC-94 fetched payload");
+	}
+	if (ntl_sha256(payload, sizeof(payload), hash) != NTL_OK) {
+		FAIL("TC-94 hash");
+	}
+	{
+		uint8_t ack8[16];
+
+		if (ntl_ack8_seal(k, nn, 202, b, hash, ack8) != NTL_OK ||
+		    ntl_ack8_open(k, nn, 202, b, hash, ack8, 16) != NTL_OK) {
+			FAIL("TC-94 last ACK");
+		}
+	}
+	return 0;
+}
+#endif /* NTL_MAX_PAYLOAD >= 65535 */
+
+/* TC-98: an ACK of another exchange (another B): the battery in WAIT_ACK
+ * reports BAD_TAG. */
+static int tc98_ack_other_exchange(void)
+{
+	h_t *h = &g_h;
+	ntl_bevent_t ev;
+	uint8_t push[16], bcast[NTL_BROADCAST_PAYLOAD_LEN], msg[64];
+	uint8_t k_bc[16], k_wb[16], w[8], b[12], b2[12], hash[32], ack[18];
+	uint8_t k_bw[16];
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	h_kbc(k_bc);
+	h_kwb(k_wb);
+	h_kbw(k_bw);
+	memcpy(w, "\x01\x02\x03\x04\x05\x06\x07\x08", 8);
+	(void)ntl_battery_submit(&h->b, push, 12);
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	(void)ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL, 0,
+				       -40);
+	h_drive(h);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w, k_bc,
+				     msg) != NTL_OK) {
+		FAIL("TC-98 craft");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	b_feed(h, &ev);
+	memcpy(b, h->last_wire + 6, 12);
+	memcpy(b2, b, 12);
+	b2[0] ^= 0x01u; /* the B of another exchange */
+	if (ntl_sha256(push, 12, hash) != NTL_OK ||
+	    ntl_ack_seal(k_wb, b2, V_WIRED_ID, w, hash, 7, ack) != NTL_OK) {
+		FAIL("TC-98 ack of another exchange");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_DELIVERED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	b_feed(h, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_ACK;
+	ev.data = ack;
+	ev.len = 18;
+	b_feed(h, &ev);
+	if (h->have_outcome != 1 ||
+	    h->outcome != (uint32_t)NTL_OUTCOME_BAD_TAG) {
+		FAIL("TC-98 an ACK of another exchange is BAD_TAG");
+	}
+	return 0;
+}
+
+/* TC-99: fetched data of another exchange (another B): BAD_TAG, nothing
+ * delivered, no last ACK. */
+static int tc99_fetched_other_exchange(void)
+{
+	h_t *h = &g_h;
+	ntl_bevent_t ev;
+	uint8_t push[16], bcast[NTL_BROADCAST_PAYLOAD_LEN], msg[64];
+	uint8_t k_bc[16], k_wb[16], w[8], b[12], b2[12], hash[32], ack[18];
+	uint8_t nn[12], fpay[20], fm[64];
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	(void)hbin(g_fetch_20, fpay, sizeof(fpay));
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	h_kbc(k_bc);
+	h_kwb(k_wb);
+	memcpy(w, "\x01\x02\x03\x04\x05\x06\x07\x08", 8);
+	memcpy(nn, "\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac", 12);
+	(void)ntl_battery_submit(&h->b, push, 12);
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	(void)ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL, 0,
+				       -40);
+	h_drive(h);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w, k_bc,
+				     msg) != NTL_OK) {
+		FAIL("TC-99 craft");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	b_feed(h, &ev);
+	memcpy(b, h->last_wire + 6, 12);
+	if (ntl_sha256(push, 12, hash) != NTL_OK ||
+	    ntl_ack_seal(k_wb, b, V_WIRED_ID, w, hash, 7, ack) != NTL_OK) {
+		FAIL("TC-99 ack");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_DELIVERED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	b_feed(h, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_ACK;
+	ev.data = ack;
+	ev.len = 18;
+	b_feed(h, &ev);
+	memcpy(b2, b, 12);
+	b2[0] ^= 0x01u;
+	if (ntl_fetched_seal(k_wb, nn, V_WIRED_ID, V_BATTERY_ID, b2, 7, fpay,
+			     20, fm, sizeof(fm)) != NTL_OK) {
+		FAIL("TC-99 seal");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_FETCHED_DATA;
+	ev.data = fm;
+	ev.len = 50;
+	b_feed(h, &ev);
+	if (h->fetch_calls != 1 ||
+	    h->fetch_outcome != (uint32_t)NTL_OUTCOME_BAD_TAG) {
+		FAIL("TC-99 fetched data of another exchange is BAD_TAG");
+	}
+	if (h->ack8s != 0 || h->have_outcome != 1 ||
+	    h->outcome != NTL_OUTCOME_OK) {
+		FAIL("TC-99 no last ACK, the push outcome stays OK");
+	}
+	return 0;
+}
+
+/* TC-100: a last ACK of another payload: the wired device reports delivered =
+ * false; the matching one reports true (REQ-M-60). */
+static int tc100_last_ack_other_payload(void)
+{
+	h_t *h = &g_h;
+	ntl_wevent_t ev;
+	uint8_t k_bw[16], w[8], b[12], payload[4], msg[64];
+	uint8_t ack8[16], hash[32];
+
+	(void)hbin(g_push_12, payload, sizeof(payload));
+	h_init(h, true, 244, 5, 5);
+	h_kbw(k_bw);
+	if (h_offer(h, 7) != NTL_OK) {
+		FAIL("TC-100 offer");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	w_feed(h, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	w_feed(h, &ev);
+	memcpy(w, h->w.w, 8);
+	if (ntl_data_seal(k_bw, V_BATTERY_ID, 5, b, V_WIRED_ID, w, payload,
+			  sizeof(payload), msg, sizeof(msg)) != NTL_OK) {
+		FAIL("TC-100 seal");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.data = msg;
+	ev.len = 36 + sizeof(payload);
+	w_feed(h, &ev);
+	if (h->ack_number != 7) {
+		FAIL("TC-100 the ACK carries 7");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.kind = (uint8_t)NTL_KIND_FETCHED_DATA;
+	w_feed(h, &ev);
+	if (h->w.state != NTL_WIRED_FETCHING) {
+		FAIL("TC-100 FETCHING");
+	}
+	/* the last ACK over another payload */
+	memset(hash, 0x77, sizeof(hash));
+	if (ntl_ack8_seal(k_bw, h->w.fetch_nonce, V_BATTERY_ID, h->w.b, hash,
+			  ack8) != NTL_OK) {
+		FAIL("TC-100 seal ack8");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_ACK8;
+	ev.data = ack8;
+	ev.len = 16;
+	w_feed(h, &ev);
+	if (h->deliv_calls != 1 || h->deliv_ok ||
+	    h->deliv_num != 7) {
+		FAIL("TC-100 a last ACK of another payload: delivered false");
+	}
+	/* the matching one */
+	if (ntl_sha256(h->offer, h->offer_len, hash) != NTL_OK ||
+	    ntl_ack8_seal(k_bw, h->w.fetch_nonce, V_BATTERY_ID, h->w.b,
+			  hash, ack8) != NTL_OK) {
+		FAIL("TC-100 seal the matching ack8");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_ACK8;
+	ev.data = ack8;
+	ev.len = 16;
+	w_feed(h, &ev);
+	if (h->deliv_calls != 2 || !h->deliv_ok) {
+		FAIL("TC-100 the matching last ACK: delivered true");
+	}
+	return 0;
+}
+
+/* AD (REQ-M-2): the 31-octet advertising data of the broadcast payload, the
+ * company identifier FFFF little-endian, and the parser. */
+static int tc_ad(void)
+{
+	uint8_t payload[NTL_BROADCAST_PAYLOAD_LEN], ad[NTL_AD_LEN], other[NTL_AD_LEN];
+	const uint8_t *p = NULL;
+	size_t plen = 0;
+
+	if (hbin("6500000000b955692800f9ff53041a00d29a03ad1e01cc13", payload,
+		 sizeof(payload)) != 24) {
+		FAIL("AD (REQ-M-2) payload");
+	}
+	if (ntl_ad_encode(payload, ad) != NTL_OK) {
+		FAIL("AD encode");
+	}
+	if (hequal(ad, sizeof(ad),
+		   "0201061bffffff6500000000b955692800f9ff53041a00d29a03ad1e01cc13",
+		   "AD (REQ-M-2) 31 octets") != 0) {
+		return -1;
+	}
+	if (ad[NTL_AD_MFG_COMPANY_OFFSET] != 0xFFu ||
+	    ad[NTL_AD_MFG_COMPANY_OFFSET + 1u] != 0xFFu) {
+		FAIL("AD company identifier 0xFFFF");
+	}
+	p = ntl_ad_manufacturer_payload(ad, sizeof(ad), &plen);
+	if (p == NULL || plen != 24 || memcmp(p, payload, 24) != 0) {
+		FAIL("AD manufacturer payload");
+	}
+	memcpy(other, ad, sizeof(other));
+	other[NTL_AD_MFG_COMPANY_OFFSET] = 0x00u;
+	other[NTL_AD_MFG_COMPANY_OFFSET + 1u] = 0x00u;
+	if (ntl_ad_manufacturer_payload(other, sizeof(other), &plen) != NULL) {
+		FAIL("AD company 0x0000 accepted");
+	}
+	memcpy(other, ad, sizeof(other));
+	other[NTL_AD_MFG_TYPE_OFFSET] = 0x16u;
+	if (ntl_ad_manufacturer_payload(other, sizeof(other), &plen) != NULL) {
+		FAIL("AD another type accepted");
+	}
+	return 0;
+}
+
+/* TC-85: with notReadyMax reached the battery reports NOT_READY (part 1), and
+ * a read after a completed fetched message of n >= 1 is refused NOT_NOW
+ * (part 2, REQ-M-57). */
+static int tc85_not_ready_limit(void)
+{
+	h_t *h = &g_h;
+	ntl_wevent_t ev;
+	uint8_t push[16], k_bw[16], w[8], b[12], msg[64], payload[4];
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_init(h, true, 244, 5, 5);
+	h->b.cfg.params.not_ready_max = 2;
+	if (ntl_wired_offer(&h->w, V_BATTERY_ID, 7, NULL, 0) != NTL_OK) {
+		FAIL("TC-85 offer of 0 octets");
+	}
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-85 exchange");
+	}
+	if (h->ack_number != 7 || h->fetch_calls != 0 || h->have_outcome != 0) {
+		FAIL("TC-85 the ACK carries 7, the first \"not ready\"");
+	}
+	h_fire_timer(h, false, NTL_BTIMER_READ);
+	if (h->fetch_calls != 0 || h->have_outcome != 0 ||
+	    !h->timer_on[NTL_BTIMER_READ]) {
+		FAIL("TC-85 the second \"not ready\"");
+	}
+	h_fire_timer(h, false, NTL_BTIMER_READ);
+	if (h->fetch_calls != 1 ||
+	    h->fetch_outcome != (uint32_t)NTL_OUTCOME_NOT_READY ||
+	    h->fetched_num != 7 || h->fetched_len != 0) {
+		FAIL("TC-85 (NOT_READY, 7, none) at notReadyMax + 1 (REQ-M-56)");
+	}
+	if (h->have_outcome != 1 || h->outcome != NTL_OUTCOME_OK ||
+	    h->ack8s != 0 || h->deliv_calls != 0) {
+		FAIL("TC-85 the push outcome is OK, no last ACK");
+	}
+
+	/* part 2: wired level — a read after the completed 50-octet message */
+	(void)hbin(g_push_12, payload, sizeof(payload));
+	h_init(h, true, 244, 5, 5);
+	h_kbw(k_bw);
+	if (h_offer(h, 7) != NTL_OK) {
+		FAIL("TC-85 offer");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	w_feed(h, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	w_feed(h, &ev);
+	memcpy(w, h->w.w, 8);
+	if (ntl_data_seal(k_bw, V_BATTERY_ID, 5, b, V_WIRED_ID, w, payload,
+			  sizeof(payload), msg, sizeof(msg)) != NTL_OK) {
+		FAIL("TC-85 seal");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.data = msg;
+	ev.len = 36 + sizeof(payload);
+	w_feed(h, &ev);
+	if (h->ack_number != 7) {
+		FAIL("TC-85 ACK 7");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.kind = (uint8_t)NTL_KIND_FETCHED_DATA;
+	w_feed(h, &ev);
+	if (h->w.state != NTL_WIRED_FETCHING ||
+	    h->last_wire_kind != (uint8_t)NTL_KIND_FETCHED_DATA ||
+	    h->last_wire_len != 50) {
+		FAIL("TC-85 the 50-octet fetched message in one piece");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.kind = (uint8_t)NTL_KIND_FETCHED_DATA;
+	w_feed(h, &ev);
+	if (h->refuses != 1 || h->w.state != NTL_WIRED_FETCHING) {
+		FAIL("TC-85 a read after the complete message is refused "
+		     "NOT_NOW (REQ-M-57)");
+	}
+	return 0;
+}
+
+/* TC-86: the message number — 1, 65 534, a registry update (65 535), nothing
+ * offered -> 0; a number outside 1..65 534 and not 65 535 is refused by
+ * offer (DEF-16, REQ-M-62, REQ-M-63). */
+static int tc86_numbers(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16];
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_init(h, true, 244, 5, 5);
+	if (h_offer(h, 1) != NTL_OK) {
+		FAIL("TC-86 offer 1");
+	}
+	if (h_run_exchange(h, push, 12) != NTL_OK || h->ack_number != 1) {
+		FAIL("TC-86 the ACK carries 1");
+	}
+	h_fire_timer(h, false, NTL_BTIMER_COOLDOWN);
+	if (h_offer(h, 65534) != NTL_OK) {
+		FAIL("TC-86 offer 65 534");
+	}
+	if (h_run_exchange(h, push, 12) != NTL_OK || h->ack_number != 65534) {
+		FAIL("TC-86 the ACK carries 65 534");
+	}
+	h_fire_timer(h, false, NTL_BTIMER_COOLDOWN);
+	if (ntl_wired_offer(&h->w, V_BATTERY_ID, 0, push, 12) !=
+	    NTL_ERR_PARAM) {
+		FAIL("TC-86 the number 0 is refused by offer");
+	}
+	if (ntl_wired_offer(&h->w, V_BATTERY_ID, 65535, push, 12) !=
+	    NTL_ERR_PARAM) {
+		FAIL("TC-86 the number 65 535 is refused by offer");
+	}
+	ntl_wired_withdraw_offer(&h->w, V_BATTERY_ID);
+	if (h_run_exchange(h, push, 12) != NTL_OK || h->ack_number != 0) {
+		FAIL("TC-86 nothing offered: the ACK carries 0");
+	}
+	/* 65 535 is the registry update: S-08 */
+	return 0;
+}
+
+/* TC-103: the API — notReadyMax = 0 with a "not ready" gives the fetch handler
+ * (NOT_READY, 7, none); withdrawOffer: the ACK carries 0 and the payload has
+ * no number (REQ-A-2, REQ-A-11, REQ-A-23, REQ-A-26, REQ-A-27). */
+static int tc103_api(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16];
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_init(h, true, 244, 5, 5);
+	h->b.cfg.params.not_ready_max = 0;
+	if (ntl_wired_offer(&h->w, V_BATTERY_ID, 7, NULL, 0) != NTL_OK) {
+		FAIL("TC-103 offer of 0 octets");
+	}
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-103 exchange");
+	}
+	if (h->ack_number != 7 || h->fetch_calls != 1 ||
+	    h->fetch_outcome != (uint32_t)NTL_OUTCOME_NOT_READY ||
+	    h->fetched_num != 7 || h->fetched_len != 0) {
+		FAIL("TC-103 notReadyMax = 0: (NOT_READY, 7, none)");
+	}
+	if (h->have_outcome != 1 || h->outcome != NTL_OUTCOME_OK) {
+		FAIL("TC-103 submit OK");
+	}
+	h_init(h, true, 244, 5, 5);
+	if (h_offer(h, 7) != NTL_OK) {
+		FAIL("TC-103 offer");
+	}
+	ntl_wired_withdraw_offer(&h->w, V_BATTERY_ID);
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-103 exchange after withdrawOffer");
+	}
+	if (h->ack_number != 0) {
+		FAIL("TC-103 after withdrawOffer the ACK carries 0");
+	}
+	if (h->fetch_calls != 0 || h->deliv_calls != 0) {
+		FAIL("TC-103 no fetch, no delivery after withdrawOffer");
+	}
+	/* delivered only after a valid last ACK: S-01, TC-100 */
+	return 0;
+}
+
+/* TC-95(c): the wired device's draw of N fails: no fetched data, the read is
+ * refused NOT_NOW, the push outcome stays OK (REQ-N-16, REQ-C-12). */
+static int tc95c_n_draw_fails(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16];
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_init(h, true, 244, 5, 5);
+	if (h_offer(h, 7) != NTL_OK) {
+		FAIL("TC-95(c) offer");
+	}
+	/* draws: W (the nonce request), B (the data message), N (fetched) */
+	v_rand_calls = 0;
+	v_rand_fail_at = 3;
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-95(c) exchange");
+	}
+	v_rand_fail_at = 0;
+	if (h->refuses != 1) {
+		FAIL("TC-95(c) the read is refused NOT_NOW");
+	}
+	if (h->ack8s != 0 || h->deliv_calls != 0) {
+		FAIL("TC-95(c) no fetched data, no last ACK");
+	}
+	if (h->fetch_calls != 1 ||
+	    h->fetch_outcome != (uint32_t)NTL_OUTCOME_PROTOCOL) {
+		FAIL("TC-95(c) the fetch reports PROTOCOL (the refusal)");
+	}
+	if (h->have_outcome != 1 || h->outcome != NTL_OUTCOME_OK) {
+		FAIL("TC-95(c) the push outcome is OK");
+	}
+	return 0;
+}
+
+/* TC-81: the fetched data in pieces: the application's handler is called once,
+ * after the last piece (REQ-M-50, REQ-M-55); nothing after a piece alone. */
+static int tc81_handler_once(void)
+{
+	h_t *h = &g_h;
+	ntl_bevent_t ev;
+	uint8_t push[16], bcast[NTL_BROADCAST_PAYLOAD_LEN], msg[64];
+	uint8_t k_bc[16], k_wb[16], w[8], b[12], hash[32], ack[18];
+	uint8_t nn[12], fpay[20], fm[64];
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	(void)hbin(g_fetch_20, fpay, sizeof(fpay));
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	h_kbc(k_bc);
+	h_kwb(k_wb);
+	memcpy(w, "\x01\x02\x03\x04\x05\x06\x07\x08", 8);
+	memcpy(nn, "\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac", 12);
+	(void)ntl_battery_submit(&h->b, push, 12);
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	(void)ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL, 0,
+				       -40);
+	h_drive(h);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w, k_bc,
+				     msg) != NTL_OK) {
+		FAIL("TC-81 craft");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	b_feed(h, &ev);
+	memcpy(b, h->last_wire + 6, 12);
+	if (ntl_sha256(push, 12, hash) != NTL_OK ||
+	    ntl_ack_seal(k_wb, b, V_WIRED_ID, w, hash, 7, ack) != NTL_OK) {
+		FAIL("TC-81 ack");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_DELIVERED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	b_feed(h, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_ACK;
+	ev.data = ack;
+	ev.len = 18;
+	b_feed(h, &ev);
+	if (ntl_fetched_seal(k_wb, nn, V_WIRED_ID, V_BATTERY_ID, b, 7, fpay,
+			     20, fm, sizeof(fm)) != NTL_OK) {
+		FAIL("TC-81 seal");
+	}
+	/* the 50 octets in three pieces of 16, 16 and 18: after EACH piece
+	 * but the last nothing has been handed over (REQ-M-50, REQ-M-55):
+	 * no handler call, no outcome, no last ACK */
+	{
+		static const size_t piece[3] = { 16, 16, 18 };
+		size_t off = 0;
+
+		for (size_t i = 0; i < 3; i++) {
+			memset(&ev, 0, sizeof(ev));
+			ev.type = NTL_BEV_MESSAGE_RECEIVED;
+			ev.kind = (uint8_t)NTL_KIND_FETCHED_DATA;
+			ev.data = fm + off;
+			ev.len = piece[i];
+			b_feed(h, &ev);
+			off += piece[i];
+			if (i + 1u < 3u &&
+			    (h->fetch_calls != 0 || h->ack8s != 0 ||
+			     h->have_outcome != 0)) {
+				FAIL("TC-81 nothing is handed over before the last piece");
+			}
+		}
+	}
+	if (h->fetch_calls != 1 || h->fetch_outcome != NTL_OUTCOME_OK ||
+	    h->fetched_num != 7 || h->fetched_len != 20 ||
+	    memcmp(h->fetched, fpay, 20) != 0) {
+		FAIL("TC-81 the handler once, after the last piece");
+	}
+	if (h->have_outcome != 1 || h->outcome != NTL_OUTCOME_OK) {
+		FAIL("TC-81 outcome OK");
+	}
+	/* the corrupted tag: the handler is never called: S-14/TC-99 */
+	return 0;
+}
+
+/* ------------------------------------------------------------------------- */
+/* The table of the tests                                                    */
+/* ------------------------------------------------------------------------- */
+
+#include "ntl_154_battery.h"
+#include "ntl_154_wired.h"
+
+#define S154_BCAST "6500000000b955692800faff10a70200d2f054be9b525df0"
+#define S154_NONCE "0100000065010203040506070803e26e8cd230b3b0"
+#define S154_DATA \
+	"ca00000005000f1e2d3c4b5a69788796a5b40c0095826a3151b7467da1b72ff8b90504229b2a94c69239d8398ae87763"
+
+/* TC-41: the frame of each of the eight frame types (DEF-I-1, DEF-I-2, §9.2,
+ * §9.3): layout, offsets, length and FCS. The expected frames are built from
+ * the spec's layout and the 1.0.0 vector octets with CRC-16/KERMIT. */
+/* The 802.15.4 harness state of TC-41 ... TC-50 and TC-56: one instance
+ * for the whole block (the per-function copies did not fit the RAM of the
+ * qemu_cortex_m3 image); each case runs its own ntl_154_*_init on it. */
+static ntl_154_wired_t wb;
+static ntl_154_battery_t bb;
+static ntl_154_wops_t wops;
+static ntl_154_bops_t bops;
+
+static int tc41_154(void)
+{
+	static const struct {
+		uint8_t ft;
+		const char *msg;
+		const char *frame;
+		size_t flen;
+		bool bcast;
+		bool batt_src;
+	} rows[] = {
+		{ NTL_FT_154_BROADCAST, S154_BCAST,
+		  "41d840544effffa1a2a3a4a5a60065816500000000b955692800faff10a70200d2f054be9b525df01efe",
+		  42, true, false },
+		{ NTL_FT_154_NONCE_MESSAGE, S154_NONCE,
+		  "61dc41544eb1b2b3b4b5b600caa1a2a3a4a5a60065820100000065010203040506070803e26e8cd230b3b032f6",
+		  45, false, false },
+		{ NTL_FT_154_REQUEST, "01",
+		  "61dc42544ea1a2a3a4a5a60065b1b2b3b4b5b600ca830171c2",
+		  25, false, true },
+		{ NTL_FT_154_DATA_PIECE, S154_DATA,
+		  "61dc43544ea1a2a3a4a5a60065b1b2b3b4b5b600ca84ca00000005000f1e2d3c4b5a69788796a5b40c0095826a3151b7467da1b72ff8b90504229b2a94c69239d8398ae8776327ab",
+		  72, false, true },
+		{ NTL_FT_154_ACK,
+		  "0000d26ad7974a5eab8c623d2bf9587f594c",
+		  "61dc44544eb1b2b3b4b5b600caa1a2a3a4a5a60065850000d26ad7974a5eab8c623d2bf9587f594cd3e3",
+		  42, false, false },
+		{ NTL_FT_154_FETCHED_PIECE,
+		  "a1a2a3a4a5a6a7a8a9aaabac14008493c83285eec243101094834f8dff3241902c78054693cae8c12c17ab1360d5d43b32e8",
+		  "61dc45544eb1b2b3b4b5b600caa1a2a3a4a5a6006586a1a2a3a4a5a6a7a8a9aaabac14008493c83285eec243101094834f8dff3241902c78054693cae8c12c17ab1360d5d43b32e84ccf",
+		  74, false, false },
+		{ NTL_FT_154_ACK8, "723e38887d82a99eda089c2146d0f526",
+		  "61dc46544eb1b2b3b4b5b600caa1a2a3a4a5a6006587723e38887d82a99eda089c2146d0f5262839",
+		  40, false, false },
+		{ NTL_FT_154_REFUSAL, "01",
+		  "61dc47544eb1b2b3b4b5b600caa1a2a3a4a5a6006588014aa1",
+		  25, false, false },
+	};
+	uint8_t wired[8], batt[8];
+
+	if (hbin(V_WIRED_EXT, wired, sizeof(wired)) != 8 ||
+	    hbin(V_BATTERY_EXT, batt, sizeof(batt)) != 8) {
+		FAIL("TC-41 demo addresses");
+	}
+	if (ntl_frame154_crc16((const uint8_t *)"123456789", 9) != 0x2189u) {
+		FAIL("TC-41 CRC-16/KERMIT check value");
+	}
+	if (NTL_154_MHR_BROADCAST != 15u || NTL_154_MHR_UNICAST != 21u ||
+	    NTL_154_FCS_LEN != 2u || NTL_154_MAX_PSDU != 127u ||
+	    NTL_154_MSDU_MAX_BROADCAST != 110u ||
+	    NTL_154_MSDU_MAX_UNICAST != 104u) {
+		FAIL("TC-41 the MHR and MSDU sizes of DEF-I-1");
+	}
+	for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); i++) {
+		uint8_t msg[160], frame[160];
+		ntl_frame154_frame_t f;
+		size_t mlen = strlen(rows[i].msg) / 2u;
+		size_t flen;
+		uint8_t seq = (uint8_t)(0x40u + i);
+
+		if (mlen > sizeof(msg) ||
+		    hbin(rows[i].msg, msg, sizeof(msg)) != (int)mlen) {
+			FAIL("TC-41 message octets");
+		}
+		if (rows[i].bcast) {
+			if (ntl_frame154_encode_broadcast(
+				    wired, V_PAN_ID, seq, msg, frame,
+				    sizeof(frame)) != NTL_OK) {
+				FAIL("TC-41 broadcast encode");
+			}
+			flen = NTL_154_MHR_BROADCAST + 1u +
+			       NTL_BROADCAST_PAYLOAD_LEN + NTL_154_FCS_LEN;
+		} else {
+			const uint8_t *dst =
+				rows[i].batt_src ? wired : batt;
+			const uint8_t *src =
+				rows[i].batt_src ? batt : wired;
+
+			if (ntl_frame154_encode(rows[i].ft, dst, src,
+						V_PAN_ID, seq, msg, mlen,
+						frame, sizeof(frame)) != NTL_OK) {
+				FAIL("TC-41 unicast encode");
+			}
+			flen = 24u + mlen;
+		}
+		if (flen != rows[i].flen || flen > NTL_154_MAX_PSDU) {
+			FAIL("TC-41 frame length");
+		}
+		if (hequal(frame, flen, rows[i].frame,
+			   "TC-41 frame octets") != 0) {
+			return -1;
+		}
+		if (ntl_frame154_crc16(frame, flen) != 0u) {
+			FAIL("TC-41 the CRC of a frame with its FCS is 0");
+		}
+		if (flen >= 2u) {
+			uint16_t c = ntl_frame154_crc16(frame, flen - 2u);
+
+			if (frame[flen - 2u] != (uint8_t)(c & 0xFFu) ||
+			    frame[flen - 1u] != (uint8_t)(c >> 8)) {
+				FAIL("TC-41 FCS low octet first");
+			}
+		}
+		/* the offsets of DEF-I-1, checked on the octets */
+		if (frame[0] != (rows[i].bcast ? 0x41u : 0x61u) ||
+		    frame[1] != (rows[i].bcast ? 0xD8u : 0xDCu) ||
+		    frame[2] != seq || frame[3] != (uint8_t)(V_PAN_ID & 0xFFu) ||
+		    frame[4] != (uint8_t)(V_PAN_ID >> 8)) {
+			FAIL("TC-41 the frame control, sequence and PAN ID");
+		}
+		if (rows[i].bcast) {
+			if (frame[5] != 0xFFu || frame[6] != 0xFFu ||
+			    memcmp(frame + 7, wired, 8) != 0 ||
+			    frame[15] != rows[i].ft ||
+			    memcmp(frame + 16, msg, mlen) != 0) {
+				FAIL("TC-41 the broadcast layout offsets");
+			}
+		} else {
+			const uint8_t *dst =
+				rows[i].batt_src ? wired : batt;
+			const uint8_t *src =
+				rows[i].batt_src ? batt : wired;
+
+			if (memcmp(frame + 5, dst, 8) != 0 ||
+			    memcmp(frame + 13, src, 8) != 0 ||
+			    frame[21] != rows[i].ft ||
+			    memcmp(frame + 22, msg, mlen) != 0) {
+				FAIL("TC-41 the unicast layout offsets");
+			}
+		}
+		if (ntl_frame154_decode(frame, flen, &f) != NTL_OK ||
+		    !f.fcs_ok || f.seq != seq || f.pan_id != V_PAN_ID ||
+		    f.frame_type != rows[i].ft || f.msg_len != mlen ||
+		    memcmp(f.msg, msg, mlen) != 0) {
+			FAIL("TC-41 decode of the frame");
+		}
+		if (rows[i].bcast) {
+			if (!f.broadcast || f.dst_len != 2u ||
+			    f.dst[0] != 0xFFu || f.dst[1] != 0xFFu ||
+			    memcmp(f.src, wired, 8) != 0) {
+				FAIL("TC-41 the broadcast layout");
+			}
+		} else {
+			const uint8_t *dst =
+				rows[i].batt_src ? wired : batt;
+			const uint8_t *src =
+				rows[i].batt_src ? batt : wired;
+
+			if (f.broadcast || f.dst_len != 8u ||
+			    memcmp(f.dst, dst, 8) != 0 ||
+			    memcmp(f.src, src, 8) != 0) {
+				FAIL("TC-41 the unicast layout");
+			}
+		}
+		/* a changed FCS is reported by fcs_ok = false */
+		if (flen > 0u) {
+			uint8_t bad[160];
+
+			memcpy(bad, frame, flen);
+			bad[flen - 1u] ^= 0x01u;
+			if (ntl_frame154_decode(bad, flen, &f) != NTL_OK ||
+			    f.fcs_ok) {
+				FAIL("TC-41 a wrong FCS is not detected");
+			}
+		}
+	}
+	if (ntl_frame154_decode((const uint8_t *)"\x41\xd8", 2,
+				&(ntl_frame154_frame_t){ 0 }) == NTL_OK) {
+		FAIL("TC-41 a frame of two octets decoded");
+	}
+	return 0;
+}
+
+/* TC-42: the largest piece (103 octets, REQ-I-9), the largest payload
+ * (65 535), a 103-octet piece in one 127-octet frame, and a message in pieces
+ * (TC-78: the 186-octet data message of V3 in pieces of 103, 83). */
+static int tc42_154(void)
+{
+	struct ntl_binding b = ntl_frame154_binding();
+	uint8_t wired[8], batt[8];
+	uint8_t msg[186], pieces[186];
+	uint8_t pmsg[103], frame[160];
+	ntl_frame154_frame_t f;
+	size_t off = 0, plen = 0;
+
+	if (hbin(V_WIRED_EXT, wired, sizeof(wired)) != 8 ||
+	    hbin(V_BATTERY_EXT, batt, sizeof(batt)) != 8) {
+		FAIL("TC-42 demo addresses");
+	}
+	if (b.max_piece != NTL_154_MAX_PIECE || b.max_piece != 103u ||
+	    b.pulled) {
+		FAIL("TC-42 the binding's constants");
+	}
+#if NTL_MAX_PAYLOAD >= 65535u
+	if (NTL_MAX_PAYLOAD != 65535u) {
+		FAIL("TC-42 the largest payload 65 535");
+	}
+#endif
+	/* the V3 data message is 186 octets: 103 and 83 in two pieces */
+	if (hbin("ca000000050000112233445566778899aabb9600c584f2d4e04f6f29c88a865e6a5c70165c22cc11ea2438bd5891a09d0f73f1e4182c2ca5db4ea40dcac7a38e9c5518b1ee144ba4d536e94bd82290b753ef09bbbb1155756161f800a0ef721dea7f63984c4306cf4ab4fa0b06044c7951cee56a655f029c05b1aa645801de29918938579b0db2faf3b97827a3b22bd62d9166f578daef6f25a282ff76162f89e9a83303cae50992a69f973d02c9b316010456cf03698c3fc803",
+		 msg, sizeof(msg)) != 186) {
+		FAIL("TC-42 V3 data message");
+	}
+	if (ntl_pieces_count(sizeof(msg), 103) != 2u) {
+		FAIL("TC-42 186 octets in two pieces of 103");
+	}
+	if (ntl_piece_at(sizeof(msg), 103, 0, &off, &plen) != NTL_OK ||
+	    off != 0u || plen != 103u) {
+		FAIL("TC-42 the first piece 103");
+	}
+	memcpy(pieces, msg + off, plen);
+	if (ntl_piece_at(sizeof(msg), 103, 1, &off, &plen) != NTL_OK ||
+	    off != 103u || plen != 83u) {
+		FAIL("TC-42 the second piece 83");
+	}
+	memcpy(pieces + off, msg + off, plen);
+	if (memcmp(pieces, msg, sizeof(msg)) != 0) {
+		FAIL("TC-42 the pieces concatenate to the message");
+	}
+	if (ntl_piece_at(sizeof(msg), 103, 2, &off, &plen) == NTL_OK) {
+		FAIL("TC-42 a third piece of two");
+	}
+	/* the largest data message 36 + 65 535 = 65 571: 637 pieces */
+	if (ntl_pieces_count(NTL_DATA_OVERHEAD + 65535u, 103) != 637u) {
+		FAIL("TC-42 65 571 octets in 637 pieces");
+	}
+	if (ntl_piece_at(NTL_DATA_OVERHEAD + 65535u, 103, 636, &off,
+			 &plen) != NTL_OK ||
+	    off != 65508u || plen != 63u) {
+		FAIL("TC-42 the last piece of the largest data message");
+	}
+	/* a frame of a 103-octet piece is 127 octets: 21 + 1 + 103 + 2 */
+	for (size_t i = 0; i < sizeof(pmsg); i++) {
+		pmsg[i] = (uint8_t)(i * 3u + 1u);
+	}
+	if (ntl_frame154_encode(NTL_FT_154_DATA_PIECE, wired, batt,
+				V_PAN_ID, 0x01u, pmsg, sizeof(pmsg), frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-42 encode of a 103-octet piece");
+	}
+	if (24u + sizeof(pmsg) != 127u ||
+	    ntl_frame154_decode(frame, 127u, &f) != NTL_OK ||
+	    !f.fcs_ok || f.msg_len != 103u || f.msdu_len != 104u ||
+	    f.frame_type != NTL_FT_154_DATA_PIECE ||
+	    memcmp(f.msg, pmsg, sizeof(pmsg)) != 0) {
+		FAIL("TC-42 the largest unicast frame is 127 octets");
+	}
+	if (ntl_frame154_crc16(frame, 127u) != 0u) {
+		FAIL("TC-42 largest frame CRC residue");
+	}
+	if (ntl_frame154_encode(NTL_FT_154_DATA_PIECE, wired, batt,
+				V_PAN_ID, 0x01u, msg, 104u, frame,
+				sizeof(frame)) != NTL_ERR_LENGTH) {
+		FAIL("TC-42 a piece of 104 octets was accepted");
+	}
+	/* the broadcast frame is 42 octets */
+	{
+		uint8_t bcast[24], bframe[160];
+		ntl_frame154_frame_t bf;
+
+		if (hbin(S154_BCAST, bcast, sizeof(bcast)) != 24 ||
+		    ntl_frame154_encode_broadcast(wired, V_PAN_ID, 0x02u,
+						  bcast, bframe,
+						  sizeof(bframe)) != NTL_OK ||
+		    ntl_frame154_decode(bframe, 42u, &bf) != NTL_OK ||
+		    !bf.broadcast || !bf.fcs_ok || bf.msg_len != 24u ||
+		    bf.msdu_len != 25u) {
+			FAIL("TC-42 the broadcast frame is 42 octets");
+		}
+		if (ntl_broadcast_length_verdict(24u) != NTL_VERDICT_ACCEPT ||
+		    ntl_broadcast_length_verdict(25u) !=
+			    NTL_VERDICT_BAD_LENGTH) {
+			FAIL("TC-42 the 25-octet broadcast payload is BAD_LENGTH");
+		}
+	}
+	return 0;
+}
+
+/* TC-43: the checks of the wired device (§9.6): length, type, direction,
+ * address, duplicate, no record (and the restart delay), then one frame through
+ * ntl_154_wired_on_frame. */
+static int tc43_154(void)
+{
+	uint8_t wired[8], batt[8];
+	const uint8_t other[8] = { 0xc1, 0xc2, 0xc3, 0xc4,
+				   0xc5, 0xc6, 0x00, 0x66 };
+	uint8_t frame[160];
+	ntl_frame154_frame_t f;
+	ntl_154_record_t rec;
+	ntl_154_counters_t c;
+	uint8_t msg[64];
+	ntl_154_drop_t d;
+
+	if (hbin(V_WIRED_EXT, wired, sizeof(wired)) != 8 ||
+	    hbin(V_BATTERY_EXT, batt, sizeof(batt)) != 8) {
+		FAIL("TC-43 demo addresses");
+	}
+	memset(&rec, 0, sizeof(rec));
+	/* (3) MSDU length >= 2: a request with no message is 1 octet of MSDU */
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt, V_PAN_ID,
+				0x30u, NULL, 0, frame, sizeof(frame)) !=
+		    NTL_OK ||
+	    ntl_frame154_decode(frame, 24u, &f) != NTL_OK ||
+	    f.msdu_len != 1u) {
+		FAIL("TC-43 the 1-octet MSDU frame");
+	}
+	memset(&c, 0, sizeof(c));
+	if (ntl_frame154_wired_check(&f, V_PAN_ID, wired, &rec, &c) !=
+		    NTL_154_DROP_BAD_LENGTH ||
+	    c.bad_length != 1u) {
+		FAIL("TC-43 an MSDU of 1 octet is not badLength");
+	}
+	/* (4) frame-type octet: known but wrong direction 0x81,0x82,0x85..0x88;
+	 * an unknown value 0x99 is unknownType */
+	{
+		static const uint8_t wrong[] = {
+			NTL_FT_154_BROADCAST, NTL_FT_154_NONCE_MESSAGE,
+			NTL_FT_154_ACK,       NTL_FT_154_FETCHED_PIECE,
+			NTL_FT_154_REFUSAL,
+		};
+
+		memset(&c, 0, sizeof(c));
+		for (size_t i = 0; i < sizeof(wrong); i++) {
+			memset(frame, 0, sizeof(frame));
+			frame[0] = 0x61u;
+			frame[1] = 0xDCu;
+			frame[2] = (uint8_t)(0x40u + i);
+			frame[3] = (uint8_t)(V_PAN_ID & 0xFFu);
+			frame[4] = (uint8_t)(V_PAN_ID >> 8);
+			memcpy(frame + 5, wired, 8);
+			memcpy(frame + 13, batt, 8);
+			frame[21] = wrong[i];
+			frame[22] = 0x01u;
+			ntl_frame154_fcs(frame, 23u, frame + 23);
+			if (ntl_frame154_decode(frame, 25u, &f) !=
+			    NTL_OK) {
+				FAIL("TC-43 decode of the wrong-type frame");
+			}
+			if (ntl_frame154_wired_check(&f, V_PAN_ID, wired,
+						     &rec, &c) !=
+			    NTL_154_DROP_WRONG_DIRECTION) {
+				FAIL("TC-43 wrong direction");
+			}
+		}
+		if (c.wrong_direction != 5u) {
+			FAIL("TC-43 wrongDirection counter");
+		}
+		/* 0x87 (the last ACK) is the third kind the wired device
+		 * receives (REQ-I-11 (b), 9.6 row 4): delivered to the core
+		 * with an open record of that peer, noExchange with no record */
+		{
+			uint8_t ack8[16];
+			ntl_154_record_t r2;
+
+			if (hbin("723e38887d82a99eda089c2146d0f526", ack8,
+				 sizeof(ack8)) != 16 ||
+			    ntl_frame154_encode(NTL_FT_154_ACK8, wired, batt,
+						V_PAN_ID, 0x60u, ack8, 16u,
+						frame, sizeof(frame)) != NTL_OK ||
+			    ntl_frame154_decode(frame, 40u, &f) != NTL_OK) {
+				FAIL("TC-43 encode the last ACK frame");
+			}
+			memset(&r2, 0, sizeof(r2));
+			r2.open = true;
+			memcpy(r2.peer, batt, 8);
+			memset(&c, 0, sizeof(c));
+			if (ntl_frame154_wired_check(&f, V_PAN_ID, wired, &r2,
+						     &c) != NTL_154_OK) {
+				FAIL("TC-43 the last ACK of the peer is delivered");
+			}
+			memset(&r2, 0, sizeof(r2));
+			memset(&c, 0, sizeof(c));
+			if (ntl_frame154_wired_check(&f, V_PAN_ID, wired, &r2,
+						     &c) !=
+				    NTL_154_DROP_NO_EXCHANGE ||
+			    c.no_exchange != 1u) {
+				FAIL("TC-43 a last ACK with no record is noExchange");
+			}
+		}
+		memset(frame, 0, sizeof(frame));
+		frame[0] = 0x61u;
+		frame[1] = 0xDCu;
+		frame[2] = 0x50u;
+		frame[3] = (uint8_t)(V_PAN_ID & 0xFFu);
+		frame[4] = (uint8_t)(V_PAN_ID >> 8);
+		memcpy(frame + 5, wired, 8);
+		memcpy(frame + 13, batt, 8);
+		frame[21] = 0x99u;
+		frame[22] = 0x01u;
+		ntl_frame154_fcs(frame, 23u, frame + 23);
+		if (ntl_frame154_decode(frame, 25u, &f) != NTL_OK) {
+			FAIL("TC-43 decode of the unknown-type frame");
+		}
+		memset(&c, 0, sizeof(c));
+		if (ntl_frame154_wired_check(&f, V_PAN_ID, wired, &rec,
+					     &c) != NTL_154_DROP_UNKNOWN_TYPE ||
+		    c.unknown_type != 1u) {
+			FAIL("TC-43 unknown type");
+		}
+	}
+	/* (6) an open record and another source address: otherAddress */
+	rec.open = true;
+	memcpy(rec.peer, batt, 8);
+	{
+		ntl_154_record_t before = rec;
+
+		if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, other,
+					V_PAN_ID, 0x10u,
+					(const uint8_t *)"\x01", 1, frame,
+					sizeof(frame)) != NTL_OK ||
+		    ntl_frame154_decode(frame, 25u, &f) != NTL_OK) {
+			FAIL("TC-43 encode other-address request");
+		}
+		memset(&c, 0, sizeof(c));
+		if (ntl_frame154_wired_check(&f, V_PAN_ID, wired, &rec,
+					     &c) != NTL_154_DROP_OTHER_ADDRESS ||
+		    c.other_address != 1u || !rec.open ||
+		    memcmp(rec.peer, batt, 8) != 0 ||
+		    memcmp(&rec, &before, sizeof(rec)) != 0) {
+			FAIL("TC-43 otherAddress");
+		}
+	}
+	/* (5) a duplicate (source address, sequence number) pair */
+	rec.pair.has_pair = true;
+	memcpy(rec.pair.src, batt, 8);
+	rec.pair.seq = 0x20u;
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt, V_PAN_ID,
+				0x20u, (const uint8_t *)"\x01", 1, frame,
+				sizeof(frame)) != NTL_OK ||
+	    ntl_frame154_decode(frame, 25u, &f) != NTL_OK) {
+		FAIL("TC-43 encode duplicate request");
+	}
+	memset(&c, 0, sizeof(c));
+	if (ntl_frame154_wired_check(&f, V_PAN_ID, wired, &rec, &c) !=
+		    NTL_154_DROP_DUPLICATE ||
+	    c.duplicate != 1u) {
+		FAIL("TC-43 duplicate");
+	}
+	/* (6) a data piece with no record: noExchange */
+	memset(&rec, 0, sizeof(rec));
+	if (hbin(S154_DATA, msg, sizeof(msg)) != 48 ||
+	    ntl_frame154_encode(NTL_FT_154_DATA_PIECE, wired, batt,
+				V_PAN_ID, 0x21u, msg, 48u, frame,
+				sizeof(frame)) != NTL_OK ||
+	    ntl_frame154_decode(frame, 72u, &f) != NTL_OK) {
+		FAIL("TC-43 encode first data piece");
+	}
+	memset(&c, 0, sizeof(c));
+	if (ntl_frame154_wired_check(&f, V_PAN_ID, wired, &rec, &c) !=
+		    NTL_154_DROP_NO_EXCHANGE ||
+	    c.no_exchange != 1u || rec.open) {
+		FAIL("TC-43 noExchange");
+	}
+	/* (6) a first request during the restart delay */
+	rec.restart_delay = true;
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt, V_PAN_ID,
+				0x22u, (const uint8_t *)"\x01", 1, frame,
+				sizeof(frame)) != NTL_OK ||
+	    ntl_frame154_decode(frame, 25u, &f) != NTL_OK) {
+		FAIL("TC-43 encode restart-delay request");
+	}
+	memset(&c, 0, sizeof(c));
+	if (ntl_frame154_wired_check(&f, V_PAN_ID, wired, &rec, &c) !=
+		    NTL_154_DROP_RESTART_DELAY ||
+	    c.restart_delay != 1u || rec.open) {
+		FAIL("TC-43 restartDelay");
+	}
+	/* a wrong FCS is the radio's drop, not counted */
+	memset(&rec, 0, sizeof(rec));
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt, V_PAN_ID,
+				0x23u, (const uint8_t *)"\x01", 1, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-43 encode FCS frame");
+	}
+	frame[24] ^= 0x01u;
+	if (ntl_frame154_decode(frame, 25u, &f) != NTL_OK || f.fcs_ok) {
+		FAIL("TC-43 decode of the wrong-FCS frame");
+	}
+	memset(&c, 0, sizeof(c));
+	if (ntl_frame154_wired_check(&f, V_PAN_ID, wired, &rec, &c) !=
+	    NTL_154_DROP_FCS) {
+		FAIL("TC-43 FCS drop");
+	}
+	if (c.bad_length != 0u || c.wrong_direction != 0u ||
+	    c.unknown_type != 0u || c.duplicate != 0u ||
+	    c.other_address != 0u || c.no_exchange != 0u ||
+	    c.restart_delay != 0u) {
+		FAIL("TC-43 the FCS drop is not counted");
+	}
+	/* one frame through the binding layer */
+	{
+		h_t *h = &g_h;
+		ntl_154_wired_t wb;
+		ntl_154_wops_t wops;
+		bool sent_nonce = false;
+
+		h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+		ntl_154_wired_init(&wb, &h->w, V_PAN_ID, wired, 0x10u,
+				   NULL, NULL);
+		if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt,
+					V_PAN_ID, 0x42u,
+					(const uint8_t *)"\x01", 1, frame,
+					sizeof(frame)) != NTL_OK) {
+			FAIL("TC-43 encode binding request");
+		}
+		memset(&wops, 0, sizeof(wops));
+		d = ntl_154_wired_on_frame(&wb, frame, 25u, &wops);
+		if (d != NTL_154_OK || !wb.rec.open ||
+		    memcmp(wb.rec.peer, batt, 8) != 0 ||
+		    !wb.rec.pair.has_pair ||
+		    memcmp(wb.rec.pair.src, batt, 8) != 0 ||
+		    wb.rec.pair.seq != 0x42u ||
+		    ntl_wired_state(&h->w) != NTL_WIRED_NONCE_ISSUED) {
+			FAIL("TC-43 binding on_frame opens the record");
+		}
+		if (wb.c.bad_length != 0u || wb.c.duplicate != 0u ||
+		    wb.c.other_address != 0u || wb.c.no_exchange != 0u) {
+			FAIL("TC-43 binding counters on an accepted frame");
+		}
+		for (size_t i = 0; i < wops.count; i++) {
+			if (wops.op[i].op == NTL_154_WOP_SEND &&
+			    wops.op[i].frame_type ==
+				    NTL_FT_154_NONCE_MESSAGE &&
+			    wops.op[i].len == 45u) {
+				ntl_frame154_frame_t of;
+
+				if (ntl_frame154_decode(wops.op[i].data,
+							wops.op[i].len,
+							&of) == NTL_OK &&
+				    of.fcs_ok && of.seq == 0x10u &&
+				    of.frame_type ==
+					    NTL_FT_154_NONCE_MESSAGE &&
+				    of.msg_len == 21u) {
+					sent_nonce = true;
+				}
+			}
+		}
+		if (!sent_nonce) {
+			FAIL("TC-43 binding sends the nonce frame");
+		}
+	}
+	return 0;
+}
+
+/* TC-44: the refusals and the missing answers. The refusal frame 0x88 carries
+ * the refusal byte 1; a bad tag data message makes the wired device send it,
+ * and the battery reads it as BAD_TAG. The battery's read timer gives TIMEOUT
+ * with the retry rule of REQ-S-6. */
+static int tc44_154(void)
+{
+	uint8_t wired[8], batt[8], payload[16], bcpayload[24], k_bc[16];
+	ntl_record_t rec = { V_WIRED_ID, V_TIME, V_LATITUDE_E4,
+			     V_LONGITUDE_E4 };
+	h_t *h = &g_h;
+	uint8_t frame[160], data_frame[160];
+	size_t flen = 0, dlen = 0, nlen = 0;
+
+	if (hbin(V_WIRED_EXT, wired, sizeof(wired)) != 8 ||
+	    hbin(V_BATTERY_EXT, batt, sizeof(batt)) != 8 ||
+	    hbin(g_push_12, payload, sizeof(payload)) != 12) {
+		FAIL("TC-44 inputs");
+	}
+	h_kbc(k_bc);
+	if (ntl_broadcast_payload_encode(&rec, k_bc, bcpayload) != NTL_OK) {
+		FAIL("TC-44 broadcast payload");
+	}
+	/* the refusal frame itself, for each refusal byte 1, 2, 3 */
+	for (uint8_t v = 1u; v <= 3u; v++) {
+		ntl_frame154_frame_t f;
+
+		if (ntl_frame154_encode(NTL_FT_154_REFUSAL, wired, batt,
+					V_PAN_ID, (uint8_t)(0x50u + v),
+					&v, 1, frame, sizeof(frame)) !=
+			    NTL_OK ||
+		    ntl_frame154_decode(frame, 25u, &f) != NTL_OK) {
+			FAIL("TC-44 refusal frame encode");
+		}
+		if (!f.fcs_ok || f.frame_type != NTL_FT_154_REFUSAL ||
+		    f.msg_len != 1u || f.msg[0] != v || f.broadcast ||
+		    f.dst_len != 8u ||
+		    memcmp(f.dst, wired, 8) != 0 ||
+		    memcmp(f.src, batt, 8) != 0 ||
+		    frame[21] != NTL_FT_154_REFUSAL || frame[22] != v ||
+		    ntl_frame154_crc16(frame, 25u) != 0u) {
+			FAIL("TC-44 the refusal frame 0x88 carries the byte");
+		}
+	}
+	/* through the binding: request -> nonce -> data with a flipped tag bit
+	 * -> the wired core sends the refusal byte 01 */
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_wired_init(&wb, &h->w, V_PAN_ID, wired, 0x10u, NULL, NULL);
+	ntl_154_battery_init(&bb, &h->b, V_PAN_ID, batt, 0x30u, NULL, NULL);
+	if (ntl_battery_submit(&h->b, payload, 12) != NTL_OK) {
+		FAIL("TC-44 submit");
+	}
+	if (ntl_154_wired_broadcast_frame(&wb, bcpayload, frame,
+					  sizeof(frame), &flen) != NTL_OK ||
+	    flen != 42u) {
+		FAIL("TC-44 broadcast frame");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, flen, -40, &bops) !=
+	    NTL_154_OK) {
+		FAIL("TC-44 broadcast on battery");
+	}
+	dlen = 0;
+	for (size_t i = 0; i < bops.count; i++) {
+		if (bops.op[i].op == NTL_154_BOP_SEND &&
+		    bops.op[i].frame_type == NTL_FT_154_REQUEST) {
+			memcpy(frame, bops.op[i].data, bops.op[i].len);
+			dlen = bops.op[i].len;
+		}
+	}
+	if (dlen != 25u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_READ_NONCE) {
+		FAIL("TC-44 the request frame");
+	}
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, dlen, &wops) !=
+	    NTL_154_OK) {
+		FAIL("TC-44 request on wired");
+	}
+	dlen = 0;
+	for (size_t i = 0; i < wops.count; i++) {
+		if (wops.op[i].op == NTL_154_WOP_SEND &&
+		    wops.op[i].frame_type == NTL_FT_154_NONCE_MESSAGE) {
+			memcpy(frame, wops.op[i].data, wops.op[i].len);
+			dlen = wops.op[i].len;
+		}
+	}
+	if (dlen != 45u) {
+		FAIL("TC-44 the nonce message frame");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, dlen, -40, &bops) !=
+	    NTL_154_OK) {
+		FAIL("TC-44 nonce message on battery");
+	}
+	nlen = 0;
+	for (size_t i = 0; i < bops.count; i++) {
+		if (bops.op[i].op == NTL_154_BOP_SEND &&
+		    bops.op[i].frame_type == NTL_FT_154_DATA_PIECE) {
+			memcpy(data_frame, bops.op[i].data, bops.op[i].len);
+			nlen = bops.op[i].len;
+		}
+	}
+	if (nlen != 72u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_SENDING) {
+		FAIL("TC-44 the data piece frame");
+	}
+	data_frame[22u + 32u] ^= 0x01u; /* flip a bit of the tag */
+	ntl_frame154_fcs(data_frame, nlen - 2u, data_frame + nlen - 2u);
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, data_frame, nlen, &wops) !=
+	    NTL_154_OK) {
+		FAIL("TC-44 bad-tag data piece on wired");
+	}
+	dlen = 0;
+	for (size_t i = 0; i < wops.count; i++) {
+		if (wops.op[i].op == NTL_154_WOP_SEND &&
+		    wops.op[i].frame_type == NTL_FT_154_REFUSAL) {
+			ntl_frame154_frame_t rf;
+
+			if (wops.op[i].len != 25u ||
+			    ntl_frame154_decode(wops.op[i].data,
+						wops.op[i].len,
+						&rf) != NTL_OK ||
+			    !rf.fcs_ok ||
+			    rf.frame_type != NTL_FT_154_REFUSAL ||
+			    rf.msg_len != 1u ||
+			    rf.msg[0] != NTL_REFUSAL_BAD_TAG) {
+				FAIL("TC-44 the refusal byte frame");
+			}
+			memcpy(frame, wops.op[i].data, wops.op[i].len);
+			dlen = wops.op[i].len;
+		}
+	}
+	if (dlen != 25u ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_REJECTED) {
+		FAIL("TC-44 the wired refusal");
+	}
+	/* the battery reads the refusal byte 01 as BAD_TAG */
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, dlen, -40, &bops) !=
+	    NTL_154_OK) {
+		FAIL("TC-44 refusal byte on battery");
+	}
+	{
+		uint32_t out = 0xFFFFu;
+
+		if (!ntl_battery_take_outcome(&h->b, &out) ||
+		    out != (uint32_t)NTL_OUTCOME_BAD_TAG) {
+			FAIL("TC-44 the refusal byte 01 is BAD_TAG");
+		}
+	}
+	/* the battery's read timer: TIMEOUT after retry_max retries */
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_battery_init(&bb, &h->b, V_PAN_ID, batt, 0x30u, NULL, NULL);
+	if (ntl_battery_submit(&h->b, payload, 12) != NTL_OK) {
+		FAIL("TC-44 timeout submit");
+	}
+	for (unsigned int attempt = 0; attempt < 3u; attempt++) {
+		uint8_t bframe[160];
+		ntl_154_bops_t q;
+
+		if (ntl_frame154_encode_broadcast(
+			    wired, V_PAN_ID, (uint8_t)(0x10u + attempt),
+			    bcpayload, bframe, sizeof(bframe)) != NTL_OK) {
+			FAIL("TC-44 timeout broadcast encode");
+		}
+		memset(&q, 0, sizeof(q));
+		if (ntl_154_battery_on_frame(&bb, bframe, 42u, -40, &q) !=
+		    NTL_154_OK) {
+			FAIL("TC-44 timeout broadcast");
+		}
+		if (ntl_battery_state(&h->b) != NTL_BATTERY_READ_NONCE ||
+		    !bb.open) {
+			FAIL("TC-44 timeout READ_NONCE");
+		}
+		memset(&q, 0, sizeof(q));
+		ntl_154_battery_on_timer(&bb, NTL_BTIMER_READ, &q);
+		for (size_t i = 0; i < q.count; i++) {
+			if (q.op[i].op == NTL_154_BOP_SEND) {
+				FAIL("TC-44 no frame on a read timeout");
+			}
+		}
+		if (attempt < 2u) {
+			if (h->b.has_outcome || !h->b.pending ||
+			    h->b.retry_count != attempt + 1u ||
+			    bb.open ||
+			    ntl_battery_state(&h->b) !=
+				    NTL_BATTERY_COOLDOWN) {
+				FAIL("TC-44 the timeout is a retry");
+			}
+			ntl_154_battery_on_timer(&bb, NTL_BTIMER_COOLDOWN,
+						 &q);
+			if (ntl_battery_state(&h->b) !=
+			    NTL_BATTERY_LISTENING) {
+				FAIL("TC-44 cooldown to LISTENING");
+			}
+		} else {
+			uint32_t out = 0;
+
+			if (!h->b.has_outcome ||
+			    !ntl_battery_take_outcome(&h->b, &out) ||
+			    out != (uint32_t)NTL_OUTCOME_TIMEOUT) {
+				FAIL("TC-44 the battery's TIMEOUT");
+			}
+			if (h->b.pending || h->b.retry_count != 0u ||
+			    bb.open ||
+			    ntl_battery_state(&h->b) !=
+				    NTL_BATTERY_COOLDOWN) {
+				FAIL("TC-44 the final TIMEOUT state");
+			}
+		}
+	}
+	return 0;
+}
+
+/* TC-45: MAC retries used up before the data message and after it
+ * (REQ-S-6, §9.8): the battery's on_confirm with NTL_154_TX_NO_ACK and the
+ * wired device's on_confirm with acked = false. */
+static int tc45_154(void)
+{
+	uint8_t wired[8], batt[8], payload[16], bcpayload[24], bhex[12];
+	uint8_t k_bc[16], nonce_msg[21];
+	uint8_t w[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+	ntl_record_t rec = { V_WIRED_ID, V_TIME, V_LATITUDE_E4,
+			     V_LONGITUDE_E4 };
+	h_t *h = &g_h;
+	uint8_t frame[160];
+
+	if (hbin(V_WIRED_EXT, wired, sizeof(wired)) != 8 ||
+	    hbin(V_BATTERY_EXT, batt, sizeof(batt)) != 8 ||
+	    hbin(g_push_12, payload, sizeof(payload)) != 12 ||
+	    hbin("0f1e2d3c4b5a69788796a5b4", bhex, sizeof(bhex)) != 12) {
+		FAIL("TC-45 inputs");
+	}
+	h_kbc(k_bc);
+	if (ntl_broadcast_payload_encode(&rec, k_bc, bcpayload) != NTL_OK ||
+	    ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w,
+				     k_bc, nonce_msg) != NTL_OK) {
+		FAIL("TC-45 broadcast and nonce payloads");
+	}
+	/* (a) the request frame's MAC retries are used up: DISCONNECTED with
+	 * the payload pending is a retry (REQ-S-6) */
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_battery_init(&bb, &h->b, V_PAN_ID, batt, 0x30u, NULL, NULL);
+	if (ntl_battery_submit(&h->b, payload, 12) != NTL_OK ||
+	    ntl_frame154_encode_broadcast(wired, V_PAN_ID, 0x10u, bcpayload,
+					  frame, sizeof(frame)) != NTL_OK) {
+		FAIL("TC-45(a) setup");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 42u, -40, &bops) !=
+		    NTL_154_OK ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_READ_NONCE) {
+		FAIL("TC-45(a) READ_NONCE");
+	}
+	memset(&bops, 0, sizeof(bops));
+	ntl_154_battery_on_confirm(&bb, NTL_FT_154_REQUEST,
+				   NTL_154_TX_NO_ACK, &bops);
+	if (h->b.has_outcome || !h->b.pending || h->b.retry_count != 1u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_COOLDOWN ||
+	    bb.open) {
+		FAIL("TC-45(a) DeliveryFailed(READ, issued=true) is a retry");
+	}
+	for (size_t i = 0; i < bops.count; i++) {
+		if (bops.op[i].op == NTL_154_BOP_SEND) {
+			FAIL("TC-45(a) no second request after the failure");
+		}
+	}
+	/* (b) the data message's retries are used up: DISCONNECTED is final */
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_battery_init(&bb, &h->b, V_PAN_ID, batt, 0x30u, NULL, NULL);
+	if (ntl_battery_submit(&h->b, payload, 12) != NTL_OK ||
+	    ntl_frame154_encode_broadcast(wired, V_PAN_ID, 0x10u, bcpayload,
+					  frame, sizeof(frame)) != NTL_OK) {
+		FAIL("TC-45(b) setup");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 42u, -40, &bops) !=
+	    NTL_154_OK) {
+		FAIL("TC-45(b) broadcast");
+	}
+	if (ntl_frame154_encode(NTL_FT_154_NONCE_MESSAGE, batt, wired,
+				V_PAN_ID, 0x11u, nonce_msg, 21u, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-45(b) nonce frame");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 45u, -40, &bops) !=
+		    NTL_154_OK ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_SENDING) {
+		FAIL("TC-45(b) SENDING");
+	}
+	memset(&bops, 0, sizeof(bops));
+	ntl_154_battery_on_confirm(&bb, NTL_FT_154_DATA_PIECE,
+				   NTL_154_TX_NO_ACK, &bops);
+	{
+		uint32_t out = 0;
+
+		if (!ntl_battery_take_outcome(&h->b, &out) ||
+		    out != (uint32_t)NTL_OUTCOME_DISCONNECTED ||
+		    h->b.retry_count != 0u || h->b.pending ||
+		    ntl_battery_state(&h->b) != NTL_BATTERY_COOLDOWN) {
+			FAIL("TC-45(b) DeliveryFailed(DATA, issued=true) is final");
+		}
+	}
+	for (size_t i = 0; i < bops.count; i++) {
+		if (bops.op[i].op == NTL_154_BOP_SEND) {
+			FAIL("TC-45(b) no second data piece after the failure");
+		}
+	}
+	/* (c) the wired device's confirm with acked = false */
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_wired_init(&wb, &h->w, V_PAN_ID, wired, 0x10u, NULL, NULL);
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt, V_PAN_ID,
+				0x30u, (const uint8_t *)"\x01", 1, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-45(c) request frame");
+	}
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, 25u, &wops) != NTL_154_OK ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_NONCE_ISSUED) {
+		FAIL("TC-45(c) NONCE_ISSUED");
+	}
+	memset(&wops, 0, sizeof(wops));
+	ntl_154_wired_on_confirm(&wb, NTL_FT_154_NONCE_MESSAGE, false,
+				 &wops);
+	if (wb.frame_lost != 1u ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_NONCE_ISSUED ||
+	    wops.count != 0u) {
+		FAIL("TC-45(c) the nonce message confirm failed");
+	}
+	{
+		uint8_t k_bw[16], k_wb[16], data[64], hash[32], ack[18];
+		uint8_t msg[16] = { 0 };
+
+		h_kbw(k_bw);
+		h_kwb(k_wb);
+		(void)hbin(V_K_WB, k_wb, 16);
+		if (ntl_data_seal(k_bw, V_BATTERY_ID, 5, bhex, V_WIRED_ID,
+				  h->w.w, payload, 12, data,
+				  sizeof(data)) != NTL_OK) {
+			FAIL("TC-45(c) data seal");
+		}
+		memset(msg, 0, sizeof(msg));
+		if (ntl_frame154_encode(NTL_FT_154_DATA_PIECE, wired, batt,
+					V_PAN_ID, 0x31u, data, 48u, frame,
+					sizeof(frame)) != NTL_OK) {
+			FAIL("TC-45(c) data frame");
+		}
+		memset(&wops, 0, sizeof(wops));
+		if (ntl_154_wired_on_frame(&wb, frame, 72u, &wops) !=
+			    NTL_154_OK ||
+		    ntl_wired_state(&h->w) != NTL_WIRED_ACK_SENT) {
+			FAIL("TC-45(c) the data message was not accepted");
+		}
+		/* the ACK frame's confirm fails: ackLost, the record stays */
+		memset(&wops, 0, sizeof(wops));
+		ntl_154_wired_on_confirm(&wb, NTL_FT_154_ACK, false,
+					 &wops);
+		if (wb.ack_lost != 1u || !wb.rec.open ||
+		    ntl_wired_state(&h->w) != NTL_WIRED_ACK_SENT ||
+		    wops.count != 0u) {
+			FAIL("TC-45(c) ackLost keeps the record");
+		}
+		/* the idle timer ends the record and starts the restart delay */
+		memset(&wops, 0, sizeof(wops));
+		ntl_154_wired_on_timer(&wb, NTL_WTIMER_IDLE, &wops);
+		if (wb.rec.open || wb.rec.pair.has_pair ||
+		    ntl_wired_state(&h->w) != NTL_WIRED_BROADCASTING ||
+		    !wb.rec.restart_delay || wb.broadcasting) {
+			FAIL("TC-45(c) the idle timer ends the record");
+		}
+		{
+			bool restart_ok = false, close_ok = false;
+
+			for (size_t i = 0; i < wops.count; i++) {
+				if (wops.op[i].op ==
+					    NTL_154_WOP_BROADCAST_IN &&
+				    wops.op[i].arg == 2000u) {
+					restart_ok = true;
+				}
+				if (wops.op[i].op == NTL_154_WOP_CLOSE) {
+					close_ok = true;
+				}
+			}
+			if (!restart_ok || !close_ok) {
+				FAIL("TC-45(c) close and restart delay 2000");
+			}
+		}
+		(void)hash;
+		(void)ack;
+		(void)msg;
+	}
+	return 0;
+}
+
+/* TC-46: a frame heard twice (§9.6, §9.7, §9.8): the repeated (source
+ * address, sequence number) pair is NTL_154_DROP_DUPLICATE and duplicate++. */
+static int tc46_154(void)
+{
+	uint8_t wired[8], batt[8], bcpayload[24], payload[16], k_bc[16];
+	ntl_record_t rec = { V_WIRED_ID, V_TIME, V_LATITUDE_E4,
+			     V_LONGITUDE_E4 };
+	h_t *h = &g_h;
+	uint8_t frame[160];
+
+	if (hbin(V_WIRED_EXT, wired, sizeof(wired)) != 8 ||
+	    hbin(V_BATTERY_EXT, batt, sizeof(batt)) != 8 ||
+	    hbin(S154_BCAST, bcpayload, sizeof(bcpayload)) != 24 ||
+	    hbin(g_push_12, payload, sizeof(payload)) != 12) {
+		FAIL("TC-46 inputs");
+	}
+	h_kbc(k_bc);
+	if (ntl_broadcast_payload_encode(&rec, k_bc, bcpayload) != NTL_OK) {
+		FAIL("TC-46 broadcast payload");
+	}
+	/* the broadcast heard twice on the battery: the second copy with the
+	 * same sequence number is duplicate; a new sequence number with the
+	 * same payload is accepted again (no stored time in 1.0.0) */
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_battery_init(&bb, &h->b, V_PAN_ID, batt, 0x30u, NULL, NULL);
+	if (ntl_frame154_encode_broadcast(wired, V_PAN_ID, 0x10u, bcpayload,
+					  frame, sizeof(frame)) != NTL_OK) {
+		FAIL("TC-46 broadcast encode");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 42u, -40, &bops) !=
+		    NTL_154_OK ||
+	    h->b.last_verdict != NTL_VERDICT_ACCEPT ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_LISTENING ||
+	    !bb.pair.has_pair || bb.pair.seq != 0x10u) {
+		FAIL("TC-46 the first broadcast");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 42u, -40, &bops) !=
+		    NTL_154_DROP_DUPLICATE ||
+	    bb.c.duplicate != 1u ||
+	    h->b.verdicts[NTL_VERDICT_ACCEPT] != 1u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_LISTENING) {
+		FAIL("TC-46 the duplicate broadcast");
+	}
+	if (ntl_frame154_encode_broadcast(wired, V_PAN_ID, 0x11u, bcpayload,
+					  frame, sizeof(frame)) != NTL_OK) {
+		FAIL("TC-46 second broadcast encode");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 42u, -40, &bops) !=
+		    NTL_154_OK ||
+	    h->b.verdicts[NTL_VERDICT_ACCEPT] != 2u ||
+	    bb.pair.seq != 0x11u || bb.c.duplicate != 1u) {
+		FAIL("TC-46 a new broadcast is evaluated again");
+	}
+	/* the request heard twice on the wired device: the second copy is a
+	 * duplicate and issues no second nonce */
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_wired_init(&wb, &h->w, V_PAN_ID, wired, 0x10u, NULL, NULL);
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt, V_PAN_ID,
+				0x31u, (const uint8_t *)"\x01", 1, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-46 request frame");
+	}
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, 25u, &wops) != NTL_154_OK ||
+	    !wb.rec.open || !wb.rec.pair.has_pair ||
+	    wb.rec.pair.seq != 0x31u ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_NONCE_ISSUED) {
+		FAIL("TC-46 the first request");
+	}
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, 25u, &wops) !=
+		    NTL_154_DROP_DUPLICATE ||
+	    wb.c.duplicate != 1u ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_NONCE_ISSUED) {
+		FAIL("TC-46 the duplicate request");
+	}
+	for (size_t i = 0; i < wops.count; i++) {
+		if (wops.op[i].op == NTL_154_WOP_SEND) {
+			FAIL("TC-46 a duplicate request issued a frame");
+		}
+	}
+	/* the battery's check for a nonce message and an ACK with the pair of
+	 * the last accepted broadcast */
+	{
+		uint8_t msg[21], ack[18], fbuf[160];
+		ntl_frame154_frame_t f;
+		ntl_154_pair_t pair;
+		ntl_154_counters_t c;
+
+		if (hbin(S154_NONCE, msg, sizeof(msg)) != 21 ||
+		    hbin("0000d26ad7974a5eab8c623d2bf9587f594c", ack,
+			 sizeof(ack)) != 18) {
+			FAIL("TC-46 nonce and ACK messages");
+		}
+		memset(&pair, 0, sizeof(pair));
+		pair.has_pair = true;
+		memcpy(pair.src, wired, 8);
+		pair.seq = 0x20u;
+		if (ntl_frame154_encode(NTL_FT_154_NONCE_MESSAGE, batt,
+					wired, V_PAN_ID, 0x20u, msg, 21u,
+					fbuf, sizeof(fbuf)) != NTL_OK ||
+		    ntl_frame154_decode(fbuf, 45u, &f) != NTL_OK) {
+			FAIL("TC-46 nonce frame");
+		}
+		memset(&c, 0, sizeof(c));
+		if (ntl_frame154_battery_check(&f, V_PAN_ID, batt, false,
+					       true, wired, NULL, &pair, &c) !=
+			    NTL_154_DROP_DUPLICATE ||
+		    c.duplicate != 1u) {
+			FAIL("TC-46 the duplicate nonce message");
+		}
+		if (ntl_frame154_encode(NTL_FT_154_ACK, batt, wired,
+					V_PAN_ID, 0x20u, ack, 18u, fbuf,
+					sizeof(fbuf)) != NTL_OK ||
+		    ntl_frame154_decode(fbuf, 42u, &f) != NTL_OK) {
+			FAIL("TC-46 ACK frame");
+		}
+		memset(&c, 0, sizeof(c));
+		if (ntl_frame154_battery_check(&f, V_PAN_ID, batt, false,
+					       true, wired, NULL, &pair, &c) !=
+			    NTL_154_DROP_DUPLICATE ||
+		    c.duplicate != 1u) {
+			FAIL("TC-46 the duplicate ACK");
+		}
+	}
+	return 0;
+}
+
+/* TC-47: the exchange record: open, close, one at a time, the request
+ * (REQ-I-11, REQ-I-12, §9.6). A data piece without a record is noExchange; a
+ * request from a new address opens the wired record; the battery's broadcast
+ * opens its record. */
+static int tc47_154(void)
+{
+	uint8_t wired[8], batt[8], payload[16], bcpayload[24], data[64];
+	uint8_t k_bc[16];
+	ntl_record_t rec = { V_WIRED_ID, V_TIME, V_LATITUDE_E4,
+			     V_LONGITUDE_E4 };
+	const uint8_t other[8] = { 0xc1, 0xc2, 0xc3, 0xc4,
+				   0xc5, 0xc6, 0x00, 0x66 };
+	h_t *h = &g_h;
+	uint8_t frame[160];
+
+	if (hbin(V_WIRED_EXT, wired, sizeof(wired)) != 8 ||
+	    hbin(V_BATTERY_EXT, batt, sizeof(batt)) != 8 ||
+	    hbin(g_push_12, payload, sizeof(payload)) != 12 ||
+	    hbin(S154_DATA, data, sizeof(data)) != 48) {
+		FAIL("TC-47 inputs");
+	}
+	h_kbc(k_bc);
+	if (ntl_broadcast_payload_encode(&rec, k_bc, bcpayload) != NTL_OK) {
+		FAIL("TC-47 broadcast payload");
+	}
+	/* wired: a data piece with no record opens nothing */
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_wired_init(&wb, &h->w, V_PAN_ID, wired, 0x10u, NULL, NULL);
+	if (ntl_frame154_encode(NTL_FT_154_DATA_PIECE, wired, batt,
+				V_PAN_ID, 0x30u, data, 48u, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-47 data piece frame");
+	}
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, 72u, &wops) !=
+		    NTL_154_DROP_NO_EXCHANGE ||
+	    wb.rec.open || wb.c.no_exchange != 1u || wops.count != 0u ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_BROADCASTING) {
+		FAIL("TC-47 a data piece with no record");
+	}
+	/* the request from the battery opens the record */
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt, V_PAN_ID,
+				0x31u, (const uint8_t *)"\x01", 1, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-47 request frame");
+	}
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, 25u, &wops) != NTL_154_OK ||
+	    !wb.rec.open || memcmp(wb.rec.peer, batt, 8) != 0 ||
+	    !wb.rec.pair.has_pair || wb.rec.pair.seq != 0x31u ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_NONCE_ISSUED) {
+		FAIL("TC-47 the request opens the wired record");
+	}
+	{
+		bool sent_nonce = false;
+
+		for (size_t i = 0; i < wops.count; i++) {
+			if (wops.op[i].op == NTL_154_WOP_SEND &&
+			    wops.op[i].frame_type ==
+				    NTL_FT_154_NONCE_MESSAGE &&
+			    wops.op[i].len == 45u) {
+				sent_nonce = true;
+			}
+		}
+		if (!sent_nonce) {
+			FAIL("TC-47 the nonce message frame");
+		}
+	}
+	/* one at a time: a request from another address is otherAddress and
+	 * changes nothing */
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, other, V_PAN_ID,
+				0x10u, (const uint8_t *)"\x01", 1, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-47 other request frame");
+	}
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, 25u, &wops) !=
+		    NTL_154_DROP_OTHER_ADDRESS ||
+	    wb.c.other_address != 1u || !wb.rec.open ||
+	    memcmp(wb.rec.peer, batt, 8) != 0 ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_NONCE_ISSUED ||
+	    wops.count != 0u) {
+		FAIL("TC-47 one exchange at a time");
+	}
+	/* a repeated request in NONCE_ISSUED is refused NOT_NOW: nothing sent */
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt, V_PAN_ID,
+				0x32u, (const uint8_t *)"\x01", 1, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-47 repeated request frame");
+	}
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, 25u, &wops) != NTL_154_OK ||
+	    wb.c.refused != 1u ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_NONCE_ISSUED) {
+		FAIL("TC-47 the repeated request is refused NOT_NOW");
+	}
+	for (size_t i = 0; i < wops.count; i++) {
+		if (wops.op[i].op == NTL_154_WOP_SEND) {
+			FAIL("TC-47 a refused request sent a frame");
+		}
+	}
+	/* the idle timer closes the record and starts the restart delay */
+	memset(&wops, 0, sizeof(wops));
+	ntl_154_wired_on_timer(&wb, NTL_WTIMER_IDLE, &wops);
+	if (wb.rec.open || wb.rec.pair.has_pair ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_BROADCASTING ||
+	    !wb.rec.restart_delay || wb.broadcasting) {
+		FAIL("TC-47 the idle timer closes the record");
+	}
+	/* during the restart delay a request opens no record */
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt, V_PAN_ID,
+				0x33u, (const uint8_t *)"\x01", 1, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-47 restart-delay request frame");
+	}
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, 25u, &wops) !=
+		    NTL_154_DROP_RESTART_DELAY ||
+	    wb.c.restart_delay != 1u || wb.rec.open || wops.count != 0u) {
+		FAIL("TC-47 the restart delay");
+	}
+	memset(&wops, 0, sizeof(wops));
+	ntl_154_wired_on_broadcast_start(&wb, &wops);
+	if (wb.rec.restart_delay || !wb.broadcasting) {
+		FAIL("TC-47 broadcast start clears the delay");
+	}
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt, V_PAN_ID,
+				0x34u, (const uint8_t *)"\x01", 1, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-47 second request frame");
+	}
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, 25u, &wops) != NTL_154_OK ||
+	    !wb.rec.open || wb.rec.pair.seq != 0x34u) {
+		FAIL("TC-47 a new record after the restart delay");
+	}
+	/* battery: a broadcast opens the record (with a payload pending;
+	 * without one it is accepted and opens nothing) */
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_battery_init(&bb, &h->b, V_PAN_ID, batt, 0x30u, NULL, NULL);
+	if (ntl_frame154_encode_broadcast(wired, V_PAN_ID, 0x0fu, bcpayload,
+					  frame, sizeof(frame)) != NTL_OK) {
+		FAIL("TC-47 battery broadcast 1");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 42u, -40, &bops) !=
+		    NTL_154_OK ||
+	    bb.open || h->b.last_verdict != NTL_VERDICT_ACCEPT ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_LISTENING) {
+		FAIL("TC-47 a broadcast with no pending payload opens nothing");
+	}
+	if (ntl_battery_submit(&h->b, payload, 12) != NTL_OK ||
+	    ntl_frame154_encode_broadcast(wired, V_PAN_ID, 0x10u, bcpayload,
+					  frame, sizeof(frame)) != NTL_OK) {
+		FAIL("TC-47 battery broadcast 2");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 42u, -40, &bops) !=
+		    NTL_154_OK ||
+	    !bb.open || memcmp(bb.peer, wired, 8) != 0 ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_READ_NONCE) {
+		FAIL("TC-47 the broadcast opens the battery record");
+	}
+	{
+		bool sent_request = false;
+
+		for (size_t i = 0; i < bops.count; i++) {
+			if (bops.op[i].op == NTL_154_BOP_SEND &&
+			    bops.op[i].frame_type == NTL_FT_154_REQUEST &&
+			    bops.op[i].len == 25u) {
+				sent_request = true;
+			}
+		}
+		if (!sent_request) {
+			FAIL("TC-47 the battery sends the request after the broadcast");
+		}
+	}
+	return 0;
+}
+
+/* TC-48: the answer arrives before the transmission confirm (REQ-S-11): the
+ * ACK received while the data frame's confirm is pending is handled as
+ * WAIT_ACK; the confirm that arrives afterwards is ignored and counted. */
+static int tc48_154(void)
+{
+	uint8_t wired[8], batt[8], payload[16], bcpayload[24], nonce_msg[21];
+	uint8_t k_bc[16], k_wb[16], hash[32], ack[18];
+	uint8_t w[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+	ntl_record_t rec = { V_WIRED_ID, V_TIME, V_LATITUDE_E4,
+			     V_LONGITUDE_E4 };
+	h_t *h = &g_h;
+	uint8_t frame[160];
+
+	if (hbin(V_WIRED_EXT, wired, sizeof(wired)) != 8 ||
+	    hbin(V_BATTERY_EXT, batt, sizeof(batt)) != 8 ||
+	    hbin(g_push_12, payload, sizeof(payload)) != 12) {
+		FAIL("TC-48 inputs");
+	}
+	h_kbc(k_bc);
+	h_kwb(k_wb);
+	if (ntl_broadcast_payload_encode(&rec, k_bc, bcpayload) != NTL_OK ||
+	    ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w,
+				     k_bc, nonce_msg) != NTL_OK) {
+		FAIL("TC-48 broadcast and nonce payloads");
+	}
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_battery_init(&bb, &h->b, V_PAN_ID, batt, 0x30u, NULL, NULL);
+	if (ntl_battery_submit(&h->b, payload, 12) != NTL_OK ||
+	    ntl_frame154_encode_broadcast(wired, V_PAN_ID, 0x10u, bcpayload,
+					  frame, sizeof(frame)) != NTL_OK) {
+		FAIL("TC-48 setup");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 42u, -40, &bops) !=
+		    NTL_154_OK ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_READ_NONCE) {
+		FAIL("TC-48 READ_NONCE");
+	}
+	if (ntl_frame154_encode(NTL_FT_154_NONCE_MESSAGE, batt, wired,
+				V_PAN_ID, 0x11u, nonce_msg, 21u, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-48 nonce frame");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 45u, -40, &bops) !=
+		    NTL_154_OK ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_SENDING) {
+		FAIL("TC-48 SENDING");
+	}
+	/* the ACK is built for the battery's B, W and payload */
+	if (ntl_sha256(payload, 12, hash) != NTL_OK ||
+	    ntl_ack_seal(k_wb, h->b.b, V_WIRED_ID, h->b.w, hash, 0,
+			 ack) != NTL_OK ||
+	    ntl_frame154_encode(NTL_FT_154_ACK, batt, wired, V_PAN_ID,
+				0x12u, ack, 18u, frame, sizeof(frame)) !=
+		    NTL_OK) {
+		FAIL("TC-48 ACK frame");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 42u, -40, &bops) !=
+	    NTL_154_OK) {
+		FAIL("TC-48 ACK before the confirm");
+	}
+	{
+		uint32_t out = 0;
+
+		if (!ntl_battery_take_outcome(&h->b, &out) ||
+		    out != (uint32_t)NTL_OUTCOME_OK ||
+		    ntl_battery_state(&h->b) != NTL_BATTERY_COOLDOWN ||
+		    h->b.dropped != 0u) {
+			FAIL("TC-48 the early ACK is processed as WAIT_ACK");
+		}
+	}
+	/* the confirm that arrives afterwards, good or bad, is ignored */
+	memset(&bops, 0, sizeof(bops));
+	ntl_154_battery_on_confirm(&bb, NTL_FT_154_DATA_PIECE,
+				   NTL_154_TX_ACKED, &bops);
+	if (h->b.late_confirms != 1u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_COOLDOWN ||
+	    h->b.has_outcome || bops.count != 0u) {
+		FAIL("TC-48 the late data confirm is ignored");
+	}
+	memset(&bops, 0, sizeof(bops));
+	ntl_154_battery_on_confirm(&bb, NTL_FT_154_DATA_PIECE,
+				   NTL_154_TX_NO_ACK, &bops);
+	if (h->b.late_confirms != 2u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_COOLDOWN ||
+	    h->b.has_outcome) {
+		FAIL("TC-48 the late data failure is ignored");
+	}
+	/* a confirm of a frame type that is not one of the battery's own */
+	ntl_154_battery_on_confirm(&bb, NTL_FT_154_ACK, NTL_154_TX_ACKED,
+				   &bops);
+	if (bb.late_confirm != 1u || h->b.late_confirms != 2u) {
+		FAIL("TC-48 the binding's late_confirm counter");
+	}
+	return 0;
+}
+
+/* TC-49: the random first sequence number and what each role stores
+ * (REQ-I-15, REQ-I-16): the next frame carries first_seq and increments; the
+ * battery keeps the pair of the last accepted broadcast (replaced, volatile). */
+static int tc49_154(void)
+{
+	uint8_t wired[8], batt[8], bcpayload[24], payload[16];
+	uint8_t k_bc[16], nonce_msg[21];
+	uint8_t w[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+	ntl_record_t rec = { V_WIRED_ID, V_TIME, V_LATITUDE_E4,
+			     V_LONGITUDE_E4 };
+	h_t *h = &g_h;
+	ntl_frame154_frame_t f;
+	uint8_t frame[160];
+
+	if (hbin(V_WIRED_EXT, wired, sizeof(wired)) != 8 ||
+	    hbin(V_BATTERY_EXT, batt, sizeof(batt)) != 8 ||
+	    hbin(S154_BCAST, bcpayload, sizeof(bcpayload)) != 24 ||
+	    hbin(g_push_12, payload, sizeof(payload)) != 12) {
+		FAIL("TC-49 inputs");
+	}
+	h_kbc(k_bc);
+	if (ntl_broadcast_payload_encode(&rec, k_bc, bcpayload) != NTL_OK ||
+	    ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w,
+				     k_bc, nonce_msg) != NTL_OK) {
+		FAIL("TC-49 broadcast and nonce payloads");
+	}
+	/* wired broadcast frame: first_seq 0xAB then 0xAC */
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_wired_init(&wb, &h->w, V_PAN_ID, wired, 0xABu, NULL, NULL);
+	{
+		size_t flen = 0;
+
+		if (ntl_154_wired_broadcast_frame(&wb, bcpayload, frame,
+						  sizeof(frame), &flen) !=
+			    NTL_OK ||
+		    flen != 42u ||
+		    ntl_frame154_decode(frame, flen, &f) != NTL_OK ||
+		    !f.broadcast || f.frame_type != NTL_FT_154_BROADCAST ||
+		    f.seq != 0xABu || !f.fcs_ok) {
+			FAIL("TC-49 the wired first sequence number");
+		}
+		if (ntl_154_wired_broadcast_frame(&wb, bcpayload, frame,
+						  sizeof(frame), &flen) !=
+			    NTL_OK ||
+		    ntl_frame154_decode(frame, flen, &f) != NTL_OK ||
+		    f.seq != 0xACu) {
+			FAIL("TC-49 the wired sequence number increments");
+		}
+	}
+	/* wired: the pair of the last frame accepted is stored; it is
+	 * forgotten when the record closes */
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_wired_init(&wb, &h->w, V_PAN_ID, wired, 0xABu, NULL, NULL);
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt, V_PAN_ID,
+				0x31u, (const uint8_t *)"\x01", 1, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-49 request frame");
+	}
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, 25u, &wops) != NTL_154_OK ||
+	    !wb.rec.pair.has_pair ||
+	    memcmp(wb.rec.pair.src, batt, 8) != 0 ||
+	    wb.rec.pair.seq != 0x31u) {
+		FAIL("TC-49 the wired pair");
+	}
+	{
+		bool first_seq = false;
+
+		for (size_t i = 0; i < wops.count; i++) {
+			if (wops.op[i].op == NTL_154_WOP_SEND &&
+			    wops.op[i].frame_type ==
+				    NTL_FT_154_NONCE_MESSAGE &&
+			    wops.op[i].len == 45u &&
+			    ntl_frame154_decode(wops.op[i].data,
+						wops.op[i].len,
+						&f) == NTL_OK &&
+			    f.seq == 0xABu) {
+				first_seq = true;
+			}
+		}
+		if (!first_seq) {
+			FAIL("TC-49 the wired response carries first_seq");
+		}
+	}
+	memset(&wops, 0, sizeof(wops));
+	ntl_154_wired_on_timer(&wb, NTL_WTIMER_IDLE, &wops);
+	if (wb.rec.open || wb.rec.pair.has_pair) {
+		FAIL("TC-49 the wired pair is forgotten at close");
+	}
+	/* battery: first_seq 0xCD on the request, 0xCE on the data piece */
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_battery_init(&bb, &h->b, V_PAN_ID, batt, 0xCDu, NULL, NULL);
+	if (ntl_battery_submit(&h->b, payload, 12) != NTL_OK ||
+	    ntl_frame154_encode_broadcast(wired, V_PAN_ID, 0x10u, bcpayload,
+					  frame, sizeof(frame)) != NTL_OK) {
+		FAIL("TC-49 battery setup");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 42u, -40, &bops) !=
+	    NTL_154_OK) {
+		FAIL("TC-49 battery broadcast");
+	}
+	{
+		bool req_ok = false;
+
+		for (size_t i = 0; i < bops.count; i++) {
+			if (bops.op[i].op == NTL_154_BOP_SEND &&
+			    bops.op[i].frame_type == NTL_FT_154_REQUEST &&
+			    bops.op[i].len == 25u &&
+			    ntl_frame154_decode(bops.op[i].data,
+						bops.op[i].len,
+						&f) == NTL_OK &&
+			    f.seq == 0xCDu) {
+				req_ok = true;
+			}
+		}
+		if (!req_ok) {
+			FAIL("TC-49 the battery request carries first_seq");
+		}
+	}
+	/* the nonce message frame */
+	if (ntl_frame154_encode(NTL_FT_154_NONCE_MESSAGE, batt, wired,
+				V_PAN_ID, 0x11u, nonce_msg, 21u, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-49 nonce frame");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 45u, -40, &bops) !=
+	    NTL_154_OK) {
+		FAIL("TC-49 battery nonce");
+	}
+	{
+		bool data_ok = false;
+
+		for (size_t i = 0; i < bops.count; i++) {
+			if (bops.op[i].op == NTL_154_BOP_SEND &&
+			    bops.op[i].frame_type ==
+				    NTL_FT_154_DATA_PIECE &&
+			    ntl_frame154_decode(bops.op[i].data,
+						bops.op[i].len,
+						&f) == NTL_OK &&
+			    f.seq == 0xCEu) {
+				data_ok = true;
+			}
+		}
+		if (!data_ok) {
+			FAIL("TC-49 the battery data frame increments the seq");
+		}
+	}
+	/* the battery's broadcast pair: replaced by a newer accepted broadcast
+	 * and lost at a restart */
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_battery_init(&bb, &h->b, V_PAN_ID, batt, 0x30u, NULL, NULL);
+	if (ntl_frame154_encode_broadcast(wired, V_PAN_ID, 0x10u, bcpayload,
+					  frame, sizeof(frame)) != NTL_OK) {
+		FAIL("TC-49 broadcast 1");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 42u, -40, &bops) !=
+		    NTL_154_OK ||
+	    !bb.pair.has_pair || bb.pair.seq != 0x10u ||
+	    memcmp(bb.pair.src, wired, 8) != 0) {
+		FAIL("TC-49 the battery broadcast pair");
+	}
+	if (ntl_frame154_encode_broadcast(wired, V_PAN_ID, 0x11u, bcpayload,
+					  frame, sizeof(frame)) != NTL_OK) {
+		FAIL("TC-49 broadcast 2");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 42u, -40, &bops) !=
+		    NTL_154_OK ||
+	    !bb.pair.has_pair || bb.pair.seq != 0x11u) {
+		FAIL("TC-49 the battery pair is replaced");
+	}
+	ntl_154_battery_init(&bb, &h->b, V_PAN_ID, batt, 0x30u, NULL, NULL);
+	if (bb.pair.has_pair) {
+		FAIL("TC-49 the battery pair is lost at a restart");
+	}
+	return 0;
+}
+
+/* TC-50: a refused first frame opens no record (REQ-I-11): a first frame that
+ * fails a check (§9.6) leaves the record closed and sends nothing. */
+static int tc50_154(void)
+{
+	uint8_t wired[8], batt[8], msg[48];
+	h_t *h = &g_h;
+	uint8_t frame[160];
+
+	if (hbin(V_WIRED_EXT, wired, sizeof(wired)) != 8 ||
+	    hbin(V_BATTERY_EXT, batt, sizeof(batt)) != 8 ||
+	    hbin(S154_DATA, msg, sizeof(msg)) != 48) {
+		FAIL("TC-50 inputs");
+	}
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_wired_init(&wb, &h->w, V_PAN_ID, wired, 0x10u, NULL, NULL);
+	/* a first request with a wrong FCS: dropped by the radio, no record */
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt, V_PAN_ID,
+				0x30u, (const uint8_t *)"\x01", 1, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-50 request frame");
+	}
+	frame[24] ^= 0x01u;
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, 25u, &wops) !=
+		    NTL_154_DROP_FCS ||
+	    wb.rec.open || wops.count != 0u || h->w.active ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_BROADCASTING) {
+		FAIL("TC-50 a first frame with a bad FCS opens no record");
+	}
+	/* a first request with a bad length (MSDU of 1 octet) */
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt, V_PAN_ID,
+				0x31u, NULL, 0, frame, sizeof(frame)) !=
+	    NTL_OK) {
+		FAIL("TC-50 short request frame");
+	}
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, 24u, &wops) !=
+		    NTL_154_DROP_BAD_LENGTH ||
+	    wb.rec.open || wb.c.bad_length != 1u || wops.count != 0u ||
+	    h->w.active) {
+		FAIL("TC-50 a first request with a bad length opens no record");
+	}
+	/* a first data piece with no record: noExchange, opens nothing */
+	if (ntl_frame154_encode(NTL_FT_154_DATA_PIECE, wired, batt,
+				V_PAN_ID, 0x32u, msg, 48u, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-50 data piece frame");
+	}
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, 72u, &wops) !=
+		    NTL_154_DROP_NO_EXCHANGE ||
+	    wb.rec.open || wb.c.no_exchange != 1u || wops.count != 0u ||
+	    h->w.active) {
+		FAIL("TC-50 a first data piece opens no record");
+	}
+	/* a first request during the restart delay opens no record */
+	wb.rec.restart_delay = true;
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt, V_PAN_ID,
+				0x33u, (const uint8_t *)"\x01", 1, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-50 delay request frame");
+	}
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, 25u, &wops) !=
+		    NTL_154_DROP_RESTART_DELAY ||
+	    wb.rec.open || wb.c.restart_delay != 1u || wops.count != 0u ||
+	    h->w.active) {
+		FAIL("TC-50 a first request during the delay opens no record");
+	}
+	/* once the restart delay is over the request opens the record */
+	memset(&wops, 0, sizeof(wops));
+	ntl_154_wired_on_broadcast_start(&wb, &wops);
+	if (ntl_frame154_encode(NTL_FT_154_REQUEST, wired, batt, V_PAN_ID,
+				0x34u, (const uint8_t *)"\x01", 1, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-50 good request frame");
+	}
+	memset(&wops, 0, sizeof(wops));
+	if (ntl_154_wired_on_frame(&wb, frame, 25u, &wops) != NTL_154_OK ||
+	    !wb.rec.open || memcmp(wb.rec.peer, batt, 8) != 0 ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_NONCE_ISSUED) {
+		FAIL("TC-50 the acceptable request opens the record");
+	}
+	return 0;
+}
+
+/* TC-56: a message the state does not expect is delivered by the binding and
+ * dropped by the core (§9.7, REQ-S-12): a nonce message in SENDING and in
+ * WAIT_ACK is counted in the core's dropped counter and changes no state. */
+static int tc56_154(void)
+{
+	uint8_t wired[8], batt[8], payload[16], bcpayload[24], nonce_msg[21];
+	uint8_t k_bc[16], k_wb[16], hash[32], ack[18];
+	uint8_t w[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+	ntl_record_t rec = { V_WIRED_ID, V_TIME, V_LATITUDE_E4,
+			     V_LONGITUDE_E4 };
+	h_t *h = &g_h;
+	uint8_t frame[160];
+
+	if (hbin(V_WIRED_EXT, wired, sizeof(wired)) != 8 ||
+	    hbin(V_BATTERY_EXT, batt, sizeof(batt)) != 8 ||
+	    hbin(g_push_12, payload, sizeof(payload)) != 12) {
+		FAIL("TC-56 inputs");
+	}
+	h_kbc(k_bc);
+	h_kwb(k_wb);
+	if (ntl_broadcast_payload_encode(&rec, k_bc, bcpayload) != NTL_OK ||
+	    ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w,
+				     k_bc, nonce_msg) != NTL_OK) {
+		FAIL("TC-56 broadcast and nonce payloads");
+	}
+	h_init(h, false, NTL_154_MAX_PIECE, 5, 5);
+	ntl_154_battery_init(&bb, &h->b, V_PAN_ID, batt, 0x30u, NULL, NULL);
+	/* in LISTENING a nonce message is dropped by the binding's check 4
+	 * (wrongState), not delivered to the core */
+	if (ntl_frame154_encode(NTL_FT_154_NONCE_MESSAGE, batt, wired,
+				V_PAN_ID, 0x09u, nonce_msg, 21u, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-56 listening nonce frame");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 45u, -40, &bops) !=
+		    NTL_154_DROP_WRONG_STATE ||
+	    bb.c.wrong_state != 1u || h->b.dropped != 0u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_LISTENING) {
+		FAIL("TC-56 a nonce message in LISTENING is wrongState");
+	}
+	/* start an exchange: broadcast -> request -> nonce message -> SENDING */
+	if (ntl_battery_submit(&h->b, payload, 12) != NTL_OK ||
+	    ntl_frame154_encode_broadcast(wired, V_PAN_ID, 0x10u, bcpayload,
+					  frame, sizeof(frame)) != NTL_OK) {
+		FAIL("TC-56 setup");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 42u, -40, &bops) !=
+		    NTL_154_OK ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_READ_NONCE) {
+		FAIL("TC-56 READ_NONCE");
+	}
+	if (ntl_frame154_encode(NTL_FT_154_NONCE_MESSAGE, batt, wired,
+				V_PAN_ID, 0x20u, nonce_msg, 21u, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-56 nonce frame");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 45u, -40, &bops) !=
+		    NTL_154_OK ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_SENDING ||
+	    h->b.dropped != 0u) {
+		FAIL("TC-56 SENDING");
+	}
+	/* a nonce message with a new sequence number in SENDING: delivered by
+	 * the binding and dropped by the core */
+	if (ntl_frame154_encode(NTL_FT_154_NONCE_MESSAGE, batt, wired,
+				V_PAN_ID, 0x21u, nonce_msg, 21u, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-56 second nonce frame");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 45u, -40, &bops) !=
+		    NTL_154_OK ||
+	    h->b.dropped != 1u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_SENDING ||
+	    bb.c.duplicate != 0u || bb.c.wrong_state != 1u ||
+	    bb.c.other_address != 0u || bops.count != 0u ||
+	    h->b.has_outcome) {
+		FAIL("TC-56 the nonce message in SENDING is dropped by the core");
+	}
+	/* the data frame's confirm (ACKED) -> WAIT_ACK */
+	memset(&bops, 0, sizeof(bops));
+	ntl_154_battery_on_confirm(&bb, NTL_FT_154_DATA_PIECE,
+				   NTL_154_TX_ACKED, &bops);
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_WAIT_ACK ||
+	    h->b.dropped != 1u) {
+		FAIL("TC-56 WAIT_ACK");
+	}
+	/* a nonce message in WAIT_ACK: delivered and dropped, dropped++ */
+	if (ntl_frame154_encode(NTL_FT_154_NONCE_MESSAGE, batt, wired,
+				V_PAN_ID, 0x22u, nonce_msg, 21u, frame,
+				sizeof(frame)) != NTL_OK) {
+		FAIL("TC-56 third nonce frame");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 45u, -40, &bops) !=
+		    NTL_154_OK ||
+	    h->b.dropped != 2u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_WAIT_ACK ||
+	    bb.c.duplicate != 0u || bb.c.wrong_state != 1u ||
+	    bops.count != 0u || h->b.has_outcome) {
+		FAIL("TC-56 the nonce message in WAIT_ACK is dropped by the core");
+	}
+	/* the ACK frame still gives OK; the dropped count is unchanged */
+	if (ntl_sha256(payload, 12, hash) != NTL_OK ||
+	    ntl_ack_seal(k_wb, h->b.b, V_WIRED_ID, h->b.w, hash, 0,
+			 ack) != NTL_OK ||
+	    ntl_frame154_encode(NTL_FT_154_ACK, batt, wired, V_PAN_ID,
+				0x23u, ack, 18u, frame, sizeof(frame)) !=
+		    NTL_OK) {
+		FAIL("TC-56 ACK frame");
+	}
+	memset(&bops, 0, sizeof(bops));
+	if (ntl_154_battery_on_frame(&bb, frame, 42u, -40, &bops) !=
+	    NTL_154_OK) {
+		FAIL("TC-56 ACK on battery");
+	}
+	{
+		uint32_t out = 0;
+
+		if (!ntl_battery_take_outcome(&h->b, &out) ||
+		    out != (uint32_t)NTL_OUTCOME_OK || h->b.dropped != 2u ||
+		    ntl_battery_state(&h->b) != NTL_BATTERY_COOLDOWN) {
+			FAIL("TC-56 the ACK after the drops still gives OK");
+		}
+	}
+	return 0;
+}
+
+/* NTL 1.0.0 core-level cases: the missing cases of ntl_vectors.c.
+ * Inserted before static int t_v1(void).  Pure C, no extra radio state. */
+#include "ntl_ble_bat.h"
+#include "ntl_ble_wired.h"
+
+/* TC-30 needs the binding's timer actions (gatt.md 5.7.2): the callback keeps
+ * them in the harness fields timer_on/timer_ms. */
+static void tc30_ble_act(void *ctx, ntl_ble_bat_act_t act, uint32_t timer,
+			 uint32_t ms)
+{
+	h_t *h = ctx;
+
+	if (timer < 8u) {
+		if (act == NTL_BLE_BAT_ACT_TIMER_START) {
+			h->timer_on[timer] = true;
+			h->timer_ms[timer] = ms;
+		} else if (act == NTL_BLE_BAT_ACT_TIMER_CANCEL) {
+			h->timer_on[timer] = false;
+		}
+	}
+}
+
+/* TC-12: an unknown device: a MAC-valid broadcast of a device not in the
+ * registry gives verdict UNKNOWN_DEVICE, nothing stored, no exchange (1.0.0:
+ * no epoch rows). */
+static int tc12_700(void)
+{
+	h_t *h = &g_h;
+	uint8_t k[16], payload[24], bad[24];
+	uint8_t push[16];
+	ntl_record_t rec;
+	size_t reg_before;
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_kbc(k);
+	h_init(h, true, 244, 5, 5);
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("TC-12 submit");
+	}
+	reg_before = h->bs.reglen;
+
+	/* device 999 is not in the registry: a MAC-valid broadcast (computed
+	 * with the demo key) still gives UNKNOWN_DEVICE */
+	memset(&rec, 0, sizeof(rec));
+	rec.device_id = 999u;
+	rec.time = V_TIME;
+	rec.latitude_e4 = -458712;
+	rec.longitude_e4 = 1705043;
+	if (ntl_broadcast_payload_encode(&rec, k, payload) != NTL_OK) {
+		FAIL("TC-12 encode 999");
+	}
+	if (ntl_battery_on_broadcast(&h->b, payload, 24, NULL, 0, -40) !=
+	    NTL_VERDICT_UNKNOWN_DEVICE) {
+		FAIL("TC-12 999 MAC-valid: not UNKNOWN_DEVICE");
+	}
+	/* a MAC-invalid broadcast of the same unknown device: same verdict */
+	memcpy(bad, payload, 24);
+	bad[16] ^= 0x01u;
+	if (ntl_battery_on_broadcast(&h->b, bad, 24, NULL, 0, -40) !=
+	    NTL_VERDICT_UNKNOWN_DEVICE) {
+		FAIL("TC-12 999 MAC-invalid: not UNKNOWN_DEVICE");
+	}
+	/* a battery-role entry is not a wired device (REQ-R-7) */
+	memset(&rec, 0, sizeof(rec));
+	rec.device_id = V_BATTERY_ID;
+	rec.time = V_TIME;
+	rec.latitude_e4 = V_LATITUDE_E4;
+	rec.longitude_e4 = V_LONGITUDE_E4;
+	if (ntl_broadcast_payload_encode(&rec, k, payload) != NTL_OK) {
+		FAIL("TC-12 encode 202");
+	}
+	if (ntl_battery_on_broadcast(&h->b, payload, 24, NULL, 0, -40) !=
+	    NTL_VERDICT_UNKNOWN_DEVICE) {
+		FAIL("TC-12 battery-role broadcaster not UNKNOWN_DEVICE");
+	}
+	if (ntl_battery_verdict_count(&h->b, NTL_VERDICT_UNKNOWN_DEVICE) != 3u ||
+	    ntl_battery_verdict_count(&h->b, NTL_VERDICT_ACCEPT) != 0u) {
+		FAIL("TC-12 the verdict counters");
+	}
+	if (h->bcast_calls != 0) {
+		FAIL("TC-12 an unknown broadcast reached the handler");
+	}
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_LISTENING ||
+	    h->b.out.count != 0) {
+		FAIL("TC-12 no exchange for an unknown device");
+	}
+	if (ntl_battery_take_outcome(&h->b, NULL)) {
+		FAIL("TC-12 an unknown broadcast set an outcome");
+	}
+	/* nothing stored (no epoch rows in 1.0.0, no store write) */
+	if (h->bs.reglen != reg_before || h->bs.keptlen != 0 ||
+	    h->ws.keptlen != 0) {
+		FAIL("TC-12 nothing stored");
+	}
+	return 0;
+}
+
+/* TC-22 (session): the BLE wired device's request path with
+ * ntl_ble_wired_request(): MTU below 67 -> 0x80, a write of 0 or more than
+ * maxPiece(MTU) octets -> 0x0D, a refused read 0x80, the nonce message
+ * reply 21 octets. */
+static int tc22s_700(void)
+{
+	h_t *h = &g_h;
+	uint8_t peer[2] = { 0x11, 0x22 };
+	uint8_t k[16], wbuf[512];
+	uint8_t ver = 0, wdec[8], code[8], expect[21];
+	uint32_t wid = 0;
+	ntl_wevent_t ev;
+	ntl_ble_wired_reply_t r;
+	const uint8_t *p2 = peer;
+
+	h_kbc(k);
+	h_init(h, true, 244, 5, 5);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	ev.peer = p2;
+	ev.peer_len = 2;
+	(void)ntl_wired_handle(&h->w, &ev);
+	if (ntl_wired_state(&h->w) != NTL_WIRED_EXCHANGE_OPEN) {
+		FAIL("TC-22 exchange open");
+	}
+
+	/* MTU 66: every request is answered 0x80 */
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.peer = p2;
+	ev.peer_len = 2;
+	ntl_ble_wired_request(&h->w, &ev, 66, &r, NULL, NULL);
+	if (r.att_error != (int)NTL_BLE_ATT_ERROR_APPLICATION ||
+	    r.has_reply || r.len != 0) {
+		FAIL("TC-22 read with MTU 66 not 0x80");
+	}
+	memset(wbuf, 0x5a, 16);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.peer = p2;
+	ev.peer_len = 2;
+	ev.data = wbuf;
+	ev.len = 16;
+	ntl_ble_wired_request(&h->w, &ev, 66, &r, NULL, NULL);
+	if (r.att_error != (int)NTL_BLE_ATT_ERROR_APPLICATION ||
+	    r.has_reply) {
+		FAIL("TC-22 write with MTU 66 not 0x80");
+	}
+	if (ntl_wired_state(&h->w) != NTL_WIRED_EXCHANGE_OPEN) {
+		FAIL("TC-22 MTU 66 changed the state");
+	}
+
+	/* write of 0 octets, or of more than maxPiece(247) = 244 octets: 0x0D */
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.peer = p2;
+	ev.peer_len = 2;
+	ev.data = wbuf;
+	ev.len = 0;
+	ntl_ble_wired_request(&h->w, &ev, 247, &r, NULL, NULL);
+	if (r.att_error != (int)NTL_BLE_ATT_ERROR_INVALID_LENGTH ||
+	    r.has_reply) {
+		FAIL("TC-22 write of 0 octets not 0x0D");
+	}
+	ev.data = wbuf;
+	ev.len = ntl_ble_max_piece(247) + 1u;
+	ntl_ble_wired_request(&h->w, &ev, 247, &r, NULL, NULL);
+	if (r.att_error != (int)NTL_BLE_ATT_ERROR_INVALID_LENGTH ||
+	    r.has_reply) {
+		FAIL("TC-22 write over maxPiece not 0x0D");
+	}
+	if (ntl_wired_state(&h->w) != NTL_WIRED_EXCHANGE_OPEN) {
+		FAIL("TC-22 an invalid write changed the state");
+	}
+
+	/* the valid read: the 21-octet nonce message */
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.peer = p2;
+	ev.peer_len = 2;
+	ntl_ble_wired_request(&h->w, &ev, 247, &r, NULL, NULL);
+	if (r.att_error != 0 || !r.has_reply || r.len != 21) {
+		FAIL("TC-22 nonce message reply not 21 octets");
+	}
+	if (ntl_nonce_message_decode(r.buf, r.len, &ver, &wid, wdec, code) !=
+		    NTL_OK ||
+	    ver != NTL_PROTOCOL_VERSION || wid != V_WIRED_ID ||
+	    ntl_nonce_message_code_ok(k, r.buf) != NTL_OK) {
+		FAIL("TC-22 the nonce message layout / code");
+	}
+	if (ntl_nonce_message_encode(ver, wid, wdec, k, expect) != NTL_OK ||
+	    memcmp(expect, r.buf, 21) != 0) {
+		FAIL("TC-22 the nonce message formula");
+	}
+	if (ntl_wired_state(&h->w) != NTL_WIRED_NONCE_ISSUED) {
+		FAIL("TC-22 state after the nonce message");
+	}
+
+	/* a second read is refused 0x80 */
+	ntl_ble_wired_request(&h->w, &ev, 247, &r, NULL, NULL);
+	if (r.att_error != (int)NTL_BLE_ATT_ERROR_APPLICATION ||
+	    r.has_reply || r.len != 0) {
+		FAIL("TC-22 second read not 0x80");
+	}
+	if (ntl_wired_state(&h->w) != NTL_WIRED_NONCE_ISSUED) {
+		FAIL("TC-22 the refused read changed the state");
+	}
+
+	/* a read with no exchange open is refused 0x80 too */
+	h_init(h, true, 244, 5, 5);
+	ntl_ble_wired_request(&h->w, &ev, 247, &r, NULL, NULL);
+	if (r.att_error != (int)NTL_BLE_ATT_ERROR_APPLICATION ||
+	    r.has_reply || !r.no_session) {
+		FAIL("TC-22 read with no session not 0x80");
+	}
+	return 0;
+}
+
+/* TC-23 (session): submit limits of 1.0.0 and the data message in pieces of
+ * maxPiece(67) = 64 at MTU 67 (ntl_pieces_count / ntl_piece_at on 36 + n). */
+static int tc23s_700(void)
+{
+	h_t *h = &g_h;
+	uint8_t dummy[16];
+	uint8_t push[16];
+	static const size_t lens[] = { 36u, 64u, 65u, 186u, 36u + 65535u };
+	size_t off = 0, plen = 0, expect_pieces = 0;
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_init(h, true, 244, 5, 5);
+	memset(dummy, 0x5a, sizeof(dummy));
+	if (ntl_battery_submit(&h->b, dummy,
+			       (size_t)NTL_MAX_PAYLOAD + 1u) !=
+	    NTL_ERR_LENGTH) {
+		FAIL("TC-23 submit NTL_MAX_PAYLOAD+1 not NTL_ERR_LENGTH");
+	}
+	if (h->b.pending) {
+		FAIL("TC-23 the refused submit left a pending payload");
+	}
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("TC-23 submit 12");
+	}
+	if (ntl_battery_submit(&h->b, push, 1) !=
+	    (int)NTL_OUTCOME_BAD_STATE) {
+		FAIL("TC-23 second submit while pending not BAD_STATE");
+	}
+	if (ntl_ble_max_piece(67) != NTL_BLE_MAX_PIECE_AT_MIN_MTU ||
+	    ntl_ble_max_piece(67) != 64u) {
+		FAIL("TC-23 maxPiece(67) != 64");
+	}
+	if (ntl_ble_max_piece(247) != 244u ||
+	    ntl_ble_max_piece(515) != NTL_BLE_MAX_PIECE) {
+		FAIL("TC-23 maxPiece formula");
+	}
+	for (size_t i = 0; i < sizeof(lens) / sizeof(lens[0]); i++) {
+		size_t len = lens[i];
+		size_t maxp = ntl_ble_max_piece(67);
+
+		expect_pieces = (len + maxp - 1u) / maxp;
+		if (ntl_pieces_count(len, maxp) != expect_pieces) {
+			FAIL("TC-23 ntl_pieces_count on 36+n");
+		}
+		if (ntl_piece_at(len, maxp, 0, &off, &plen) != NTL_OK ||
+		    off != 0 || plen == 0 || plen > maxp) {
+			FAIL("TC-23 first piece");
+		}
+		if (ntl_piece_at(len, maxp, expect_pieces - 1u, &off,
+				 &plen) != NTL_OK ||
+		    off + plen != len || plen > maxp) {
+			FAIL("TC-23 last piece");
+		}
+		if (ntl_piece_at(len, maxp, expect_pieces, &off, &plen) ==
+		    NTL_OK) {
+			FAIL("TC-23 piece past the end");
+		}
+	}
+	/* the concrete data message of 36 + 150 octets at MTU 67 */
+	if (ntl_pieces_count(186u, 64u) != 3u) {
+		FAIL("TC-23 186 octets in 3 pieces");
+	}
+	if (ntl_piece_at(186u, 64u, 0, &off, &plen) != NTL_OK ||
+	    off != 0u || plen != 64u ||
+	    ntl_piece_at(186u, 64u, 1, &off, &plen) != NTL_OK ||
+	    off != 64u || plen != 64u ||
+	    ntl_piece_at(186u, 64u, 2, &off, &plen) != NTL_OK ||
+	    off != 128u || plen != 58u) {
+		FAIL("TC-23 the 64/64/58 pieces of 36+150");
+	}
+	if (ntl_pieces_count(0u, 64u) != 0u) {
+		FAIL("TC-23 zero-length message");
+	}
+	return 0;
+}
+
+/* TC-24: RadioUnavailable in every reachable state of DEF-S-2 with a submit
+ * pending gives outcome RADIO, once, with a close and no retry. */
+static int tc24r_700(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16], bcast[24], msg[21], data[64], ack[18], hash[32];
+	uint8_t k_bc[16], k_wb[16], w[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+	ntl_bevent_t ev;
+	const ntl_bcommands_t *bc;
+	const uint8_t *p;
+	size_t dlen = 0;
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_kbc(k_bc);
+	h_kwb(k_wb);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w,
+				     k_bc, msg) != NTL_OK ||
+	    ntl_sha256(push, 12, hash) != NTL_OK) {
+		FAIL("TC-24 craft");
+	}
+
+	for (int i = 0; i < 8; i++) {
+		ntl_battery_state_t want;
+		ntl_battery_state_t got;
+
+		if (i == 0) {
+			want = NTL_BATTERY_LISTENING;
+		} else if (i == 1) {
+			want = NTL_BATTERY_CANDIDATE;
+		} else if (i == 2) {
+			want = NTL_BATTERY_READ_NONCE;
+		} else if (i == 3) {
+			want = NTL_BATTERY_SENDING;
+		} else if (i == 4) {
+			want = NTL_BATTERY_WAIT_ACK;
+		} else if (i == 5) {
+			want = NTL_BATTERY_READ_FETCH;
+		} else if (i == 6) {
+			want = NTL_BATTERY_END_EXCHANGE;
+		} else {
+			want = NTL_BATTERY_COOLDOWN;
+		}
+		h_init(h, true, 244, 5, 5);
+		h->no_wired = true;
+		h_set_position(h);
+		h_broadcast_msg(h, bcast);
+		if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+			FAIL("TC-24 submit");
+		}
+		if (i == 1) {
+			(void)ntl_battery_on_broadcast(&h->b, bcast, 24, NULL,
+						      0, -40);
+		} else if (i >= 2 && i <= 5) {
+			(void)ntl_battery_on_broadcast(&h->b, bcast, 24, NULL,
+						      0, -40);
+			memset(&ev, 0, sizeof(ev));
+			ev.type = NTL_BEV_EXCHANGE_OPENED;
+			bc = ntl_battery_handle(&h->b, &ev);
+			if (i == 2) {
+				goto have_state;
+			}
+			memset(&ev, 0, sizeof(ev));
+			ev.type = NTL_BEV_MESSAGE_RECEIVED;
+			ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+			ev.data = msg;
+			ev.len = 21;
+			bc = ntl_battery_handle(&h->b, &ev);
+			p = NULL;
+			for (size_t k = 0; k < bc->count; k++) {
+				if (bc->cmd[k].type == NTL_BCMD_SEND_MESSAGE &&
+				    bc->cmd[k].kind ==
+					    (uint8_t)NTL_KIND_DATA) {
+					p = bc->cmd[k].data;
+					dlen = bc->cmd[k].len;
+				}
+			}
+			if (p == NULL || dlen < 48) {
+				FAIL("TC-24 data message");
+			}
+			if (i == 3) {
+				goto have_state;
+			}
+			memcpy(data, p, dlen > sizeof(data) ? sizeof(data)
+							   : dlen);
+			memset(&ev, 0, sizeof(ev));
+			ev.type = NTL_BEV_MESSAGE_DELIVERED;
+			ev.kind = (uint8_t)NTL_KIND_DATA;
+			bc = ntl_battery_handle(&h->b, &ev);
+			if (i == 4) {
+				goto have_state;
+			}
+			if (ntl_ack_seal(k_wb, data + 6, V_WIRED_ID, w, hash,
+					 7, ack) != NTL_OK) {
+				FAIL("TC-24 ack seal");
+			}
+			memset(&ev, 0, sizeof(ev));
+			ev.type = NTL_BEV_MESSAGE_RECEIVED;
+			ev.kind = (uint8_t)NTL_KIND_ACK;
+			ev.data = ack;
+			ev.len = 18;
+			bc = ntl_battery_handle(&h->b, &ev);
+		} else if (i == 6) {
+			(void)ntl_battery_on_broadcast(&h->b, bcast, 24, NULL,
+						      0, -40);
+			memset(&ev, 0, sizeof(ev));
+			ev.type = NTL_BEV_EXCHANGE_FAILED;
+			ev.outcome = (uint32_t)NTL_OUTCOME_DISCONNECTED;
+			bc = ntl_battery_handle(&h->b, &ev);
+			if (ntl_battery_state(&h->b) !=
+			    NTL_BATTERY_END_EXCHANGE) {
+				FAIL("TC-24 retry END_EXCHANGE");
+			}
+		} else if (i == 7) {
+			(void)ntl_battery_on_broadcast(&h->b, bcast, 24, NULL,
+						      0, -40);
+			memset(&ev, 0, sizeof(ev));
+			ev.type = NTL_BEV_CANCEL;
+			bc = ntl_battery_handle(&h->b, &ev);
+			memset(&ev, 0, sizeof(ev));
+			ev.type = NTL_BEV_EXCHANGE_CLOSED;
+			bc = ntl_battery_handle(&h->b, &ev);
+			if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+				FAIL("TC-24 submit in COOLDOWN");
+			}
+		}
+have_state:
+		got = ntl_battery_state(&h->b);
+		if (got != want) {
+			FAIL("TC-24 state not reached");
+		}
+		if (!h->b.pending) {
+			FAIL("TC-24 no submit pending in the state");
+		}
+		memset(&ev, 0, sizeof(ev));
+		ev.type = NTL_BEV_RADIO_UNAVAILABLE;
+		bc = ntl_battery_handle(&h->b, &ev);
+		{
+			int reports = 0, closes = 0, sends = 0;
+			uint32_t ro = 0xffffffffu;
+
+			for (size_t k = 0; k < bc->count; k++) {
+				if (bc->cmd[k].type ==
+				    NTL_BCMD_REPORT_OUTCOME) {
+					reports++;
+					ro = (uint32_t)bc->cmd[k].arg;
+				}
+				if (bc->cmd[k].type ==
+				    NTL_BCMD_CLOSE_EXCHANGE) {
+					closes++;
+				}
+				if (bc->cmd[k].type ==
+				    NTL_BCMD_SEND_MESSAGE) {
+					sends++;
+				}
+			}
+			if (reports != 1 ||
+			    ro != (uint32_t)NTL_OUTCOME_RADIO ||
+			    closes != 1 || sends != 0) {
+				FAIL("TC-24 RADIO outcome / close / no send");
+			}
+		}
+		{
+			uint32_t out = 0;
+
+			if (!ntl_battery_take_outcome(&h->b, &out) ||
+			    out != (uint32_t)NTL_OUTCOME_RADIO) {
+				FAIL("TC-24 take RADIO");
+			}
+		}
+		if (ntl_battery_state(&h->b) != NTL_BATTERY_END_EXCHANGE ||
+		    h->b.pending || h->b.retry_count != 0u) {
+			FAIL("TC-24 after RADIO: END_EXCHANGE, no pending, no retry");
+		}
+	}
+
+	/* no submission pending: no outcome, no command, state unchanged */
+	h_init(h, true, 244, 5, 5);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_RADIO_UNAVAILABLE;
+	bc = ntl_battery_handle(&h->b, &ev);
+	if (bc->count != 0 ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_LISTENING ||
+	    ntl_battery_take_outcome(&h->b, NULL)) {
+		FAIL("TC-24 RADIO without a submission");
+	}
+	return 0;
+}
+
+/* REQ-S-6: an ExchangeFailed(TIMEOUT) before the data message is retried up
+ * to retry_max (END_EXCHANGE then COOLDOWN with backoffMs); no retry once the
+ * data message was issued. */
+static int reqs6_700(void)
+{
+	h_t *h = &g_h;
+	static const uint32_t backoff[2] = { 2000u, 4000u };
+	uint8_t push[16], bcast[24], msg[21], data[64];
+	uint8_t k_bc[16], w[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+	ntl_bevent_t ev;
+	const ntl_bcommands_t *bc;
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_kbc(k_bc);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w,
+				     k_bc, msg) != NTL_OK) {
+		FAIL("REQ-S-6 craft");
+	}
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	h->b.cfg.params.backoff_ms = backoff;
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("REQ-S-6 submit");
+	}
+	for (int attempt = 0; attempt < 3; attempt++) {
+		if (ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0,
+					     -40) != NTL_VERDICT_ACCEPT ||
+		    ntl_battery_state(&h->b) != NTL_BATTERY_CANDIDATE) {
+			FAIL("REQ-S-6 broadcast / CANDIDATE");
+		}
+		memset(&ev, 0, sizeof(ev));
+		ev.type = NTL_BEV_EXCHANGE_FAILED;
+		ev.outcome = (uint32_t)NTL_OUTCOME_TIMEOUT;
+		bc = ntl_battery_handle(&h->b, &ev);
+		if (attempt < 2) {
+			int reports = 0, closes = 0;
+			uint32_t timer_ms = 0;
+
+			for (size_t k = 0; k < bc->count; k++) {
+				if (bc->cmd[k].type ==
+				    NTL_BCMD_REPORT_OUTCOME) {
+					reports++;
+				}
+				if (bc->cmd[k].type ==
+				    NTL_BCMD_CLOSE_EXCHANGE) {
+					closes++;
+				}
+			}
+			if (reports != 0 || closes != 1 ||
+			    h->b.retry_count != (uint32_t)(attempt + 1) ||
+			    !h->b.pending ||
+			    ntl_battery_state(&h->b) !=
+				    NTL_BATTERY_END_EXCHANGE) {
+				FAIL("REQ-S-6 a retry before the data message");
+			}
+			memset(&ev, 0, sizeof(ev));
+			ev.type = NTL_BEV_EXCHANGE_CLOSED;
+			bc = ntl_battery_handle(&h->b, &ev);
+			for (size_t k = 0; k < bc->count; k++) {
+				if (bc->cmd[k].type == NTL_BCMD_START_TIMER &&
+				    bc->cmd[k].code ==
+					    (uint8_t)NTL_BTIMER_COOLDOWN) {
+					timer_ms = (uint32_t)bc->cmd[k].arg;
+				}
+			}
+			if (ntl_battery_state(&h->b) != NTL_BATTERY_COOLDOWN ||
+			    timer_ms != backoff[attempt]) {
+				FAIL("REQ-S-6 COOLDOWN and backoff timer");
+			}
+			memset(&ev, 0, sizeof(ev));
+			ev.type = NTL_BEV_TIMER_FIRED;
+			ev.timer = (uint8_t)NTL_BTIMER_COOLDOWN;
+			bc = ntl_battery_handle(&h->b, &ev);
+			if (ntl_battery_state(&h->b) != NTL_BATTERY_LISTENING) {
+				FAIL("REQ-S-6 LISTENING after the backoff");
+			}
+		} else {
+			int reports = 0;
+			uint32_t ro = 0xffffffffu;
+
+			for (size_t k = 0; k < bc->count; k++) {
+				if (bc->cmd[k].type ==
+				    NTL_BCMD_REPORT_OUTCOME) {
+					reports++;
+					ro = (uint32_t)bc->cmd[k].arg;
+				}
+			}
+			if (reports != 1 ||
+			    ro != (uint32_t)NTL_OUTCOME_TIMEOUT ||
+			    h->b.retry_count != 0u || h->b.pending ||
+			    ntl_battery_state(&h->b) !=
+				    NTL_BATTERY_END_EXCHANGE) {
+				FAIL("REQ-S-6 after retry_max the outcome is reported");
+			}
+			{
+				uint32_t out = 0;
+
+				if (!ntl_battery_take_outcome(&h->b, &out) ||
+				    out != (uint32_t)NTL_OUTCOME_TIMEOUT) {
+					FAIL("REQ-S-6 take TIMEOUT");
+				}
+			}
+		}
+	}
+
+	/* no retry after the data message was issued: DeliveryFailed(DATA,
+	 * issued=true) in SENDING ends the exchange with the outcome */
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	h->b.cfg.params.backoff_ms = backoff;
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("REQ-S-6 submit (issued)");
+	}
+	(void)ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0, -40);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_EXCHANGE_OPENED;
+	bc = ntl_battery_handle(&h->b, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	bc = ntl_battery_handle(&h->b, &ev);
+	{
+		const uint8_t *p = NULL;
+		size_t dlen = 0;
+
+		for (size_t k = 0; k < bc->count; k++) {
+			if (bc->cmd[k].type == NTL_BCMD_SEND_MESSAGE &&
+			    bc->cmd[k].kind == (uint8_t)NTL_KIND_DATA) {
+				p = bc->cmd[k].data;
+				dlen = bc->cmd[k].len;
+			}
+		}
+		if (p == NULL) {
+			FAIL("REQ-S-6 data message");
+		}
+		memcpy(data, p, dlen > sizeof(data) ? sizeof(data) : dlen);
+	}
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_SENDING) {
+		FAIL("REQ-S-6 SENDING");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_DELIVERY_FAILED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.issued = true;
+	bc = ntl_battery_handle(&h->b, &ev);
+	{
+		int reports = 0;
+		uint32_t ro = 0xffffffffu;
+
+		for (size_t k = 0; k < bc->count; k++) {
+			if (bc->cmd[k].type == NTL_BCMD_REPORT_OUTCOME) {
+				reports++;
+				ro = (uint32_t)bc->cmd[k].arg;
+			}
+		}
+		if (reports != 1 ||
+		    ro != (uint32_t)NTL_OUTCOME_DISCONNECTED ||
+		    h->b.retry_count != 0u || h->b.pending ||
+		    ntl_battery_state(&h->b) != NTL_BATTERY_END_EXCHANGE) {
+			FAIL("REQ-S-6 no retry after data was issued");
+		}
+	}
+	/* a DeliveryFailed(DATA, issued=false) before any piece is retried */
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	h->b.cfg.params.backoff_ms = backoff;
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("REQ-S-6 submit (not issued)");
+	}
+	(void)ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0, -40);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_EXCHANGE_OPENED;
+	bc = ntl_battery_handle(&h->b, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	bc = ntl_battery_handle(&h->b, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_DELIVERY_FAILED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.issued = false;
+	bc = ntl_battery_handle(&h->b, &ev);
+	{
+		int reports = 0;
+
+		for (size_t k = 0; k < bc->count; k++) {
+			if (bc->cmd[k].type == NTL_BCMD_REPORT_OUTCOME) {
+				reports++;
+			}
+		}
+		if (reports != 0 || h->b.retry_count != 1u || !h->b.pending ||
+		    ntl_battery_state(&h->b) != NTL_BATTERY_END_EXCHANGE) {
+			FAIL("REQ-S-6 delivery refused before issue is retried");
+		}
+	}
+	return 0;
+}
+
+/* REQ-K-2: after an exchange closes the wired device emits
+ * RESTART_BROADCAST_IN with broadcast_restart_after_exchange_ms; the failed
+ * broadcast start retry delays are 1000, 2000, 4000, then 8000 ms. */
+static int reqk2_700(void)
+{
+	h_t *h = &g_h;
+	ntl_wevent_t ev;
+	const ntl_wcommands_t *wc;
+	uint32_t restart_arg = 0;
+	int saw_restart = 0;
+
+	h_init(h, true, 244, 5, 5);
+	h->w.cfg.params.broadcast_restart_after_exchange_ms = 2500u;
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	wc = ntl_wired_handle(&h->w, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_CLOSED;
+	wc = ntl_wired_handle(&h->w, &ev);
+	for (size_t k = 0; k < wc->count; k++) {
+		if (wc->cmd[k].type == NTL_WCMD_RESTART_BROADCAST_IN) {
+			saw_restart++;
+			restart_arg = (uint32_t)wc->cmd[k].arg;
+		}
+	}
+	if (saw_restart != 1 || restart_arg != 2500u ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_BROADCASTING) {
+		FAIL("REQ-K-2 RESTART_BROADCAST_IN after close");
+	}
+	if (ntl_broadcast_retry_ms(1) != 1000u ||
+	    ntl_broadcast_retry_ms(2) != 2000u ||
+	    ntl_broadcast_retry_ms(3) != 4000u ||
+	    ntl_broadcast_retry_ms(4) != 8000u ||
+	    ntl_broadcast_retry_ms(5) != 8000u ||
+	    ntl_broadcast_retry_ms(99) != 8000u) {
+		FAIL("REQ-K-2 ntl_broadcast_retry_ms");
+	}
+	/* the default after an exchange is the configured 2000 ms of the
+	 * harness */
+	h_init(h, true, 244, 5, 5);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	wc = ntl_wired_handle(&h->w, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_CLOSED;
+	wc = ntl_wired_handle(&h->w, &ev);
+	saw_restart = 0;
+	for (size_t k = 0; k < wc->count; k++) {
+		if (wc->cmd[k].type == NTL_WCMD_RESTART_BROADCAST_IN) {
+			saw_restart++;
+			restart_arg = (uint32_t)wc->cmd[k].arg;
+		}
+	}
+	if (saw_restart != 1 || restart_arg != 2000u) {
+		FAIL("REQ-K-2 default 2000 ms");
+	}
+	return 0;
+}
+
+/* TC-28: the wired setup timer: default 30000 ms from ExchangeOpened until
+ * the first NTL operation (setup_timeout_ms = 0), and a supplied value. */
+static int tc28_700(void)
+{
+	h_t *h = &g_h;
+	ntl_wevent_t ev;
+	const ntl_wcommands_t *wc;
+	uint32_t setup_ms = 0, idle_ms = 0, restart_ms = 0;
+	int saw_setup = 0, saw_cancel_setup = 0, saw_idle = 0;
+	int saw_close = 0, saw_restart = 0;
+
+	h_init(h, true, 244, 5, 5);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	wc = ntl_wired_handle(&h->w, &ev);
+	for (size_t k = 0; k < wc->count; k++) {
+		if (wc->cmd[k].type == NTL_WCMD_START_TIMER &&
+		    wc->cmd[k].code == (uint32_t)NTL_WTIMER_SETUP) {
+			saw_setup++;
+			setup_ms = (uint32_t)wc->cmd[k].arg;
+		}
+	}
+	if (saw_setup != 1 || setup_ms != 30000u) {
+		FAIL("TC-28 default setup timer 30000");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	wc = ntl_wired_handle(&h->w, &ev);
+	for (size_t k = 0; k < wc->count; k++) {
+		if (wc->cmd[k].type == NTL_WCMD_CANCEL_TIMER &&
+		    wc->cmd[k].code == (uint32_t)NTL_WTIMER_SETUP) {
+			saw_cancel_setup++;
+		}
+		if (wc->cmd[k].type == NTL_WCMD_START_TIMER &&
+		    wc->cmd[k].code == (uint32_t)NTL_WTIMER_IDLE) {
+			saw_idle++;
+			idle_ms = (uint32_t)wc->cmd[k].arg;
+		}
+	}
+	if (saw_cancel_setup != 1 || saw_idle != 1 || idle_ms != 10000u) {
+		FAIL("TC-28 the first operation cancels setup and starts idle");
+	}
+
+	/* the default setup expiry closes the exchange and restarts the
+	 * broadcast after 2000 ms */
+	h_init(h, true, 244, 5, 5);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	(void)ntl_wired_handle(&h->w, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_TIMER_FIRED;
+	ev.timer = (uint8_t)NTL_WTIMER_SETUP;
+	wc = ntl_wired_handle(&h->w, &ev);
+	for (size_t k = 0; k < wc->count; k++) {
+		if (wc->cmd[k].type == NTL_WCMD_CLOSE_EXCHANGE) {
+			saw_close++;
+		}
+		if (wc->cmd[k].type == NTL_WCMD_RESTART_BROADCAST_IN) {
+			saw_restart++;
+			restart_ms = (uint32_t)wc->cmd[k].arg;
+		}
+	}
+	if (saw_close != 1 || saw_restart != 1 || restart_ms != 2000u ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_BROADCASTING) {
+		FAIL("TC-28 setup timer expiry");
+	}
+
+	/* a supplied setup_timeout_ms = 1000 */
+	h_init(h, true, 244, 5, 5);
+	h->w.cfg.params.setup_timeout_ms = 1000u;
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	wc = ntl_wired_handle(&h->w, &ev);
+	saw_setup = 0;
+	setup_ms = 0;
+	for (size_t k = 0; k < wc->count; k++) {
+		if (wc->cmd[k].type == NTL_WCMD_START_TIMER &&
+		    wc->cmd[k].code == (uint32_t)NTL_WTIMER_SETUP) {
+			saw_setup++;
+			setup_ms = (uint32_t)wc->cmd[k].arg;
+		}
+	}
+	if (saw_setup != 1 || setup_ms != 1000u) {
+		FAIL("TC-28 supplied setup timer 1000");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	wc = ntl_wired_handle(&h->w, &ev);
+	saw_cancel_setup = 0;
+	for (size_t k = 0; k < wc->count; k++) {
+		if (wc->cmd[k].type == NTL_WCMD_CANCEL_TIMER &&
+		    wc->cmd[k].code == (uint32_t)NTL_WTIMER_SETUP) {
+			saw_cancel_setup++;
+		}
+	}
+	if (saw_cancel_setup != 1) {
+		FAIL("TC-28 supplied setup timer cancelled by the first operation");
+	}
+	return 0;
+}
+
+/* TC-29: the wired idle timer: default 10000 ms from the first NTL
+ * operation, restarted by each operation; a supplied idle_timeout_ms. */
+static int tc29_700(void)
+{
+	h_t *h = &g_h;
+	ntl_wevent_t ev;
+	const ntl_wcommands_t *wc;
+	uint32_t idle_ms = 0, restart_ms = 0;
+	int saw_idle = 0, saw_close = 0, saw_restart = 0;
+
+	h_init(h, true, 244, 5, 5);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	wc = ntl_wired_handle(&h->w, &ev);
+	for (size_t k = 0; k < wc->count; k++) {
+		if (wc->cmd[k].type == NTL_WCMD_START_TIMER &&
+		    wc->cmd[k].code == (uint32_t)NTL_WTIMER_IDLE) {
+			FAIL("TC-29 idle timer started at ExchangeOpened");
+		}
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	wc = ntl_wired_handle(&h->w, &ev);
+	for (size_t k = 0; k < wc->count; k++) {
+		if (wc->cmd[k].type == NTL_WCMD_START_TIMER &&
+		    wc->cmd[k].code == (uint32_t)NTL_WTIMER_IDLE) {
+			saw_idle++;
+			idle_ms = (uint32_t)wc->cmd[k].arg;
+		}
+	}
+	if (saw_idle != 1 || idle_ms != 10000u) {
+		FAIL("TC-29 default idle timer 10000 at first operation");
+	}
+	/* each further NTL operation restarts the idle timer */
+	saw_idle = 0;
+	idle_ms = 0;
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	wc = ntl_wired_handle(&h->w, &ev);
+	for (size_t k = 0; k < wc->count; k++) {
+		if (wc->cmd[k].type == NTL_WCMD_START_TIMER &&
+		    wc->cmd[k].code == (uint32_t)NTL_WTIMER_IDLE) {
+			saw_idle++;
+			idle_ms = (uint32_t)wc->cmd[k].arg;
+		}
+	}
+	if (saw_idle != 1 || idle_ms != 10000u) {
+		FAIL("TC-29 idle timer restarted by the next operation");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_TIMER_FIRED;
+	ev.timer = (uint8_t)NTL_WTIMER_IDLE;
+	wc = ntl_wired_handle(&h->w, &ev);
+	for (size_t k = 0; k < wc->count; k++) {
+		if (wc->cmd[k].type == NTL_WCMD_CLOSE_EXCHANGE) {
+			saw_close++;
+		}
+		if (wc->cmd[k].type == NTL_WCMD_RESTART_BROADCAST_IN) {
+			saw_restart++;
+			restart_ms = (uint32_t)wc->cmd[k].arg;
+		}
+	}
+	if (saw_close != 1 || saw_restart != 1 || restart_ms != 2000u ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_BROADCASTING) {
+		FAIL("TC-29 idle timer expiry");
+	}
+
+	/* a supplied idle_timeout_ms = 500 */
+	h_init(h, true, 244, 5, 5);
+	h->w.cfg.params.idle_timeout_ms = 500u;
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	(void)ntl_wired_handle(&h->w, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	wc = ntl_wired_handle(&h->w, &ev);
+	saw_idle = 0;
+	idle_ms = 0;
+	for (size_t k = 0; k < wc->count; k++) {
+		if (wc->cmd[k].type == NTL_WCMD_START_TIMER &&
+		    wc->cmd[k].code == (uint32_t)NTL_WTIMER_IDLE) {
+			saw_idle++;
+			idle_ms = (uint32_t)wc->cmd[k].arg;
+		}
+	}
+	if (saw_idle != 1 || idle_ms != 500u) {
+		FAIL("TC-29 supplied idle timer 500");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	wc = ntl_wired_handle(&h->w, &ev);
+	saw_idle = 0;
+	idle_ms = 0;
+	for (size_t k = 0; k < wc->count; k++) {
+		if (wc->cmd[k].type == NTL_WCMD_START_TIMER &&
+		    wc->cmd[k].code == (uint32_t)NTL_WTIMER_IDLE) {
+			saw_idle++;
+			idle_ms = (uint32_t)wc->cmd[k].arg;
+		}
+	}
+	if (saw_idle != 1 || idle_ms != 500u) {
+		FAIL("TC-29 supplied idle timer restarted");
+	}
+	return 0;
+}
+
+/* TC-30: the battery DISCOVERING timer of ntl_ble_bat.c (gatt.md 5.7.2):
+ * discover_timeout_ms, NTL_BLE_BAT_TIMER_DISCOVER, restarted by an ATT
+ * response in DISCOVERING, firing gives ExchangeFailed/TIMEOUT. */
+static int tc30_700(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16], bcast[24];
+	ntl_battery_state_t st;
+	ntl_ble_bat_t v;
+	ntl_ble_bat_cfg_t vcfg;
+	uint32_t out = 0;
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	h->b.cfg.params.retry_max = 0u;
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("TC-30 submit");
+	}
+	if (ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0, -40) !=
+	    NTL_VERDICT_ACCEPT ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_CANDIDATE) {
+		FAIL("TC-30 battery CANDIDATE");
+	}
+	memset(&vcfg, 0, sizeof(vcfg));
+	vcfg.core = &h->b;
+	vcfg.connect_timeout_ms = 3000u;
+	vcfg.discover_timeout_ms = 4500u;
+	vcfg.on_act = tc30_ble_act;
+	vcfg.ctx = h;
+	ntl_ble_bat_init(&v, &vcfg);
+	ntl_ble_bat_opened(&v);
+	if (ntl_ble_bat_state(&v) != NTL_BLE_BAT_CONNECTING ||
+	    !h->timer_on[NTL_BLE_BAT_TIMER_CONNECT] ||
+	    h->timer_ms[NTL_BLE_BAT_TIMER_CONNECT] != 3000u) {
+		FAIL("TC-30 CONNECTING and the connect timer");
+	}
+	if (!ntl_ble_bat_push_ble(&v, NTL_BLE_BAT_BEV_CONNECTED, true, 0)) {
+		FAIL("TC-30 push connected");
+	}
+	ntl_ble_bat_pump(&v);
+	if (ntl_ble_bat_state(&v) != NTL_BLE_BAT_CONNECTING) {
+		FAIL("TC-30 still CONNECTING after the connected event");
+	}
+	if (!ntl_ble_bat_push_ble(&v, NTL_BLE_BAT_BEV_MTU, true, 247)) {
+		FAIL("TC-30 push MTU");
+	}
+	ntl_ble_bat_pump(&v);
+	if (ntl_ble_bat_state(&v) != NTL_BLE_BAT_DISCOVERING) {
+		FAIL("TC-30 DISCOVERING");
+	}
+	if (!h->timer_on[NTL_BLE_BAT_TIMER_DISCOVER] ||
+	    h->timer_ms[NTL_BLE_BAT_TIMER_DISCOVER] != 4500u ||
+	    h->timer_on[NTL_BLE_BAT_TIMER_CONNECT]) {
+		FAIL("TC-30 discover_timeout_ms 4500 on the discover timer");
+	}
+	/* an ATT response in DISCOVERING restarts the timer */
+	h->timer_on[NTL_BLE_BAT_TIMER_DISCOVER] = false;
+	h->timer_ms[NTL_BLE_BAT_TIMER_DISCOVER] = 0;
+	if (!ntl_ble_bat_push_ble(&v, NTL_BLE_BAT_BEV_ATT_RESPONSE, true, 0)) {
+		FAIL("TC-30 push ATT response");
+	}
+	ntl_ble_bat_pump(&v);
+	if (ntl_ble_bat_state(&v) != NTL_BLE_BAT_DISCOVERING ||
+	    !h->timer_on[NTL_BLE_BAT_TIMER_DISCOVER] ||
+	    h->timer_ms[NTL_BLE_BAT_TIMER_DISCOVER] != 4500u) {
+		FAIL("TC-30 ATT response restarts the discover timer");
+	}
+	/* the timer fires: ExchangeFailed(TIMEOUT) to the core */
+	if (!ntl_ble_bat_push_timer(&v, NTL_BLE_BAT_TIMER_DISCOVER)) {
+		FAIL("TC-30 push discover timer");
+	}
+	ntl_ble_bat_pump(&v);
+	st = ntl_battery_state(&h->b);
+	if (ntl_ble_bat_state(&v) != NTL_BLE_BAT_IDLE ||
+	    h->timer_on[NTL_BLE_BAT_TIMER_DISCOVER] ||
+	    st != NTL_BATTERY_END_EXCHANGE ||
+	    !ntl_battery_take_outcome(&h->b, &out) ||
+	    out != (uint32_t)NTL_OUTCOME_TIMEOUT) {
+		FAIL("TC-30 discover expiry gives ExchangeFailed/TIMEOUT");
+	}
+	return 0;
+}
+
+/* TC-35: one W per exchange: a second read after the nonce message is refused
+ * NOT_NOW (no 21-octet nonce message), the W unchanged. */
+static int tc35_700(void)
+{
+	h_t *h = &g_h;
+	uint8_t k[16];
+	uint8_t msg[21], wsave[8], wdec[8], ver = 0, code[8];
+	uint32_t wid = 0;
+	ntl_wevent_t ev;
+	const ntl_wcommands_t *wc;
+	int saw_nonce = 0, saw_refuse = 0, nonce_after = 0;
+
+	h_kbc(k);
+	h_init(h, true, 244, 5, 5);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	(void)ntl_wired_handle(&h->w, &ev);
+	if (ntl_wired_state(&h->w) != NTL_WIRED_EXCHANGE_OPEN ||
+	    h->w.has_w) {
+		FAIL("TC-35 exchange open");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	wc = ntl_wired_handle(&h->w, &ev);
+	for (size_t kk = 0; kk < wc->count; kk++) {
+		if (wc->cmd[kk].type == NTL_WCMD_SEND_MESSAGE &&
+		    wc->cmd[kk].kind ==
+			    (uint8_t)NTL_KIND_NONCE_MESSAGE) {
+			saw_nonce++;
+			if (wc->cmd[kk].len != 21 ||
+			    wc->cmd[kk].data == NULL) {
+				FAIL("TC-35 first read nonce length");
+			}
+			memcpy(msg, wc->cmd[kk].data, 21);
+		}
+	}
+	if (saw_nonce != 1 ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_NONCE_ISSUED ||
+	    !h->w.has_w) {
+		FAIL("TC-35 the first read issues one nonce message");
+	}
+	if (ntl_nonce_message_decode(msg, 21, &ver, &wid, wdec, code) !=
+		    NTL_OK ||
+	    ver != NTL_PROTOCOL_VERSION || wid != V_WIRED_ID ||
+	    ntl_nonce_message_code_ok(k, msg) != NTL_OK) {
+		FAIL("TC-35 the nonce message");
+	}
+	memcpy(wsave, h->w.w, 8);
+	if (memcmp(wsave, wdec, 8) != 0) {
+		FAIL("TC-35 the W of the message is the outstanding W");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	wc = ntl_wired_handle(&h->w, &ev);
+	for (size_t kk = 0; kk < wc->count; kk++) {
+		if (wc->cmd[kk].type == NTL_WCMD_REFUSE &&
+		    wc->cmd[kk].code == (uint32_t)NTL_REFUSE_NOT_NOW) {
+			saw_refuse++;
+		}
+		if (wc->cmd[kk].type == NTL_WCMD_SEND_MESSAGE &&
+		    wc->cmd[kk].kind ==
+			    (uint8_t)NTL_KIND_NONCE_MESSAGE) {
+			nonce_after++;
+		}
+	}
+	if (saw_refuse != 1 || nonce_after != 0) {
+		FAIL("TC-35 the second read is Refuse(NOT_NOW), no nonce message");
+	}
+	if (ntl_wired_state(&h->w) != NTL_WIRED_NONCE_ISSUED ||
+	    !h->w.has_w || memcmp(h->w.w, wsave, 8) != 0) {
+		FAIL("TC-35 the W unchanged after the refused read");
+	}
+	return 0;
+}
+
+/* TC-40: the data message is issued and not retried: a DeliveryFailed of the
+ * last piece (issued=true) ends the exchange with the outcome, no second
+ * write of the message. */
+static int tc40_700(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[100], msg[21], bcast[24];
+	uint8_t k_bc[16], w[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+	ntl_bevent_t ev;
+	const ntl_bcommands_t *bc;
+	size_t piece_lens[3] = { 0, 0, 0 };
+	int pieces = 0;
+
+	memset(push, 'P', sizeof(push));
+	h_kbc(k_bc);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w,
+				     k_bc, msg) != NTL_OK) {
+		FAIL("TC-40 craft");
+	}
+	h_init(h, true, 64, 5, 5);
+	h->no_wired = true;
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	if (ntl_battery_submit(&h->b, push, sizeof(push)) != NTL_OK) {
+		FAIL("TC-40 submit");
+	}
+	(void)ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0, -40);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_EXCHANGE_OPENED;
+	bc = ntl_battery_handle(&h->b, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	bc = ntl_battery_handle(&h->b, &ev);
+	/* first piece of the 136-octet data message: 64 octets */
+	for (size_t k = 0; k < bc->count; k++) {
+		if (bc->cmd[k].type == NTL_BCMD_SEND_MESSAGE &&
+		    bc->cmd[k].kind == (uint8_t)NTL_KIND_DATA && pieces < 3) {
+			piece_lens[pieces++] = bc->cmd[k].len;
+		}
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_DELIVERED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	bc = ntl_battery_handle(&h->b, &ev);
+	for (size_t k = 0; k < bc->count; k++) {
+		if (bc->cmd[k].type == NTL_BCMD_SEND_MESSAGE &&
+		    bc->cmd[k].kind == (uint8_t)NTL_KIND_DATA && pieces < 3) {
+			piece_lens[pieces++] = bc->cmd[k].len;
+		}
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_DELIVERED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	bc = ntl_battery_handle(&h->b, &ev);
+	for (size_t k = 0; k < bc->count; k++) {
+		if (bc->cmd[k].type == NTL_BCMD_SEND_MESSAGE &&
+		    bc->cmd[k].kind == (uint8_t)NTL_KIND_DATA && pieces < 3) {
+			piece_lens[pieces++] = bc->cmd[k].len;
+		}
+	}
+	if (pieces != 3 || piece_lens[0] != 64u || piece_lens[1] != 64u ||
+	    piece_lens[2] != 8u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_SENDING) {
+		FAIL("TC-40 the three pieces (64, 64, 8)");
+	}
+	/* the last piece was issued; its DeliveryFailed ends the exchange */
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_DELIVERY_FAILED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.issued = true;
+	bc = ntl_battery_handle(&h->b, &ev);
+	{
+		int reports = 0, closes = 0, sends = 0;
+		uint32_t ro = 0xffffffffu;
+
+		for (size_t k = 0; k < bc->count; k++) {
+			if (bc->cmd[k].type == NTL_BCMD_REPORT_OUTCOME) {
+				reports++;
+				ro = (uint32_t)bc->cmd[k].arg;
+			}
+			if (bc->cmd[k].type == NTL_BCMD_CLOSE_EXCHANGE) {
+				closes++;
+			}
+			if (bc->cmd[k].type == NTL_BCMD_SEND_MESSAGE) {
+				sends++;
+			}
+		}
+		if (reports != 1 ||
+		    ro != (uint32_t)NTL_OUTCOME_DISCONNECTED ||
+		    closes != 1 || sends != 0 ||
+		    h->b.retry_count != 0u || h->b.pending ||
+		    ntl_battery_state(&h->b) != NTL_BATTERY_END_EXCHANGE) {
+			FAIL("TC-40 DeliveryFailed of the last piece is final");
+		}
+	}
+	{
+		uint32_t out = 0;
+
+		if (!ntl_battery_take_outcome(&h->b, &out) ||
+		    out != (uint32_t)NTL_OUTCOME_DISCONNECTED) {
+			FAIL("TC-40 take DISCONNECTED");
+		}
+	}
+	return 0;
+}
+
+/* TC-52: a nonce message in SENDING / WAIT_ACK is dropped and counted
+ * (REQ-S-12), no timer restarted, state and outcome unchanged. */
+static int tc52_700(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16], msg[21], bcast[24];
+	uint8_t k_bc[16], w[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+	ntl_bevent_t ev;
+	const ntl_bcommands_t *bc;
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_kbc(k_bc);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w,
+				     k_bc, msg) != NTL_OK) {
+		FAIL("TC-52 craft");
+	}
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("TC-52 submit");
+	}
+	(void)ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0, -40);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_EXCHANGE_OPENED;
+	bc = ntl_battery_handle(&h->b, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	bc = ntl_battery_handle(&h->b, &ev);
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_SENDING) {
+		FAIL("TC-52 SENDING");
+	}
+	/* drop a nonce message in SENDING */
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	bc = ntl_battery_handle(&h->b, &ev);
+	if (bc->count != 0 || h->b.dropped != 1u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_SENDING ||
+	    h->b.has_outcome || !h->b.pending) {
+		FAIL("TC-52 dropped in SENDING");
+	}
+	/* the data message delivered enters WAIT_ACK */
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_DELIVERED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	bc = ntl_battery_handle(&h->b, &ev);
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_WAIT_ACK) {
+		FAIL("TC-52 WAIT_ACK");
+	}
+	/* drop a nonce message in WAIT_ACK: no timer restarted */
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	bc = ntl_battery_handle(&h->b, &ev);
+	if (bc->count != 0 || h->b.dropped != 2u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_WAIT_ACK ||
+	    h->b.has_outcome || !h->b.pending) {
+		FAIL("TC-52 dropped in WAIT_ACK");
+	}
+	return 0;
+}
+
+/* TC-53: no ACK: the ACK timer fires at its deadline and the outcome is
+ * TIMEOUT (WAIT_ACK). */
+static int tc53_700(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16], msg[21], bcast[24];
+	uint8_t k_bc[16], w[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+	ntl_bevent_t ev;
+	const ntl_bcommands_t *bc;
+	int saw_ack_timer = 0;
+	uint32_t ack_ms = 0;
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_kbc(k_bc);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w,
+				     k_bc, msg) != NTL_OK) {
+		FAIL("TC-53 craft");
+	}
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("TC-53 submit");
+	}
+	(void)ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0, -40);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_EXCHANGE_OPENED;
+	bc = ntl_battery_handle(&h->b, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	bc = ntl_battery_handle(&h->b, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_DELIVERED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	bc = ntl_battery_handle(&h->b, &ev);
+	for (size_t k = 0; k < bc->count; k++) {
+		if (bc->cmd[k].type == NTL_BCMD_START_TIMER &&
+		    bc->cmd[k].code == (uint8_t)NTL_BTIMER_ACK) {
+			saw_ack_timer++;
+			ack_ms = (uint32_t)bc->cmd[k].arg;
+		}
+	}
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_WAIT_ACK ||
+	    saw_ack_timer != 1 || ack_ms != 5000u) {
+		FAIL("TC-53 the ACK timer at its deadline");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_TIMER_FIRED;
+	ev.timer = (uint8_t)NTL_BTIMER_ACK;
+	bc = ntl_battery_handle(&h->b, &ev);
+	{
+		int reports = 0, closes = 0, sends = 0;
+		uint32_t ro = 0xffffffffu;
+
+		for (size_t k = 0; k < bc->count; k++) {
+			if (bc->cmd[k].type == NTL_BCMD_REPORT_OUTCOME) {
+				reports++;
+				ro = (uint32_t)bc->cmd[k].arg;
+			}
+			if (bc->cmd[k].type == NTL_BCMD_CLOSE_EXCHANGE) {
+				closes++;
+			}
+			if (bc->cmd[k].type == NTL_BCMD_SEND_MESSAGE) {
+				sends++;
+			}
+		}
+		if (reports != 1 ||
+		    ro != (uint32_t)NTL_OUTCOME_TIMEOUT ||
+		    closes != 1 || sends != 0 ||
+		    h->b.retry_count != 0u ||
+		    ntl_battery_state(&h->b) != NTL_BATTERY_END_EXCHANGE) {
+			FAIL("TC-53 the ACK expiry is TIMEOUT");
+		}
+	}
+	{
+		uint32_t out = 0;
+
+		if (!ntl_battery_take_outcome(&h->b, &out) ||
+		    out != (uint32_t)NTL_OUTCOME_TIMEOUT) {
+			FAIL("TC-53 take TIMEOUT");
+		}
+	}
+	return 0;
+}
+
+/* TC-54: after a dropped message the other outcomes are unchanged: the
+ * refusal byte gives its outcome (REQ-M-39) and a valid ACK gives OK. */
+static int tc54_700(void)
+{
+	h_t *h = &g_h;
+	static const uint8_t reftab[4] = { 0x01u, 0x02u, 0x03u, 0x00u };
+	static const uint32_t outtab[4] = {
+		NTL_OUTCOME_BAD_TAG, NTL_OUTCOME_UNKNOWN_DEVICE,
+		NTL_OUTCOME_BAD_STATE, NTL_OUTCOME_PROTOCOL
+	};
+	uint8_t push[16], msg[21], bcast[24], ack[18], hash[32];
+	uint8_t k_bc[16], k_wb[16], w[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+	ntl_bevent_t ev;
+	const ntl_bcommands_t *bc;
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_kbc(k_bc);
+	h_kwb(k_wb);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w,
+				     k_bc, msg) != NTL_OK ||
+	    ntl_sha256(push, 12, hash) != NTL_OK) {
+		FAIL("TC-54 craft");
+	}
+	for (int st = 0; st < 2; st++) {
+		ntl_battery_state_t want =
+			st == 0 ? NTL_BATTERY_SENDING
+				: NTL_BATTERY_WAIT_ACK;
+
+		for (int r = 0; r < 5; r++) {
+			uint32_t exp = r < 4 ? outtab[r]
+					     : (uint32_t)NTL_OUTCOME_OK;
+
+			h_init(h, true, 244, 5, 5);
+			h->no_wired = true;
+			h_set_position(h);
+			h_broadcast_msg(h, bcast);
+			if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+				FAIL("TC-54 submit");
+			}
+			(void)ntl_battery_on_broadcast(&h->b, bcast, 24,
+						      NULL, 0, -40);
+			memset(&ev, 0, sizeof(ev));
+			ev.type = NTL_BEV_EXCHANGE_OPENED;
+			bc = ntl_battery_handle(&h->b, &ev);
+			memset(&ev, 0, sizeof(ev));
+			ev.type = NTL_BEV_MESSAGE_RECEIVED;
+			ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+			ev.data = msg;
+			ev.len = 21;
+			bc = ntl_battery_handle(&h->b, &ev);
+			if (st == 1) {
+				memset(&ev, 0, sizeof(ev));
+				ev.type = NTL_BEV_MESSAGE_DELIVERED;
+				ev.kind = (uint8_t)NTL_KIND_DATA;
+				bc = ntl_battery_handle(&h->b, &ev);
+			}
+			if (ntl_battery_state(&h->b) != want) {
+				FAIL("TC-54 state");
+			}
+			/* one dropped nonce message before the outcome */
+			memset(&ev, 0, sizeof(ev));
+			ev.type = NTL_BEV_MESSAGE_RECEIVED;
+			ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+			ev.data = msg;
+			ev.len = 21;
+			bc = ntl_battery_handle(&h->b, &ev);
+			if (bc->count != 0 || h->b.dropped != 1u ||
+			    ntl_battery_state(&h->b) != want) {
+				FAIL("TC-54 dropped message");
+			}
+			if (r < 4) {
+				uint8_t rv = reftab[r];
+
+				memset(&ev, 0, sizeof(ev));
+				ev.type = NTL_BEV_MESSAGE_RECEIVED;
+				ev.kind = (uint8_t)NTL_KIND_REFUSAL;
+				ev.data = &rv;
+				ev.len = 1;
+				bc = ntl_battery_handle(&h->b, &ev);
+			} else {
+				if (ntl_ack_seal(k_wb, h->b.b, V_WIRED_ID,
+						 w, hash, 0, ack) != NTL_OK) {
+					FAIL("TC-54 ack seal");
+				}
+				memset(&ev, 0, sizeof(ev));
+				ev.type = NTL_BEV_MESSAGE_RECEIVED;
+				ev.kind = (uint8_t)NTL_KIND_ACK;
+				ev.data = ack;
+				ev.len = 18;
+				bc = ntl_battery_handle(&h->b, &ev);
+			}
+			{
+				int reports = 0, closes = 0, sends = 0;
+				uint32_t ro = 0xffffffffu;
+
+				for (size_t k = 0; k < bc->count; k++) {
+					if (bc->cmd[k].type ==
+					    NTL_BCMD_REPORT_OUTCOME) {
+						reports++;
+						ro = (uint32_t)bc->cmd[k].arg;
+					}
+					if (bc->cmd[k].type ==
+					    NTL_BCMD_CLOSE_EXCHANGE) {
+						closes++;
+					}
+					if (bc->cmd[k].type ==
+					    NTL_BCMD_SEND_MESSAGE) {
+						sends++;
+					}
+				}
+				if (reports != 1 || ro != exp ||
+				    closes != 1 || sends != 0 ||
+				    h->b.retry_count != 0u ||
+				    h->b.dropped != 1u ||
+				    ntl_battery_state(&h->b) !=
+					    NTL_BATTERY_END_EXCHANGE) {
+					FAIL("TC-54 outcome after a dropped message");
+				}
+			}
+			{
+				uint32_t out = 0;
+
+				if (!ntl_battery_take_outcome(&h->b, &out) ||
+				    out != exp) {
+					FAIL("TC-54 take outcome");
+				}
+			}
+		}
+	}
+	return 0;
+}
+
+/* TC-55: a late transmission confirm after a dropped message is counted
+ * (late_confirms) and changes no state. */
+static int tc55_700(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16], msg[21], bcast[24], ack[18], hash[32];
+	uint8_t k_bc[16], k_wb[16], w[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+	ntl_bevent_t ev;
+	const ntl_bcommands_t *bc;
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_kbc(k_bc);
+	h_kwb(k_wb);
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w,
+				     k_bc, msg) != NTL_OK ||
+	    ntl_sha256(push, 12, hash) != NTL_OK) {
+		FAIL("TC-55 craft");
+	}
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("TC-55 submit");
+	}
+	(void)ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0, -40);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_EXCHANGE_OPENED;
+	bc = ntl_battery_handle(&h->b, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	bc = ntl_battery_handle(&h->b, &ev);
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_SENDING) {
+		FAIL("TC-55 SENDING");
+	}
+	/* a dropped message, then a late confirm of the read */
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	ev.data = msg;
+	ev.len = 21;
+	bc = ntl_battery_handle(&h->b, &ev);
+	if (bc->count != 0 || h->b.dropped != 1u) {
+		FAIL("TC-55 dropped message");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_DELIVERED;
+	ev.kind = (uint8_t)NTL_KIND_READ;
+	bc = ntl_battery_handle(&h->b, &ev);
+	if (bc->count != 0 || h->b.late_confirms != 1u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_SENDING ||
+	    h->b.has_outcome || !h->b.pending) {
+		FAIL("TC-55 late confirm in SENDING");
+	}
+	/* the real data confirm enters WAIT_ACK; a late confirm there too */
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_DELIVERED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	bc = ntl_battery_handle(&h->b, &ev);
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_WAIT_ACK) {
+		FAIL("TC-55 WAIT_ACK");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_DELIVERED;
+	ev.kind = (uint8_t)NTL_KIND_READ;
+	bc = ntl_battery_handle(&h->b, &ev);
+	if (bc->count != 0 || h->b.late_confirms != 2u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_WAIT_ACK ||
+	    h->b.has_outcome) {
+		FAIL("TC-55 late confirm in WAIT_ACK");
+	}
+	/* the ACK gives OK; a later DeliveryFailed(DATA, issued=true) is
+	 * ignored and counted */
+	if (ntl_ack_seal(k_wb, h->b.b, V_WIRED_ID, w, hash, 0, ack) != NTL_OK) {
+		FAIL("TC-55 ack seal");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_ACK;
+	ev.data = ack;
+	ev.len = 18;
+	bc = ntl_battery_handle(&h->b, &ev);
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_END_EXCHANGE) {
+		FAIL("TC-55 END_EXCHANGE after the ACK");
+	}
+	{
+		uint32_t out = 0;
+
+		if (!ntl_battery_take_outcome(&h->b, &out) ||
+		    out != (uint32_t)NTL_OUTCOME_OK) {
+			FAIL("TC-55 outcome OK");
+		}
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_BEV_DELIVERY_FAILED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.issued = true;
+	bc = ntl_battery_handle(&h->b, &ev);
+	if (bc->count != 0 || h->b.late_confirms != 3u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_END_EXCHANGE ||
+	    ntl_battery_take_outcome(&h->b, NULL)) {
+		FAIL("TC-55 late DeliveryFailed counted, no state change");
+	}
+	return 0;
+}
+
+/* TC-62: an erased wired device (store registry_get returns false) starts and
+ * opens no exchange; a battery whose store has no registry likewise (SEC-13:
+ * no stored value at all). */
+static int tc62_700(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16], k[16], bcast[24];
+	ntl_record_t rec;
+	ntl_wevent_t we;
+	const ntl_wcommands_t *wc;
+	int saw_nonce = 0, saw_refuse = 0;
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_kbc(k);
+	h_init(h, true, 244, 5, 5);
+	/* the storage was erased: registry_get returns false */
+	h->ws.reglen = 0;
+	h->bs.reglen = 0;
+	ntl_wired_init(&h->w, &h->w.cfg);
+	ntl_battery_init(&h->b, &h->b.cfg);
+	if (h->w.reg.view.file != NULL || h->b.reg.view.file != NULL) {
+		FAIL("TC-62 an empty store left a registry view");
+	}
+	if (ntl_wired_state(&h->w) != NTL_WIRED_BROADCASTING ||
+	    h->w.active || ntl_wired_registry_version(&h->w) != 0u) {
+		FAIL("TC-62 the erased wired device starts in BROADCASTING");
+	}
+	h_set_position(h);
+	if (ntl_wired_broadcast_payload(&h->w, bcast) != NTL_ERR_STATE) {
+		FAIL("TC-62 no broadcast without a wired entry");
+	}
+	/* a read on the opened connection is refused NOT_NOW, no nonce */
+	memset(&we, 0, sizeof(we));
+	we.type = NTL_WEV_EXCHANGE_OPENED;
+	(void)ntl_wired_handle(&h->w, &we);
+	memset(&we, 0, sizeof(we));
+	we.type = NTL_WEV_REQUESTED;
+	wc = ntl_wired_handle(&h->w, &we);
+	for (size_t i = 0; i < wc->count; i++) {
+		if (wc->cmd[i].type == NTL_WCMD_REFUSE &&
+		    wc->cmd[i].code == (uint32_t)NTL_REFUSE_NOT_NOW) {
+			saw_refuse++;
+		}
+		if (wc->cmd[i].type == NTL_WCMD_SEND_MESSAGE &&
+		    wc->cmd[i].kind ==
+			    (uint8_t)NTL_KIND_NONCE_MESSAGE) {
+			saw_nonce++;
+		}
+	}
+	if (saw_refuse != 1 || saw_nonce != 0) {
+		FAIL("TC-62 the erased wired device issues no nonce");
+	}
+
+	/* the battery with no registry: a genuine broadcast cannot verify */
+	memset(&rec, 0, sizeof(rec));
+	rec.device_id = V_WIRED_ID;
+	rec.time = V_TIME;
+	rec.latitude_e4 = V_LATITUDE_E4;
+	rec.longitude_e4 = V_LONGITUDE_E4;
+	if (ntl_broadcast_payload_encode(&rec, k, bcast) != NTL_OK) {
+		FAIL("TC-62 encode the genuine broadcast");
+	}
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_LISTENING) {
+		FAIL("TC-62 battery LISTENING");
+	}
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("TC-62 battery submit");
+	}
+	if (ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0, -40) !=
+	    NTL_VERDICT_UNKNOWN_DEVICE) {
+		FAIL("TC-62 battery without a registry cannot verify");
+	}
+	if (ntl_battery_verdict_count(&h->b, NTL_VERDICT_UNKNOWN_DEVICE) !=
+		    1u ||
+	    ntl_battery_state(&h->b) != NTL_BATTERY_LISTENING ||
+	    h->b.out.count != 0 || ntl_battery_take_outcome(&h->b, NULL)) {
+		FAIL("TC-62 the battery opens no exchange");
+	}
+	return 0;
+}
+
+/* TC-97: the nonce message replayed: the nonce message of one exchange is
+ * replayed in a later exchange; the battery sends its data message with a new
+ * B and the W of the recorded message; the wired device refuses it (another W
+ * outstanding); no ACK; the payload stays with the battery. */
+static int tc97_700(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16], bcast[24], k_bc[16], k_bw[16];
+	uint8_t msg1[21], msg2[21], data1[64], data2[64], tmp[64];
+	uint8_t ack1[18], b1[12], b2[12], w1[8], w2[8], ver = 0, code[8];
+	uint32_t wid = 0, out = 0;
+	size_t dlen1 = 0, dlen2 = 0, hdr_n = 0;
+	ntl_wevent_t we;
+	ntl_bevent_t be;
+	const ntl_wcommands_t *wc;
+	const ntl_bcommands_t *bc;
+	ntl_data_header_t dh;
+	int found;
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_kbc(k_bc);
+	h_kbw(k_bw);
+	h_init(h, true, 244, 5, 5);
+	h_set_position(h);
+
+	/* ---- exchange 1: record the nonce message and B1 ---- */
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("TC-97 submit 1");
+	}
+	if (ntl_wired_broadcast_payload(&h->w, bcast) != NTL_OK ||
+	    ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0, -40) !=
+		    NTL_VERDICT_ACCEPT) {
+		FAIL("TC-97 exchange 1 broadcast");
+	}
+	memset(&we, 0, sizeof(we));
+	we.type = NTL_WEV_EXCHANGE_OPENED;
+	(void)ntl_wired_handle(&h->w, &we);
+	memset(&be, 0, sizeof(be));
+	be.type = NTL_BEV_EXCHANGE_OPENED;
+	bc = ntl_battery_handle(&h->b, &be);
+	memset(&we, 0, sizeof(we));
+	we.type = NTL_WEV_REQUESTED;
+	we.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	wc = ntl_wired_handle(&h->w, &we);
+	found = 0;
+	for (size_t i = 0; i < wc->count; i++) {
+		if (wc->cmd[i].type == NTL_WCMD_SEND_MESSAGE &&
+		    wc->cmd[i].kind == (uint8_t)NTL_KIND_NONCE_MESSAGE &&
+		    wc->cmd[i].len == 21 && wc->cmd[i].data != NULL) {
+			memcpy(msg1, wc->cmd[i].data, 21);
+			found++;
+		}
+	}
+	if (found != 1) {
+		FAIL("TC-97 exchange 1 nonce message");
+	}
+	if (ntl_nonce_message_decode(msg1, 21, &ver, &wid, w1, code) !=
+		    NTL_OK ||
+	    ver != NTL_PROTOCOL_VERSION || wid != V_WIRED_ID ||
+	    ntl_nonce_message_code_ok(k_bc, msg1) != NTL_OK) {
+		FAIL("TC-97 the recorded nonce message");
+	}
+	/* the battery takes the nonce message and sends the data message */
+	memset(&be, 0, sizeof(be));
+	be.type = NTL_BEV_MESSAGE_RECEIVED;
+	be.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	be.data = msg1;
+	be.len = 21;
+	bc = ntl_battery_handle(&h->b, &be);
+	found = 0;
+	for (size_t i = 0; i < bc->count; i++) {
+		if (bc->cmd[i].type == NTL_BCMD_SEND_MESSAGE &&
+		    bc->cmd[i].kind == (uint8_t)NTL_KIND_DATA &&
+		    bc->cmd[i].data != NULL) {
+			dlen1 = bc->cmd[i].len;
+			memcpy(data1, bc->cmd[i].data,
+			       dlen1 > sizeof(data1) ? sizeof(data1) : dlen1);
+			found++;
+		}
+	}
+	if (found != 1 || dlen1 != 48u) {
+		FAIL("TC-97 exchange 1 data message");
+	}
+	memcpy(b1, data1 + 6, 12);
+	memcpy(tmp, data1, dlen1);
+	if (ntl_data_header_decode(tmp, dlen1, &dh) != NTL_OK ||
+	    ntl_data_open(k_bw, V_WIRED_ID, w1, tmp, dlen1, &dh,
+			  &hdr_n) != NTL_OK ||
+	    hdr_n != 12u || memcmp(tmp + 20, push, 12) != 0) {
+		FAIL("TC-97 exchange 1 data opens under W1");
+	}
+	/* wired accepts, sends the ACK; battery finishes with OK */
+	memset(&we, 0, sizeof(we));
+	we.type = NTL_WEV_MESSAGE_RECEIVED;
+	we.kind = (uint8_t)NTL_KIND_DATA;
+	we.data = data1;
+	we.len = dlen1;
+	wc = ntl_wired_handle(&h->w, &we);
+	found = 0;
+	for (size_t i = 0; i < wc->count; i++) {
+		if (wc->cmd[i].type == NTL_WCMD_SEND_MESSAGE &&
+		    wc->cmd[i].kind == (uint8_t)NTL_KIND_ACK &&
+		    wc->cmd[i].len == 18 && wc->cmd[i].data != NULL) {
+			memcpy(ack1, wc->cmd[i].data, 18);
+			found++;
+		}
+	}
+	if (found != 1) {
+		FAIL("TC-97 exchange 1 ACK");
+	}
+	memset(&be, 0, sizeof(be));
+	be.type = NTL_BEV_MESSAGE_DELIVERED;
+	be.kind = (uint8_t)NTL_KIND_DATA;
+	bc = ntl_battery_handle(&h->b, &be);
+	memset(&be, 0, sizeof(be));
+	be.type = NTL_BEV_MESSAGE_RECEIVED;
+	be.kind = (uint8_t)NTL_KIND_ACK;
+	be.data = ack1;
+	be.len = 18;
+	bc = ntl_battery_handle(&h->b, &be);
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_END_EXCHANGE ||
+	    !ntl_battery_take_outcome(&h->b, &out) ||
+	    out != (uint32_t)NTL_OUTCOME_OK) {
+		FAIL("TC-97 exchange 1 completes OK");
+	}
+	memset(&be, 0, sizeof(be));
+	be.type = NTL_BEV_EXCHANGE_CLOSED;
+	bc = ntl_battery_handle(&h->b, &be);
+	memset(&be, 0, sizeof(be));
+	be.type = NTL_BEV_TIMER_FIRED;
+	be.timer = (uint8_t)NTL_BTIMER_COOLDOWN;
+	bc = ntl_battery_handle(&h->b, &be);
+	memset(&we, 0, sizeof(we));
+	we.type = NTL_WEV_EXCHANGE_CLOSED;
+	wc = ntl_wired_handle(&h->w, &we);
+	if (ntl_battery_state(&h->b) != NTL_BATTERY_LISTENING ||
+	    ntl_wired_state(&h->w) != NTL_WIRED_BROADCASTING) {
+		FAIL("TC-97 exchange 1 closed");
+	}
+
+	/* ---- exchange 2: replay the recorded nonce message ---- */
+	if (ntl_battery_submit(&h->b, push, 12) != NTL_OK) {
+		FAIL("TC-97 submit 2");
+	}
+	if (ntl_wired_broadcast_payload(&h->w, bcast) != NTL_OK ||
+	    ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0, -40) !=
+		    NTL_VERDICT_ACCEPT) {
+		FAIL("TC-97 exchange 2 broadcast");
+	}
+	memset(&we, 0, sizeof(we));
+	we.type = NTL_WEV_EXCHANGE_OPENED;
+	wc = ntl_wired_handle(&h->w, &we);
+	memset(&be, 0, sizeof(be));
+	be.type = NTL_BEV_EXCHANGE_OPENED;
+	bc = ntl_battery_handle(&h->b, &be);
+	/* the wired device draws its own W2 and issues its nonce message; it
+	 * is not delivered to the battery */
+	memset(&we, 0, sizeof(we));
+	we.type = NTL_WEV_REQUESTED;
+	we.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	wc = ntl_wired_handle(&h->w, &we);
+	found = 0;
+	for (size_t i = 0; i < wc->count; i++) {
+		if (wc->cmd[i].type == NTL_WCMD_SEND_MESSAGE &&
+		    wc->cmd[i].kind == (uint8_t)NTL_KIND_NONCE_MESSAGE &&
+		    wc->cmd[i].len == 21 && wc->cmd[i].data != NULL) {
+			memcpy(msg2, wc->cmd[i].data, 21);
+			found++;
+		}
+	}
+	if (found != 1 ||
+	    ntl_nonce_message_decode(msg2, 21, &ver, &wid, w2, code) !=
+		    NTL_OK) {
+		FAIL("TC-97 exchange 2 wired nonce message");
+	}
+	/* replay msg1 to the battery in READ_NONCE */
+	memset(&be, 0, sizeof(be));
+	be.type = NTL_BEV_MESSAGE_RECEIVED;
+	be.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	be.data = msg1;
+	be.len = 21;
+	bc = ntl_battery_handle(&h->b, &be);
+	found = 0;
+	for (size_t i = 0; i < bc->count; i++) {
+		if (bc->cmd[i].type == NTL_BCMD_SEND_MESSAGE &&
+		    bc->cmd[i].kind == (uint8_t)NTL_KIND_DATA &&
+		    bc->cmd[i].data != NULL) {
+			dlen2 = bc->cmd[i].len;
+			memcpy(data2, bc->cmd[i].data,
+			       dlen2 > sizeof(data2) ? sizeof(data2) : dlen2);
+			found++;
+		}
+	}
+	if (found != 1 || dlen2 != 48u) {
+		FAIL("TC-97 exchange 2 the battery sends its data message");
+	}
+	memcpy(b2, data2 + 6, 12);
+	if (memcmp(b2, b1, 12) == 0) {
+		FAIL("TC-97 the new B is not the B of exchange 1");
+	}
+	memcpy(tmp, data2, dlen2);
+	if (ntl_data_header_decode(tmp, dlen2, &dh) != NTL_OK ||
+	    ntl_data_open(k_bw, V_WIRED_ID, w1, tmp, dlen2, &dh,
+			  &hdr_n) != NTL_OK ||
+	    hdr_n != 12u || memcmp(tmp + 20, push, 12) != 0) {
+		FAIL("TC-97 the data message carries the W of the recorded message");
+	}
+	/* the wired device has another W outstanding: it refuses the data */
+	memset(&we, 0, sizeof(we));
+	we.type = NTL_WEV_MESSAGE_RECEIVED;
+	we.kind = (uint8_t)NTL_KIND_DATA;
+	we.data = data2;
+	we.len = dlen2;
+	wc = ntl_wired_handle(&h->w, &we);
+	{
+		int refusals = 0, acks = 0, delivers = 0;
+		uint8_t rval = 0;
+
+		for (size_t i = 0; i < wc->count; i++) {
+			if (wc->cmd[i].type == NTL_WCMD_SEND_MESSAGE &&
+			    wc->cmd[i].kind ==
+				    (uint8_t)NTL_KIND_REFUSAL &&
+			    wc->cmd[i].len == 1 && wc->cmd[i].data != NULL) {
+				refusals++;
+				rval = wc->cmd[i].data[0];
+			}
+			if (wc->cmd[i].type == NTL_WCMD_SEND_MESSAGE &&
+			    wc->cmd[i].kind == (uint8_t)NTL_KIND_ACK) {
+				acks++;
+			}
+			if (wc->cmd[i].type == NTL_WCMD_DELIVER_DATA) {
+				delivers++;
+			}
+		}
+		if (refusals != 1 || rval != NTL_REFUSAL_BAD_TAG ||
+		    acks != 0 || delivers != 0 ||
+		    ntl_wired_state(&h->w) != NTL_WIRED_REJECTED) {
+			FAIL("TC-97 the wired device refuses, no ACK, no delivery");
+		}
+		/* the refusal byte reaches the battery: BAD_TAG, not OK */
+		memset(&be, 0, sizeof(be));
+		be.type = NTL_BEV_MESSAGE_RECEIVED;
+		be.kind = (uint8_t)NTL_KIND_REFUSAL;
+		be.data = &rval;
+		be.len = 1;
+		bc = ntl_battery_handle(&h->b, &be);
+		if (ntl_battery_state(&h->b) != NTL_BATTERY_END_EXCHANGE ||
+		    !ntl_battery_take_outcome(&h->b, &out) ||
+		    out != (uint32_t)NTL_OUTCOME_BAD_TAG) {
+			FAIL("TC-97 the payload stays with the battery (no OK)");
+		}
+	}
+	return 0;
+}
+
+/* ------------------------------------------------------------------------- */
+/* the further cases of the test table, each as a case of its own    */
+/* (names "TC-n (1.0.0)"), and the new cases TC-79 and TC-96.                 */
+/* ------------------------------------------------------------------------- */
+
+/* TC-9 (1.0.0): the data message of V2: 36 + 12 octets, header, AAD, open. */
+static int tc9_700(void)
+{
+	const v_case_t *v = find_case("V2");
+	uint8_t k_bw[16], w[8], b[12], payload[64], msg[256], aad[21];
+	ntl_data_header_t dh;
+	size_t n = 0;
+	int plen;
+
+	if (v == NULL || hbin(V_K_BW, k_bw, 16) != 16 || hbin(v->w, w, 8) != 8 ||
+	    hbin(v->b, b, 12) != 12) {
+		FAIL("TC-9 (1.0.0) inputs");
+	}
+	plen = hbin(v->push_payload, payload, sizeof(payload));
+	if (plen != 12) {
+		FAIL("TC-9 (1.0.0) the payload of V2");
+	}
+	if (ntl_data_seal(k_bw, V_BATTERY_ID, v->registry_version, b, V_WIRED_ID,
+			  w, payload, (size_t)plen, msg, sizeof(msg)) != NTL_OK) {
+		FAIL("TC-9 (1.0.0) seal");
+	}
+	if (hequal(msg, (size_t)36 + (size_t)plen, v->data,
+		   "TC-9 (1.0.0) the data message of V2") != 0) {
+		return -1;
+	}
+	if (ntl_data_length_check(msg, (size_t)36 + (size_t)plen, &dh) !=
+		    NTL_OK ||
+	    dh.battery_id != V_BATTERY_ID ||
+	    dh.registry_version != v->registry_version || dh.length != 12 ||
+	    memcmp(dh.b, b, 12) != 0) {
+		FAIL("TC-9 (1.0.0) the header and the length");
+	}
+	if (ntl_data_aad(V_BATTERY_ID, v->registry_version, V_WIRED_ID, w,
+			 (uint16_t)plen, aad) != NTL_OK ||
+	    hequal(aad, 21, v->data_aad, "TC-9 (1.0.0) dataAad") != 0) {
+		return -1;
+	}
+	if (ntl_data_open(k_bw, V_WIRED_ID, w, msg,
+			  (size_t)36 + (size_t)plen, &dh, &n) != NTL_OK ||
+	    n != 12 || memcmp(msg + 20, payload, 12) != 0) {
+		FAIL("TC-9 (1.0.0) open");
+	}
+	/* a message that is not 36 + n octets is refused by the length check */
+	if (ntl_data_length_check(msg, 47, &dh) == NTL_OK ||
+	    ntl_data_length_check(msg, 49, &dh) == NTL_OK) {
+		FAIL("TC-9 (1.0.0) the length 36 + n");
+	}
+	return 0;
+}
+
+/* TC-10 (1.0.0): the 16-octet record inside the 24-octet broadcast payload
+ * and the length verdicts (REQ-M-1, REQ-M-3, REQ-M-7 step 1). */
+static int tc10_700(void)
+{
+	const v_case_t *v = find_case("V2");
+	uint8_t payload[NTL_BROADCAST_PAYLOAD_LEN], mac8[NTL_MAC8_LEN];
+	uint8_t rec16[NTL_BROADCAST_RECORD_LEN], again[NTL_BROADCAST_RECORD_LEN];
+	ntl_record_t rec, back;
+
+	if (v == NULL ||
+	    hbin(v->broadcast, payload, sizeof(payload)) !=
+		    NTL_BROADCAST_PAYLOAD_LEN) {
+		FAIL("TC-10 (1.0.0) inputs");
+	}
+	if (ntl_broadcast_payload_decode(payload, 24, &rec, mac8) != NTL_OK) {
+		FAIL("TC-10 (1.0.0) decode of the 24-octet payload");
+	}
+	if (rec.device_id != V_WIRED_ID || rec.time != V_TIME ||
+	    rec.latitude_e4 != V_LATITUDE_E4 ||
+	    rec.longitude_e4 != V_LONGITUDE_E4) {
+		FAIL("TC-10 (1.0.0) the fields of the record");
+	}
+	memcpy(rec16, payload, NTL_BROADCAST_RECORD_LEN);
+	if (ntl_record_decode(rec16, 16, &back) != NTL_OK ||
+	    back.device_id != V_WIRED_ID || back.time != V_TIME ||
+	    back.latitude_e4 != V_LATITUDE_E4 ||
+	    back.longitude_e4 != V_LONGITUDE_E4) {
+		FAIL("TC-10 (1.0.0) the 16-octet record decode");
+	}
+	if (ntl_record_encode(&back, again) != NTL_OK ||
+	    memcmp(again, rec16, 16) != 0) {
+		FAIL("TC-10 (1.0.0) the record round trip");
+	}
+	if (ntl_record_decode(rec16, 15, &back) == NTL_OK ||
+	    ntl_record_decode(NULL, 16, &back) == NTL_OK) {
+		FAIL("TC-10 (1.0.0) a short or absent record is refused");
+	}
+	if (ntl_broadcast_length_verdict(24) != NTL_VERDICT_ACCEPT ||
+	    ntl_broadcast_length_verdict(16) != NTL_VERDICT_BAD_LENGTH ||
+	    ntl_broadcast_length_verdict(23) != NTL_VERDICT_BAD_LENGTH ||
+	    ntl_broadcast_length_verdict(25) != NTL_VERDICT_BAD_LENGTH) {
+		FAIL("TC-10 (1.0.0) the length verdicts");
+	}
+	if (ntl_broadcast_payload_decode(payload, 16, &rec, mac8) == NTL_OK ||
+	    ntl_broadcast_payload_decode(payload, 25, &rec, mac8) == NTL_OK) {
+		FAIL("TC-10 (1.0.0) 16 and 25 octets are refused");
+	}
+	return 0;
+}
+
+/* TC-11 (1.0.0): the registry decode refuses a file that breaks any rule of
+ * REQ-R-1 … REQ-R-6, and REQ-R-8 (the serial comparison). */
+static int tc11_700(void)
+{
+	uint8_t good[256], f[256];
+	size_t len = 0;
+	ntl_registry_t reg;
+
+	if (build_demo_registry(good, sizeof(good), &len, 5) != NTL_OK ||
+	    len != 134) {
+		FAIL("TC-11 (1.0.0) the demo registry");
+	}
+	if (ntl_registry_decode(good, len, &reg) != NTL_OK || reg.version != 5) {
+		FAIL("TC-11 (1.0.0) the demo registry decodes");
+	}
+	/* the header: magic, format version, reserved octet */
+	memcpy(f, good, len);
+	f[0] = 'X';
+	if (ntl_registry_decode(f, len, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) a bad magic accepted");
+	}
+	memcpy(f, good, len);
+	f[4] = 0x01;
+	if (ntl_registry_decode(f, len, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) format version 1 accepted");
+	}
+	memcpy(f, good, len);
+	f[5] = 0x01;
+	if (ntl_registry_decode(f, len, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) a non-zero reserved octet accepted");
+	}
+	/* the length: one octet short, one octet too many, a short header */
+	if (ntl_registry_decode(good, len - 1, &reg) == NTL_OK ||
+	    ntl_registry_decode(good, len - 5, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) a truncated registry accepted");
+	}
+	memcpy(f, good, len);
+	f[len] = 0x00;
+	if (ntl_registry_decode(f, len + 1, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) a trailing octet accepted");
+	}
+	if (ntl_registry_decode(good, 4, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) a short header accepted");
+	}
+	/* the entry count: 1 or 3 for two entries */
+	memcpy(f, good, len);
+	f[8] = 0x00;
+	f[9] = 0x01;
+	if (ntl_registry_decode(f, len, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) entryCount 1 with two entries accepted");
+	}
+	f[9] = 0x03;
+	if (ntl_registry_decode(f, len, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) entryCount 3 with two entries accepted");
+	}
+	/* the order of the device IDs: entry 1 below entry 0, then equal */
+	memcpy(f, good, len);
+	f[80] = 0x00;
+	f[81] = 0x00;
+	f[82] = 0x00;
+	f[83] = 0x63; /* 99 < 101 */
+	if (ntl_registry_decode(f, len, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) an unsorted registry accepted");
+	}
+	f[80] = 0x00;
+	f[81] = 0x00;
+	f[82] = 0x00;
+	f[83] = 0x65; /* 101 again */
+	if (ntl_registry_decode(f, len, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) a duplicate device ID accepted");
+	}
+	/* the role octet: 2; and the device ID 0 */
+	memcpy(f, good, len);
+	f[14] = 0x02;
+	if (ntl_registry_decode(f, len, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) role 2 accepted");
+	}
+	memcpy(f, good, len);
+	f[12] = 0x00;
+	f[13] = 0x00; /* device ID 0 */
+	if (ntl_registry_decode(f, len, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) device ID 0 accepted");
+	}
+	/* a battery entry with a UUID or a broadcast key (the bytes after it) */
+	memcpy(f, good, len);
+	f[118] = 0x01;
+	if (ntl_registry_decode(f, len, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) a battery entry with a UUID accepted");
+	}
+	/* the public key: uncompressed prefix, prefix 0x05, a point not on
+	 * P-256 (X = 1), all verified with the entry of device 101 */
+	memcpy(f, good, len);
+	f[15] = 0x04;
+	if (ntl_registry_decode(f, len, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) an uncompressed-point prefix accepted");
+	}
+	memcpy(f, good, len);
+	f[15] = 0x05;
+	if (ntl_registry_decode(f, len, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) prefix 0x05 accepted");
+	}
+	memcpy(f, good, len);
+	f[15] = 0x02;
+	memset(f + 16, 0, 32);
+	f[47] = 0x01; /* X = 1: not a point of P-256 */
+	if (ntl_registry_decode(f, len, &reg) == NTL_OK) {
+		FAIL("TC-11 (1.0.0) a point not on P-256 accepted");
+	}
+	/* REQ-R-8: the serial comparison over 16 bits (RFC 1982) */
+	if (!ntl_registry_is_newer(6, 5) || ntl_registry_is_newer(5, 5) ||
+	    ntl_registry_is_newer(5, 6) || !ntl_registry_is_newer(0, 65535) ||
+	    ntl_registry_is_newer(32768, 0) || ntl_registry_is_newer(1, 0x8001u) ||
+	    ntl_registry_is_newer(0x8001u, 1) || !ntl_registry_is_newer(7, 5)) {
+		FAIL("TC-11 (1.0.0) REQ-R-8 comparison");
+	}
+	return 0;
+}
+
+/* TC-13 (1.0.0): the CMAC self-check (SP 800-38B D.1, examples 1 and 2) and
+ * the broadcast code under K_bc (REQ-M-1). */
+static int tc13_700(void)
+{
+	static const char *const k_sp = "2b7e151628aed2a6abf7158809cf4f3c";
+	static const char *const msg2 = "6bc1bee22e409f96e93d7e117393172a";
+	const v_case_t *v = find_case("V2");
+	uint8_t k[16], k_bc[16], mac[16], mac8[8], msg[16], payload[24], copy[24];
+	uint8_t rec16[16], enc[NTL_BROADCAST_PAYLOAD_LEN];
+	ntl_record_t r;
+
+	if (hbin(k_sp, k, 16) != 16 || hbin(msg2, msg, 16) != 16 ||
+	    hbin(V_K_BC, k_bc, 16) != 16 || v == NULL ||
+	    hbin(v->broadcast, payload, 24) != 24) {
+		FAIL("TC-13 (1.0.0) inputs");
+	}
+	{
+		uint8_t empty[1] = { 0 };
+
+	if (ntl_cmac(k, empty, 0, mac) != NTL_OK ||
+	    hequal(mac, 16, "bb1d6929e95937287fa37d129b756746",
+		   "TC-13 (1.0.0) SP 800-38B D.1 example 1") != 0) {
+		return -1;
+	}
+	}
+	if (ntl_cmac(k, msg, 16, mac) != NTL_OK ||
+	    hequal(mac, 16, "070a16b46b4d4144f79bdd9dd04a287c",
+		   "TC-13 (1.0.0) SP 800-38B D.1 example 2") != 0) {
+		return -1;
+	}
+	/* the code of the broadcast is the first 8 octets of CMAC(K_bc, the
+	 * first 16 octets of the payload) */
+	memcpy(rec16, payload, 16);
+	if (ntl_cmac(k_bc, rec16, 16, mac) != NTL_OK) {
+		FAIL("TC-13 (1.0.0) CMAC of the record");
+	}
+	if (memcmp(mac, payload + 16, 8) != 0) {
+		FAIL("TC-13 (1.0.0) the code is the first 8 octets of the CMAC");
+	}
+	if (ntl_broadcast_mac8(k_bc, rec16, mac8) != NTL_OK ||
+	    memcmp(mac8, mac, 8) != 0) {
+		FAIL("TC-13 (1.0.0) broadcast_mac8");
+	}
+	if (!ntl_broadcast_mac_ok(k_bc, payload)) {
+		FAIL("TC-13 (1.0.0) the code verifies under K_bc");
+	}
+	memcpy(copy, payload, 24);
+	copy[23] ^= 0x01u;
+	if (ntl_broadcast_mac_ok(k_bc, copy)) {
+		FAIL("TC-13 (1.0.0) a flipped code bit is refused");
+	}
+	/* record decode and encode, then the payload again */
+	if (ntl_broadcast_payload_decode(payload, 24, &r, mac8) != NTL_OK ||
+	    ntl_broadcast_payload_encode(&r, k_bc, enc) != NTL_OK ||
+	    memcmp(enc, payload, 24) != 0) {
+		FAIL("TC-13 (1.0.0) the payload round trip");
+	}
+	return 0;
+}
+
+/* TC-15 (1.0.0): the ACK is 18 octets, message number + tag; another W,
+ * another B or another hash does not verify (REQ-M-32 … REQ-M-34). */
+static int tc15_700(void)
+{
+	const v_case_t *v = find_case("V2");
+	uint8_t k_wb[16], w[8], b[12], w2[8], b2[12], payload[32], hash[32];
+	uint8_t other_hash[32], ack[24];
+	uint16_t num = 0xffff;
+	int plen;
+
+	if (v == NULL || hbin(V_K_WB, k_wb, 16) != 16 ||
+	    hbin(v->w, w, 8) != 8 || hbin(v->b, b, 12) != 12) {
+		FAIL("TC-15 (1.0.0) inputs");
+	}
+	plen = hbin(v->push_payload, payload, sizeof(payload));
+	if (plen != 12 || ntl_sha256(payload, 12, hash) != NTL_OK ||
+	    ntl_sha256((const uint8_t *)"", 0, other_hash) != NTL_OK) {
+		FAIL("TC-15 (1.0.0) the payload hash");
+	}
+	if (ntl_ack_seal(k_wb, b, V_WIRED_ID, w, hash, v->message_number, ack) !=
+	    NTL_OK) {
+		FAIL("TC-15 (1.0.0) seal");
+	}
+	if (hequal(ack, NTL_ACK_LEN, v->ack, "TC-15 (1.0.0) the ACK of V2") != 0) {
+		return -1;
+	}
+	if (ntl_ack_open(k_wb, b, V_WIRED_ID, w, hash, ack, NTL_ACK_LEN, &num) !=
+		    NTL_OK ||
+	    num != v->message_number) {
+		FAIL("TC-15 (1.0.0) open and the message number");
+	}
+	memcpy(w2, w, 8);
+	w2[0] ^= 0x01u;
+	memcpy(b2, b, 12);
+	b2[0] ^= 0x01u;
+	if (ntl_ack_open(k_wb, b, V_WIRED_ID, w2, hash, ack, 18, &num) !=
+	    NTL_OUTCOME_BAD_TAG) {
+		FAIL("TC-15 (1.0.0) an ACK with another W");
+	}
+	if (ntl_ack_open(k_wb, b2, V_WIRED_ID, w, hash, ack, 18, &num) !=
+	    NTL_OUTCOME_BAD_TAG) {
+		FAIL("TC-15 (1.0.0) an ACK with another B");
+	}
+	if (ntl_ack_open(k_wb, b, V_WIRED_ID, w, other_hash, ack, 18, &num) !=
+	    NTL_OUTCOME_BAD_TAG) {
+		FAIL("TC-15 (1.0.0) an ACK with another payload hash");
+	}
+	if (ntl_ack_open(k_wb, b, V_WIRED_ID, w, hash, ack, 17, &num) !=
+		    NTL_ERR_LENGTH ||
+	    ntl_ack_open(k_wb, b, V_WIRED_ID, w, hash, ack, 19, &num) !=
+		    NTL_ERR_LENGTH) {
+		FAIL("TC-15 (1.0.0) 17 and 19 octets are refused as a length");
+	}
+	return 0;
+}
+
+/* TC-19 (1.0.0): the empty payload of V1: 36 octets, nothing to fetch, the
+ * message number 0 (TC-76). */
+static int tc19_700(void)
+{
+	const v_case_t *v = find_case("V1");
+	uint8_t k_bw[16], k_wb[16], w[8], b[12], msg[64], hash[32], ack[24];
+	ntl_data_header_t dh;
+	size_t n = 1;
+	uint16_t num = 1;
+	int plen;
+
+	if (v == NULL || hbin(V_K_BW, k_bw, 16) != 16 ||
+	    hbin(V_K_WB, k_wb, 16) != 16 || hbin(v->w, w, 8) != 8 ||
+	    hbin(v->b, b, 12) != 12) {
+		FAIL("TC-19 (1.0.0) inputs");
+	}
+	plen = hbin(v->push_payload, msg, sizeof(msg));
+	if (plen != 0) {
+		FAIL("TC-19 (1.0.0) the payload of V1 is empty");
+	}
+	if (ntl_data_seal(k_bw, V_BATTERY_ID, v->registry_version, b, V_WIRED_ID,
+			  w, NULL, 0, msg, sizeof(msg)) != NTL_OK) {
+		FAIL("TC-19 (1.0.0) seal");
+	}
+	if (hequal(msg, NTL_DATA_OVERHEAD, v->data,
+		   "TC-19 (1.0.0) the 36-octet data message") != 0) {
+		return -1;
+	}
+	if (ntl_data_length_check(msg, NTL_DATA_OVERHEAD, &dh) != NTL_OK ||
+	    dh.length != 0) {
+		FAIL("TC-19 (1.0.0) the length field 0");
+	}
+	if (ntl_data_open(k_bw, V_WIRED_ID, w, msg, NTL_DATA_OVERHEAD, &dh,
+			  &n) != NTL_OK || n != 0) {
+		FAIL("TC-19 (1.0.0) open of the empty message");
+	}
+	if (ntl_sha256(NULL, 0, hash) != NTL_OK ||
+	    hequal(hash, 32, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca49"
+			     "5991b7852b855",
+		   "TC-19 (1.0.0) SHA-256 of the empty payload") != 0) {
+		return -1;
+	}
+	if (ntl_ack_seal(k_wb, b, V_WIRED_ID, w, hash, 0, ack) != NTL_OK ||
+	    hequal(ack, NTL_ACK_LEN, v->ack, "TC-19 (1.0.0) the ACK of V1") !=
+		    0) {
+		return -1;
+	}
+	if (ntl_ack_open(k_wb, b, V_WIRED_ID, w, hash, ack, NTL_ACK_LEN,
+			 &num) != NTL_OK || num != 0) {
+		FAIL("TC-19 (1.0.0) the ACK carries 0");
+	}
+	if (NTL_BROADCAST_PAYLOAD_LEN != 24u || NTL_NONCE_MESSAGE_LEN != 21u ||
+	    NTL_DATA_OVERHEAD != 36u || NTL_ACK_LEN != 18u) {
+		FAIL("TC-19 (1.0.0) the sizes 24, 21, 36, 18");
+	}
+	return 0;
+}
+
+/* TC-23 (1.0.0): the piece table: maxPiece(MTU) = min(MTU - 3, 512) on BLE
+ * and 103 on 802.15.4; the pieces of a message (TC-78). */
+static int tc23_700(void)
+{
+	uint8_t data[256];
+	size_t off = 0, plen = 0;
+	int m = hbin(find_case("V3")->data, data, sizeof(data));
+
+	if (m != 186) {
+		FAIL("TC-23 (1.0.0) the data message of V3 is 186 octets");
+	}
+	if (ntl_ble_max_piece(67) != 64 || ntl_ble_max_piece(247) != 244 ||
+	    ntl_ble_max_piece(515) != 512 || ntl_ble_max_piece(66) != 63 ||
+	    ntl_ble_max_piece(3) != 0 || NTL_154_MAX_PIECE != 103) {
+		FAIL("TC-23 (1.0.0) maxPiece(MTU)");
+	}
+	if (ntl_ble_binding(67).max_piece != 64 ||
+	    !ntl_ble_binding(67).pulled ||
+	    ntl_frame154_binding().max_piece != 103 ||
+	    ntl_frame154_binding().pulled) {
+		FAIL("TC-23 (1.0.0) the bindings of the two radios");
+	}
+	if (ntl_pieces_count(186, 64) != 3 ||
+	    ntl_piece_at(186, 64, 0, &off, &plen) != NTL_OK || off != 0 ||
+	    plen != 64 || ntl_piece_at(186, 64, 1, &off, &plen) != NTL_OK ||
+	    off != 64 || plen != 64 ||
+	    ntl_piece_at(186, 64, 2, &off, &plen) != NTL_OK || off != 128 ||
+	    plen != 58) {
+		FAIL("TC-23 (1.0.0) 186 octets in pieces of 64: 64, 64, 58");
+	}
+	if (ntl_piece_at(186, 64, 3, &off, &plen) == NTL_OK) {
+		FAIL("TC-23 (1.0.0) a fourth piece does not exist");
+	}
+	if (ntl_pieces_count(36, 64) != 1 || ntl_pieces_count(0, 64) != 0 ||
+	    ntl_pieces_count(186, 103) != 2 ||
+	    ntl_piece_at(186, 103, 1, &off, &plen) != NTL_OK || off != 103 ||
+	    plen != 83) {
+		FAIL("TC-23 (1.0.0) the shorter messages and 802.15.4");
+	}
+	if (ntl_pieces_count((size_t)NTL_DATA_OVERHEAD + 65535u, 64) != 1025) {
+		FAIL("TC-23 (1.0.0) the largest message in 1025 pieces");
+	}
+	return 0;
+}
+
+/* TC-32 (1.0.0): the nonce message is 21 octets, the code under K_bc
+ * (REQ-M-41, TC-68). */
+static int tc32_700(void)
+{
+	const v_case_t *v = find_case("V2");
+	uint8_t k_bc[16], w[8], msg[24], ci[16], code[8], w_out[8];
+	uint8_t ver = 0;
+	uint32_t wid = 0;
+	int m;
+
+	if (v == NULL || hbin(V_K_BC, k_bc, 16) != 16 || hbin(v->w, w, 8) != 8) {
+		FAIL("TC-32 (1.0.0) inputs");
+	}
+	if (ntl_nonce_code_input(NTL_PROTOCOL_VERSION, V_WIRED_ID, w, ci) !=
+	    NTL_OK) {
+		FAIL("TC-32 (1.0.0) the code input");
+	}
+	if (hequal(ci, 14, v->nonce_code_input,
+		   "TC-32 (1.0.0) the 14-octet code input") != 0) {
+		return -1;
+	}
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w, k_bc,
+				     msg) != NTL_OK) {
+		FAIL("TC-32 (1.0.0) encode");
+	}
+	if (hequal(msg, 21, v->nonce_message, "TC-32 (1.0.0) the nonce message")
+	    != 0) {
+		return -1;
+	}
+	if (ntl_nonce_message_decode(msg, 21, &ver, &wid, w_out, code) !=
+		    NTL_OK ||
+	    ver != NTL_PROTOCOL_VERSION || wid != V_WIRED_ID ||
+	    memcmp(w_out, w, 8) != 0) {
+		FAIL("TC-32 (1.0.0) decode");
+	}
+	if (ntl_nonce_message_code_ok(k_bc, msg) != NTL_OK) {
+		FAIL("TC-32 (1.0.0) the code verifies under K_bc");
+	}
+	if (ntl_nonce_message_decode(msg, 20, &ver, &wid, w_out, code) ==
+		    NTL_OK ||
+	    ntl_nonce_message_decode(msg, 22, &ver, &wid, w_out, code) ==
+		    NTL_OK) {
+		FAIL("TC-32 (1.0.0) 20 and 22 octets are refused");
+	}
+	m = hbin(v->nonce_code_input, ci, sizeof(ci));
+	if (m != 14 || ci[0] != NTL_MESSAGE_TYPE_NONCE_CODE) {
+		FAIL("TC-32 (1.0.0) the code input starts with 0x04");
+	}
+	return 0;
+}
+
+/* TC-33 (1.0.0): the nonce message that must be refused: one bit in the
+ * version, the wired ID, W or the code; 20 or 22 octets; version 0x05
+ * (REQ-M-13, REQ-B-4, TC-69). */
+static int tc33_700(void)
+{
+	const v_case_t *v = find_case("V2");
+	uint8_t k_bc[16], msg[24], changed[24], ver_msg[24], w[8];
+	int seen_noncemessage = 0;
+
+	if (v == NULL || hbin(V_K_BC, k_bc, 16) != 16 ||
+	    hbin(v->nonce_message, msg, 21) != 21 || hbin(v->w, w, 8) != 8) {
+		FAIL("TC-33 (1.0.0) inputs");
+	}
+	for (size_t i = 0; i < V_NEG_COUNT; i++) {
+		const v_neg_t *ng = &v_negatives[i];
+
+		if (strcmp(ng->message, "nonceMessage") != 0) {
+			continue;
+		}
+		seen_noncemessage++;
+		if (hbin(ng->changed, changed, sizeof(changed)) != 21) {
+			FAIL("TC-33 (1.0.0) the negative octets");
+		}
+		if (ntl_nonce_message_code_ok(k_bc, changed) == NTL_OK) {
+			FAIL("TC-33 (1.0.0) a negative of the nonce message is accepted");
+		}
+	}
+	if (seen_noncemessage != 4) {
+		FAIL("TC-33 (1.0.0) the four negatives of the nonce message");
+	}
+	/* a bit in the version: the code is right for the octets but the
+	 * version is not the protocol version */
+	memcpy(changed, msg, 21);
+	changed[0] ^= 0x01u;
+	if (changed[0] == NTL_PROTOCOL_VERSION) {
+		FAIL("TC-33 (1.0.0) the version negative");
+	}
+	if (ntl_nonce_message_code_ok(k_bc, changed) == NTL_OK) {
+		FAIL("TC-33 (1.0.0) the version negative verifies its code");
+	}
+	/* version 0x05: well formed but not the protocol version */
+	if (ntl_nonce_message_encode(0x05, V_WIRED_ID, w, k_bc, ver_msg) !=
+	    NTL_OK) {
+		FAIL("TC-33 (1.0.0) encode with version 0x05");
+	}
+	if (ver_msg[0] != 0x05 || ver_msg[0] == NTL_PROTOCOL_VERSION) {
+		FAIL("TC-33 (1.0.0) version 0x05 in the message");
+	}
+	if (memcmp(ver_msg + 13, msg + 13, 8) == 0) {
+		FAIL("TC-33 (1.0.0) version 0x05 has another code");
+	}
+	if (ntl_nonce_message_code_ok(k_bc, ver_msg) != NTL_OK) {
+		FAIL("TC-33 (1.0.0) the code of version 0x05 is a code of its own input");
+	}
+	return 0;
+}
+
+/* TC-39 (1.0.0): the position input and its bounds (REQ-A-20); no broadcast
+ * before a position (REQ-M-6). */
+static int tc39_700(void)
+{
+	h_t *h = &g_h;
+	int32_t lat = 0, lon = 0;
+	uint8_t bcast[NTL_BROADCAST_PAYLOAD_LEN];
+	ntl_record_t rec;
+	uint8_t mac8[NTL_MAC8_LEN];
+
+	h_init(h, true, 244, 5, 5);
+	if (ntl_wired_get_position(&h->w, &lat, &lon)) {
+		FAIL("TC-39 (1.0.0) a position before the first call");
+	}
+	if (ntl_wired_broadcast_payload(&h->w, bcast) == NTL_OK) {
+		FAIL("TC-39 (1.0.0) no broadcast before a position");
+	}
+	if (!ntl_wired_set_position(&h->w, -458712, 1705043) ||
+	    !ntl_wired_get_position(&h->w, &lat, &lon) || lat != -458712 ||
+	    lon != 1705043) {
+		FAIL("TC-39 (1.0.0) setPosition takes the value");
+	}
+	if (!ntl_wired_set_position(&h->w, -458712, 1705043)) {
+		FAIL("TC-39 (1.0.0) the same value again");
+	}
+	/* outside the ranges of DEF-5: false, the previous position stays */
+	if (ntl_wired_set_position(&h->w, 800000, 1800001) ||
+	    ntl_wired_set_position(&h->w, 900001, 0) ||
+	    ntl_wired_set_position(&h->w, 0, -1800001) ||
+	    !ntl_wired_get_position(&h->w, &lat, &lon) || lat != -458712 ||
+	    lon != 1705043) {
+		FAIL("TC-39 (1.0.0) a value outside the ranges");
+	}
+	if (!ntl_wired_set_position(&h->w, 900000, 1800000) ||
+	    !ntl_wired_set_position(&h->w, -900000, -1800000)) {
+		FAIL("TC-39 (1.0.0) the bounds themselves are taken");
+	}
+	if (ntl_wired_broadcast_payload(&h->w, bcast) != NTL_OK ||
+	    ntl_broadcast_payload_decode(bcast, 24, &rec, mac8) != NTL_OK ||
+	    rec.latitude_e4 != -900000 || rec.longitude_e4 != -1800000) {
+		FAIL("TC-39 (1.0.0) the broadcast carries the position");
+	}
+	return 0;
+}
+
+/* V6 (1.0.0): W, B and N all zero at the codec only: the codecs accept the
+ * octets; the sessions never use an all-zero draw (TC-95(d)). */
+static int tc_v6zero_700(void)
+{
+	uint8_t k_bw[16], k_wb[16], k_bc[16], zero[12] = { 0 };
+	uint8_t w[8] = { 0 }, b[12] = { 0 }, payload[12], msg[128], ack[24];
+	uint8_t fetched[64], nn[12] = { 0 }, hash[32], ann[24];
+	ntl_data_header_t dh;
+	ntl_fetched_header_t fh;
+	size_t n = 0;
+
+	memset(payload, 0x5a, sizeof(payload));
+	if (hbin(V_K_BW, k_bw, 16) != 16 || hbin(V_K_WB, k_wb, 16) != 16 ||
+	    hbin(V_K_BC, k_bc, 16) != 16) {
+		FAIL("V6 (1.0.0) inputs");
+	}
+	if (ntl_data_seal(k_bw, V_BATTERY_ID, 5, b, V_WIRED_ID, w, payload, 12,
+			  msg, sizeof(msg)) != NTL_OK) {
+		FAIL("V6 (1.0.0) seal with B all zero");
+	}
+	if (memcmp(msg + 6, zero, 12) != 0) {
+		FAIL("V6 (1.0.0) the B field is the twelve zeros");
+	}
+	if (ntl_data_length_check(msg, 48, &dh) != NTL_OK ||
+	    ntl_data_open(k_bw, V_WIRED_ID, w, msg, 48, &dh, &n) != NTL_OK ||
+	    n != 12 || memcmp(msg + 20, payload, 12) != 0) {
+		FAIL("V6 (1.0.0) open with W and B all zero");
+	}
+	if (ntl_sha256(payload, 12, hash) != NTL_OK ||
+	    ntl_ack_seal(k_wb, b, V_WIRED_ID, w, hash, 0, ack) != NTL_OK ||
+	    ntl_ack_open(k_wb, b, V_WIRED_ID, w, hash, ack, 18, NULL) !=
+		    NTL_OK) {
+		FAIL("V6 (1.0.0) the ACK with B all zero");
+	}
+	if (ntl_fetched_seal(k_wb, nn, V_WIRED_ID, V_BATTERY_ID, b, 7, payload,
+			     12, fetched, sizeof(fetched)) != NTL_OK ||
+	    ntl_fetched_length_check(fetched, 42, &fh) != NTL_OK ||
+	    ntl_fetched_open(k_wb, V_WIRED_ID, V_BATTERY_ID, b, 7, fetched, 42,
+			     &fh, &n) != NTL_OK ||
+	    n != 12) {
+		FAIL("V6 (1.0.0) the fetched message with N and B all zero");
+	}
+	if (ntl_nonce_message_encode(NTL_PROTOCOL_VERSION, V_WIRED_ID, w, k_bc,
+				     ann) != NTL_OK ||
+	    ntl_nonce_message_code_ok(k_bc, ann) != NTL_OK) {
+		FAIL("V6 (1.0.0) the nonce message with W all zero");
+	}
+	return 0;
+}
+
+/* TC-63 (1.0.0): a data message under another W is refused (REQ-M-21). */
+static int tc63_700(void)
+{
+	const v_case_t *v = find_case("V2");
+	uint8_t k_bw[16], w[8], w2[8], b[12], payload[32], msg[128];
+	ntl_data_header_t dh;
+	size_t n = 0;
+
+	if (v == NULL || hbin(V_K_BW, k_bw, 16) != 16 ||
+	    hbin(v->w, w, 8) != 8 || hbin(v->b, b, 12) != 12 ||
+	    hbin(v->push_payload, payload, sizeof(payload)) != 12) {
+		FAIL("TC-63 (1.0.0) inputs");
+	}
+	memcpy(w2, w, 8);
+	w2[0] ^= 0x01u;
+	if (ntl_data_seal(k_bw, V_BATTERY_ID, 5, b, V_WIRED_ID, w2, payload, 12,
+			  msg, sizeof(msg)) != NTL_OK) {
+		FAIL("TC-63 (1.0.0) seal under another W");
+	}
+	if (ntl_data_length_check(msg, 48, &dh) != NTL_OK ||
+	    ntl_data_open(k_bw, V_WIRED_ID, w, msg, 48, &dh, &n) !=
+		    NTL_OUTCOME_BAD_TAG) {
+		FAIL("TC-63 (1.0.0) a data message under another W is BAD_TAG");
+	}
+	if (ntl_data_seal(k_bw, V_BATTERY_ID, 5, b, V_WIRED_ID, w, payload, 12,
+			  msg, sizeof(msg)) != NTL_OK ||
+	    ntl_data_length_check(msg, 48, &dh) != NTL_OK ||
+	    ntl_data_open(k_bw, V_WIRED_ID, w, msg, 48, &dh, &n) != NTL_OK) {
+		FAIL("TC-63 (1.0.0) the data message under its own W opens");
+	}
+	return 0;
+}
+
+/* TC-64 (1.0.0): an ACK with another W, another B or another payload hash is
+ * BAD_TAG (TC-73, TC-98). */
+static int tc64_700(void)
+{
+	const v_case_t *v = find_case("V2");
+	uint8_t k_wb[16], w[8], b[12], payload[32], hash[32], hash2[32];
+	uint8_t ack[24];
+	uint16_t num = 0;
+
+	if (v == NULL || hbin(V_K_WB, k_wb, 16) != 16 ||
+	    hbin(v->w, w, 8) != 8 || hbin(v->b, b, 12) != 12 ||
+	    hbin(v->push_payload, payload, sizeof(payload)) != 12) {
+		FAIL("TC-64 (1.0.0) inputs");
+	}
+	if (ntl_sha256(payload, 12, hash) != NTL_OK ||
+	    ntl_sha256((const uint8_t *)"another payload", 15, hash2) !=
+		    NTL_OK) {
+		FAIL("TC-64 (1.0.0) hashes");
+	}
+	if (ntl_ack_seal(k_wb, b, V_WIRED_ID, w, hash, 0, ack) != NTL_OK ||
+	    ntl_ack_open(k_wb, b, V_WIRED_ID, w, hash, ack, 18, &num) !=
+		    NTL_OK || num != 0) {
+		FAIL("TC-64 (1.0.0) the genuine ACK");
+	}
+	/* the ACK of another exchange: sealed under another W and another B */
+	{
+		uint8_t w2[8], b2[12];
+
+		memcpy(w2, w, 8);
+		w2[7] ^= 0x02u;
+		memcpy(b2, b, 12);
+		b2[5] ^= 0x04u;
+		if (ntl_ack_seal(k_wb, b2, V_WIRED_ID, w2, hash, 0, ack) !=
+		    NTL_OK) {
+			FAIL("TC-64 (1.0.0) craft");
+		}
+		if (ntl_ack_open(k_wb, b, V_WIRED_ID, w, hash, ack, 18, &num) !=
+		    NTL_OUTCOME_BAD_TAG) {
+			FAIL("TC-64 (1.0.0) an ACK of another W and B is BAD_TAG");
+		}
+		if (ntl_ack_seal(k_wb, b, V_WIRED_ID, w, hash2, 0, ack) !=
+			    NTL_OK ||
+		    ntl_ack_open(k_wb, b, V_WIRED_ID, w, hash, ack, 18,
+				 &num) != NTL_OUTCOME_BAD_TAG) {
+			FAIL("TC-64 (1.0.0) an ACK with another payload hash");
+		}
+	}
+	return 0;
+}
+
+/* TC-79: too few octets, and an exchange closed half way (REQ-M-49,
+ * REQ-S-9): no ACK, no refusal byte, nothing delivered; the buffer is
+ * discarded; the battery reports DISCONNECTED. */
+static int tc79_700(void)
+{
+	h_t *h = &g_h;
+	ntl_wevent_t ev;
+	ntl_bevent_t bev;
+	const v_case_t *v3 = find_case("V3");
+	uint8_t payload[256], msg[256], b[12], push[16], bcast[24];
+	uint8_t w[8];
+	int plen;
+
+	if (v3 == NULL || hbin(v3->push_payload, payload, sizeof(payload)) != 150 ||
+	    hbin(v3->b, b, 12) != 12) {
+		FAIL("TC-79 (1.0.0) the payload of V3");
+	}
+	(void)hbin(g_push_12, push, sizeof(push));
+	plen = 150;
+	h_init(h, true, 64, 5, 5); /* the data message of V3 is 3 pieces of 64 */
+	{
+		uint8_t k_bw[16];
+
+		h_kbw(k_bw);
+		(void)h_offer(h, 7);
+		memset(&ev, 0, sizeof(ev));
+		ev.type = NTL_WEV_EXCHANGE_OPENED;
+		w_feed(h, &ev);
+		memset(&ev, 0, sizeof(ev));
+		ev.type = NTL_WEV_REQUESTED;
+		ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+		w_feed(h, &ev);
+		memcpy(w, h->w.w, 8);
+		if (ntl_data_seal(k_bw, V_BATTERY_ID, 5, b, V_WIRED_ID, w,
+				  payload, (size_t)plen, msg, sizeof(msg)) !=
+		    NTL_OK) {
+			FAIL("TC-79 (1.0.0) seal");
+		}
+		/* the first two pieces: RECEIVING, nothing delivered */
+		memset(&ev, 0, sizeof(ev));
+		ev.type = NTL_WEV_MESSAGE_RECEIVED;
+		ev.kind = (uint8_t)NTL_KIND_DATA;
+		ev.data = msg;
+		ev.len = 64;
+		w_feed(h, &ev);
+		ev.data = msg + 64;
+		w_feed(h, &ev);
+		if (h->data_calls != 0 || h->acks != 0 ||
+		    h->refusal_bytes != 0 ||
+		    ntl_wired_state(&h->w) != NTL_WIRED_RECEIVING ||
+		    h->w.buf_len != 128) {
+			FAIL("TC-79 (1.0.0) two pieces of the three: RECEIVING");
+		}
+		/* the exchange closes half way: the buffer is discarded */
+		memset(&ev, 0, sizeof(ev));
+		ev.type = NTL_WEV_EXCHANGE_CLOSED;
+		w_feed(h, &ev);
+		if (ntl_wired_state(&h->w) != NTL_WIRED_BROADCASTING ||
+		    h->w.buf_len != 0 || h->data_calls != 0 || h->acks != 0 ||
+		    h->refusal_bytes != 0) {
+			FAIL("TC-79 (1.0.0) the exchange closed half way: no ACK, no refusal, nothing delivered");
+		}
+		/* the last piece after the close reaches no exchange */
+		memset(&ev, 0, sizeof(ev));
+		ev.type = NTL_WEV_MESSAGE_RECEIVED;
+		ev.kind = (uint8_t)NTL_KIND_DATA;
+		ev.data = msg + 128;
+		ev.len = 58;
+		w_feed(h, &ev);
+		if (h->data_calls != 0 || h->acks != 0 ||
+		    h->refusal_bytes != 0) {
+			FAIL("TC-79 (1.0.0) the last piece after the close");
+		}
+	}
+	/* the battery: the exchange ends with DISCONNECTED (REQ-S-9) */
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	(void)ntl_battery_submit(&h->b, push, 12);
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	if (ntl_battery_on_broadcast(&h->b, bcast, sizeof(bcast), NULL, 0,
+				     -40) != NTL_VERDICT_ACCEPT) {
+		FAIL("TC-79 (1.0.0) the battery's broadcast");
+	}
+	h_drive(h);
+	if (ntl_battery_state(&h->b) == NTL_BATTERY_LISTENING) {
+		FAIL("TC-79 (1.0.0) the battery's exchange");
+	}
+	/* the exchange closes half way: the battery reports DISCONNECTED
+	 * (no retry: retry_max 0) */
+	h->b.cfg.params.retry_max = 0;
+	memset(&bev, 0, sizeof(bev));
+	bev.type = NTL_BEV_EXCHANGE_CLOSED;
+	b_feed(h, &bev);
+	if (h->have_outcome != 1 ||
+	    h->outcome != (uint32_t)NTL_OUTCOME_DISCONNECTED) {
+		FAIL("TC-79 (1.0.0) the battery reports DISCONNECTED");
+	}
+	return 0;
+}
+
+/* TC-96: every message replayed (SEC-6): the broadcast is accepted again; the
+ * data message replayed in its own exchange is refused (byte 3 or 1) and
+ * nothing is delivered twice; the nonce message replayed in a later exchange
+ * gives a new B and a data message the wired device refuses. The replays of
+ * the ACK, the fetched data and the last ACK are TC-98, TC-99 and TC-100. */
+static int tc96_700(void)
+{
+	h_t *h = &g_h;
+	ntl_wevent_t wev;
+	ntl_bevent_t bev;
+	const v_case_t *v2 = find_case("V2");
+	uint8_t push[16], bcast[NTL_BROADCAST_PAYLOAD_LEN], k_bw[16], k_bc[16];
+	uint8_t w1[8], b1[12], nonce1[24], data1[64], data2[64];
+	uint8_t msg2[64];
+
+	if (v2 == NULL || hbin(v2->b, b1, 12) != 12 ||
+	    hbin(v2->push_payload, push, sizeof(push)) != 12) {
+		FAIL("TC-96 (1.0.0) inputs");
+	}
+	h_kbw(k_bw);
+	h_kbc(k_bc);
+
+	/* (1) the broadcast is accepted again */
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	(void)ntl_battery_submit(&h->b, push, 12);
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	if (ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0, -40) !=
+	    NTL_VERDICT_ACCEPT) {
+		FAIL("TC-96 (1.0.0) the broadcast");
+	}
+	h_drive(h);
+	if (ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0, -40) !=
+		    NTL_VERDICT_ACCEPT ||
+	    ntl_battery_verdict_count(&h->b, NTL_VERDICT_ACCEPT) < 2) {
+		FAIL("TC-96 (1.0.0) the broadcast replayed is accepted again");
+	}
+
+	/* (2) the data message replayed in its own exchange */
+	h_init(h, true, 244, 5, 5);
+	h_offer(h, 7);
+	memset(&wev, 0, sizeof(wev));
+	wev.type = NTL_WEV_EXCHANGE_OPENED;
+	w_feed(h, &wev);
+	memset(&wev, 0, sizeof(wev));
+	wev.type = NTL_WEV_REQUESTED;
+	wev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	w_feed(h, &wev);
+	if (h->last_wire_kind != (uint8_t)NTL_KIND_NONCE_MESSAGE ||
+	    h->last_wire_len != 21) {
+		FAIL("TC-96 (1.0.0) the nonce message");
+	}
+	memcpy(nonce1, h->last_wire, 21);
+	memcpy(w1, h->w.w, 8);
+	if (ntl_data_seal(k_bw, V_BATTERY_ID, 5, b1, V_WIRED_ID, w1, push, 12,
+			  data1, sizeof(data1)) != NTL_OK) {
+		FAIL("TC-96 (1.0.0) seal the data message");
+	}
+	memset(&wev, 0, sizeof(wev));
+	wev.type = NTL_WEV_MESSAGE_RECEIVED;
+	wev.kind = (uint8_t)NTL_KIND_DATA;
+	wev.data = data1;
+	wev.len = 48;
+	w_feed(h, &wev);
+	if (h->acks != 1 || h->data_calls != 1) {
+		FAIL("TC-96 (1.0.0) the data message is accepted once");
+	}
+	/* the same octets again */
+	memset(&wev, 0, sizeof(wev));
+	wev.type = NTL_WEV_MESSAGE_RECEIVED;
+	wev.kind = (uint8_t)NTL_KIND_DATA;
+	wev.data = data1;
+	wev.len = 48;
+	w_feed(h, &wev);
+	if (h->data_calls != 1) {
+		FAIL("TC-96 (1.0.0) a replayed data message delivers nothing twice");
+	}
+	if (h->refusal_bytes != 1 || (h->refusal_value != 0x01u &&
+				      h->refusal_value != 0x03u)) {
+		FAIL("TC-96 (1.0.0) the replayed data message is refused byte 3 or 1");
+	}
+
+	/* (3) the nonce message replayed: a new B, a data message under the
+	 * recorded W */
+	h_init(h, true, 244, 5, 5);
+	h->no_wired = true;
+	(void)ntl_battery_submit(&h->b, push, 12);
+	h_set_position(h);
+	h_broadcast_msg(h, bcast);
+	(void)ntl_battery_on_broadcast(&h->b, bcast, 24, NULL, 0, -40);
+	h_drive(h);
+	memset(&bev, 0, sizeof(bev));
+	bev.type = NTL_BEV_MESSAGE_RECEIVED;
+	bev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	bev.data = nonce1;
+	bev.len = 21;
+	b_feed(h, &bev);
+	if (h->last_wire_kind != (uint8_t)NTL_KIND_DATA ||
+	    h->last_wire_len != 48) {
+		FAIL("TC-96 (1.0.0) the battery signs no data message");
+	}
+	memcpy(data2, h->last_wire, 48);
+	if (memcmp(data2 + 6, b1, 12) == 0) {
+		FAIL("TC-96 (1.0.0) the data message under the replayed nonce message carries a new B");
+	}
+	/* the data message opens with the W of the recorded message ... */
+	{
+		ntl_data_header_t dh;
+		size_t n = 0;
+
+		memcpy(msg2, data2, 48);
+		if (ntl_data_length_check(msg2, 48, &dh) != NTL_OK ||
+		    ntl_data_open(k_bw, V_WIRED_ID, w1, msg2, 48, &dh, &n) !=
+			    NTL_OK) {
+			FAIL("TC-96 (1.0.0) the data message is under the recorded W");
+		}
+	}
+	/* ... and the wired device, its W spent and another one outstanding,
+	 * refuses it: no ACK, nothing delivered */
+	h_init(h, true, 244, 5, 5);
+	memset(&wev, 0, sizeof(wev));
+	wev.type = NTL_WEV_EXCHANGE_OPENED;
+	w_feed(h, &wev);
+	memset(&wev, 0, sizeof(wev));
+	wev.type = NTL_WEV_REQUESTED;
+	wev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	w_feed(h, &wev);
+	memset(&wev, 0, sizeof(wev));
+	wev.type = NTL_WEV_MESSAGE_RECEIVED;
+	wev.kind = (uint8_t)NTL_KIND_DATA;
+	wev.data = data2;
+	wev.len = 48;
+	w_feed(h, &wev);
+	if (h->acks != 0 || h->data_calls != 0 || h->refusal_bytes != 1 ||
+	    h->refusal_value != NTL_REFUSAL_BAD_TAG) {
+		FAIL("TC-96 (1.0.0) the wired device refuses the data message of the replayed nonce message");
+	}
+	return 0;
+}
+
+/* TC-109 (REQ-A-25): the battery device decides before the fetch. An
+ * application that received number 7 last; ACKs with 7, with 3, twice with
+ * 65 535; a fetch of 8 that ends NOT_READY, then an ACK with 8 again. */
+static int tc109_fetch_decision(void)
+{
+	h_t *h = &g_h;
+	uint8_t push[16], ch[256];
+	size_t n;
+	int rc;
+
+	(void)hbin(g_push_12, push, sizeof(push));
+
+	/* (a) the number the application received last (7): it is asked with 7
+	 * and says no — no read is sent, nothing is fetched, the push stays OK
+	 * and the ACK without a download is sent (REQ-M-65) */
+	h_init(h, true, 244, 5, 5);
+	h->b.cfg.on_fetch_decision = h_wants;
+	h->b.cfg.decision_ctx = h;
+	h->last_fetch_ok = 7u;
+	if (h_offer(h, 7) != NTL_OK) {
+		FAIL("TC-109 offer of 7");
+	}
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-109 exchange (a)");
+	}
+	if (h->ack_number != 7u || h->wants_calls != 1 ||
+	    h->wants_number != 7u) {
+		FAIL("TC-109 (a) the application is asked with the number of the ACK");
+	}
+	if (h->requests != 1 || h->fetch_calls != 0 ||
+	    h->have_outcome != 1 || h->outcome != NTL_OUTCOME_OK) {
+		FAIL("TC-109 (a) no read, nothing fetched, the push OK");
+	}
+	/* REQ-M-65: the battery device says that it has the payload — one
+	 * message of 28 octets — and the wired device reports it delivered */
+	if (h->ack8s != 1 || h->last_wire_len != NTL_HELD_LEN ||
+	    h->deliv_calls != 1 || !h->deliv_ok || h->deliv_num != 7u) {
+		FAIL("TC-109 (a) the ACK without a download and the delivery");
+	}
+	if (h->last_fetch_ok != 7u) {
+		FAIL("TC-109 (a) the number received last is unchanged");
+	}
+
+	/* (b) a lower number (3) is fetched */
+	h_init(h, true, 244, 5, 5);
+	h->b.cfg.on_fetch_decision = h_wants;
+	h->b.cfg.decision_ctx = h;
+	h->last_fetch_ok = 7u;
+	if (h_offer(h, 3) != NTL_OK) {
+		FAIL("TC-109 offer of 3");
+	}
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-109 exchange (b)");
+	}
+	if (h->ack_number != 3u || h->wants_calls != 1 ||
+	    h->wants_number != 3u || h->requests != 2) {
+		FAIL("TC-109 (b) a lower number is asked and fetched");
+	}
+	if (h->fetch_calls != 1 || h->fetch_outcome != NTL_OUTCOME_OK ||
+	    h->fetched_num != 3u || h->fetched_len != 20u) {
+		FAIL("TC-109 (b) the fetched payload of number 3");
+	}
+	if (h->last_fetch_ok != 3u) {
+		FAIL("TC-109 (b) the number received last is 3");
+	}
+
+	/* (c) 65 535 (a registry update) is always fetched and the application is
+	 * not asked: twice, with the wired device at 6 and the battery at 5. The
+	 * change the wired device keeps has one bit of its signature changed; it
+	 * does not verify (REQ-R-17), the battery stays at 5 and is offered the
+	 * update again. */
+	h_init(h, true, 244, 6, 5);
+	h->b.cfg.on_fetch_decision = h_wants;
+	h->b.cfg.decision_ctx = h;
+	n = strlen(v_cases[5].changes[0].signed_change) / 2;
+	if (n > sizeof(ch) ||
+	    hbin(v_cases[5].changes[0].signed_change, ch, sizeof(ch)) < 0) {
+		FAIL("TC-109 the change of V6");
+	}
+	ch[n - 1] ^= 0x01u;
+	memcpy(h->ws.kept, ch, n);
+	h->ws.keptlen = n;
+	for (int i = 0; i < 2; i++) {
+		int req = h->requests;
+		int oho = h->have_outcome;
+
+		if (i == 1) {
+			h_fire_timer(h, false, (uint8_t)NTL_BTIMER_COOLDOWN);
+		}
+		if (h_run_exchange(h, push, 12) != NTL_OK) {
+			FAIL("TC-109 exchange (c)");
+		}
+		if (h->ack_number != 65535u) {
+			FAIL("TC-109 (c) the ACK carries 65 535");
+		}
+		if (h->wants_calls != 0) {
+			FAIL("TC-109 (c) the application is not asked for 65 535");
+		}
+		if (h->requests != req + 2) {
+			FAIL("TC-109 (c) the update is fetched (the read is sent)");
+		}
+		if (h->fetch_calls != 0) {
+			FAIL("TC-109 (c) a registry update is not delivered to the application");
+		}
+		if (h->have_outcome != oho + 1 ||
+		    h->outcome != NTL_OUTCOME_OK) {
+			FAIL("TC-109 (c) the push is OK");
+		}
+		if (h->b.reg.view.version != 5u) {
+			FAIL("TC-109 (c) the battery stays at version 5");
+		}
+	}
+
+	/* (d) a fetch of 8 that ends NOT_READY, then an ACK with 8 again: the
+	 * payload was not received (its fetch was not OK), so it is fetched */
+	h_init(h, true, 244, 5, 5);
+	h->b.cfg.on_fetch_decision = h_wants;
+	h->b.cfg.decision_ctx = h;
+	h->b.cfg.params.not_ready_max = 1;
+	h->last_fetch_ok = 7u;
+	if (ntl_wired_offer(&h->w, V_BATTERY_ID, 8, NULL, 0) != NTL_OK) {
+		FAIL("TC-109 offer of 8, announced and not ready");
+	}
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-109 exchange (d)");
+	}
+	if (h->ack_number != 8u || h->wants_calls != 1 ||
+	    h->wants_number != 8u) {
+		FAIL("TC-109 (d) the number 8 is asked and wanted");
+	}
+	h_fire_timer(h, false, (uint8_t)NTL_BTIMER_READ); /* the wait after "not ready" */
+	if (h->fetch_calls != 1 || h->fetch_outcome != NTL_OUTCOME_NOT_READY ||
+	    h->fetched_num != 8u || h->have_outcome != 1 ||
+	    h->outcome != NTL_OUTCOME_OK) {
+		FAIL("TC-109 (d) the fetch of 8 ends NOT_READY");
+	}
+	if (h->last_fetch_ok != 7u) {
+		FAIL("TC-109 (d) a payload not received does not change the number");
+	}
+	h_fire_timer(h, false, (uint8_t)NTL_BTIMER_COOLDOWN);
+	if (h_offer(h, 8) != NTL_OK) {
+		FAIL("TC-109 offer of 8 with its payload");
+	}
+	rc = h_run_exchange(h, push, 12);
+	if (rc != NTL_OK) {
+		FAIL("TC-109 exchange (d2)");
+	}
+	if (h->wants_calls != 2 || h->wants_number != 8u) {
+		FAIL("TC-109 (d) the number 8 is asked again");
+	}
+	if (h->fetch_calls != 2 || h->fetch_outcome != NTL_OUTCOME_OK ||
+	    h->fetched_num != 8u || h->fetched_len != 20u ||
+	    h->last_fetch_ok != 8u) {
+		FAIL("TC-109 (d) the same number is fetched, because it was not received");
+	}
+	return 0;
+}
+
+/* ---- TC-110: the ACK without a download, layout and check (DEF-M-10) ---- */
+
+/* Drives the wired device of the harness on its own (no battery): the exchange
+ * opened, the read of the nonce message, a data message of 4 octets with the B
+ * `b`, and the ACK that carries `number` (the offer of the harness). Returns 0
+ * when the state is ACK_SENT with that number. */
+static int w_to_ack_sent(h_t *h, uint16_t number,
+			 const uint8_t b[NTL_NONCE_LEN])
+{
+	ntl_wevent_t ev;
+	uint8_t k_bw[16], payload[4], msg[64], w[NTL_CHALLENGE_LEN];
+
+	h_kbw(k_bw);
+	memset(payload, 0, sizeof(payload));
+	h_set_position(h);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_EXCHANGE_OPENED;
+	w_feed(h, &ev);
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.kind = (uint8_t)NTL_KIND_NONCE_MESSAGE;
+	w_feed(h, &ev);
+	memcpy(w, h->w.w, NTL_CHALLENGE_LEN);
+	if (ntl_data_seal(k_bw, V_BATTERY_ID, 5u, b, V_WIRED_ID, w, payload,
+			  sizeof(payload), msg, sizeof(msg)) != NTL_OK) {
+		return 1;
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_DATA;
+	ev.data = msg;
+	ev.len = (size_t)NTL_DATA_OVERHEAD + sizeof(payload);
+	w_feed(h, &ev);
+	if (h->w.state != NTL_WIRED_ACK_SENT || h->w.ack_number != number) {
+		return 2;
+	}
+	return 0;
+}
+
+/* One message on the ack path (kind ACK8) fed to the wired device; the
+ * harness carries out the commands the core produces. */
+static void w_ack8(h_t *h, const uint8_t *msg, size_t len)
+{
+	ntl_wevent_t ev;
+
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_MESSAGE_RECEIVED;
+	ev.kind = (uint8_t)NTL_KIND_ACK8;
+	ev.data = msg;
+	ev.len = len;
+	w_feed(h, &ev);
+}
+
+/* TC-110 (DEF-M-10, REQ-M-65, REQ-M-66, REQ-N-17): V4: B, message number 7,
+ * H of V4; the same with one bit of H or of the tag changed, with the B of
+ * another exchange, with number 8, with length 27 and 29. The AAD of 19
+ * octets is V4 `heldAad`, octet for octet; the 28 octets are H(12) || tag(16)
+ * with the H of V4 in front, and the tag of V4 `held` compared octet for
+ * octet in run_vector() with V4 (the host tests seal with the crypto stand-in,
+ * the ztest suite with the real primitives). The wired device accepts the
+ * message and reports (202, 7, delivered) once; every changed one is refused
+ * and nothing is reported as delivered. */
+static int tc110_held(void)
+{
+	const v_case_t *v4 = find_case("V4");
+	h_t *h = &g_h;
+	uint8_t k_bw[16], b[NTL_NONCE_LEN], h4[NTL_NONCE_LEN];
+	uint8_t vheld[NTL_HELD_LEN], held[NTL_HELD_LEN], bad[NTL_HELD_LEN];
+	uint8_t longer[NTL_HELD_LEN + 1u], aad[NTL_HELD_AAD_LEN];
+	uint8_t b_other[NTL_NONCE_LEN];
+	int deliv0;
+
+	if (v4 == NULL) {
+		FAIL("TC-110 V4 not found");
+	}
+	if (hbin(v4->b, b, sizeof(b)) != (int)sizeof(b) ||
+	    hbin(v4->h, h4, sizeof(h4)) != (int)sizeof(h4) ||
+	    hbin(v4->held, vheld, sizeof(vheld)) != (int)sizeof(vheld) ||
+	    v4->message_number != 7u) {
+		FAIL("TC-110 the vector V4");
+	}
+	h_kbw(k_bw);
+
+	/* the AAD of 19 octets, octet for octet, and the 28 octets of V4: H(12)
+	 * first, then the tag (16) */
+	if (ntl_held_aad(V_BATTERY_ID, b, 7u, aad) != NTL_OK ||
+	    hequal(aad, sizeof(aad), v4->held_aad, "TC-110 heldAad") != 0) {
+		return -1;
+	}
+	if (memcmp(vheld, h4, NTL_NONCE_LEN) != 0) {
+		FAIL("TC-110 V4 held = H(12) || tag(16)");
+	}
+	/* the same message sealed here: the H is written in front and the tag
+	 * verifies; the tag itself is V4's only with the real primitives */
+	if (ntl_held_seal(k_bw, h4, V_BATTERY_ID, b, 7u, held) != NTL_OK ||
+	    memcmp(held, h4, NTL_NONCE_LEN) != 0 ||
+	    ntl_held_open(k_bw, V_BATTERY_ID, b, 7u, held,
+			  sizeof(held)) != NTL_OK) {
+		FAIL("TC-110 the message of V4's inputs verifies");
+	}
+
+	/* one bit of H, one bit of the tag, another number, the B of another
+	 * exchange, lengths 27 and 29: refused */
+	memcpy(bad, held, sizeof(bad));
+	bad[0] ^= 0x01u;
+	if (ntl_held_open(k_bw, V_BATTERY_ID, b, 7u, bad, sizeof(bad)) ==
+	    NTL_OK) {
+		FAIL("TC-110 one bit of H");
+	}
+	memcpy(bad, held, sizeof(bad));
+	bad[NTL_NONCE_LEN] ^= 0x01u;
+	if (ntl_held_open(k_bw, V_BATTERY_ID, b, 7u, bad, sizeof(bad)) ==
+	    NTL_OK) {
+		FAIL("TC-110 one bit of the tag");
+	}
+	if (ntl_held_open(k_bw, V_BATTERY_ID, b, 8u, held, sizeof(held)) ==
+	    NTL_OK) {
+		FAIL("TC-110 another number");
+	}
+	memcpy(b_other, b, sizeof(b_other));
+	b_other[0] ^= 0x01u;
+	if (ntl_held_open(k_bw, V_BATTERY_ID, b_other, 7u, held,
+			  sizeof(held)) == NTL_OK) {
+		FAIL("TC-110 the B of another exchange");
+	}
+	if (ntl_held_open(k_bw, V_BATTERY_ID, b, 7u, held,
+			  sizeof(held) - 1u) != NTL_ERR_LENGTH) {
+		FAIL("TC-110 length 27 is not the message");
+	}
+	memcpy(longer, held, sizeof(held));
+	longer[NTL_HELD_LEN] = 0;
+	if (ntl_held_open(k_bw, V_BATTERY_ID, b, 7u, longer,
+			  sizeof(longer)) != NTL_ERR_LENGTH) {
+		FAIL("TC-110 length 29 is not the message");
+	}
+
+	/* the wired device: the message in ACK_SENT, after an ACK that carried
+	 * 7 over the B of V4 */
+	h_init(h, true, 244, 5, 5);
+	if (h_offer(h, 7) != NTL_OK) {
+		FAIL("TC-110 offer of 7");
+	}
+	if (w_to_ack_sent(h, 7u, b) != 0) {
+		FAIL("TC-110 the wired device in ACK_SENT with number 7");
+	}
+
+	/* lengths 27 and 29: nothing is reported and nothing changes */
+	deliv0 = h->deliv_calls;
+	w_ack8(h, held, NTL_HELD_LEN - 1u);
+	w_ack8(h, longer, sizeof(longer));
+	if (h->deliv_calls != deliv0 || h->w.state != NTL_WIRED_ACK_SENT) {
+		FAIL("TC-110 lengths 27 and 29: refused, nothing changes");
+	}
+
+	/* one bit of H, one bit of the tag, the B of another exchange: each is
+	 * reported as not delivered and nothing is delivered */
+	memcpy(bad, held, sizeof(bad));
+	bad[0] ^= 0x01u;
+	w_ack8(h, bad, sizeof(bad));
+	if (h->deliv_calls != deliv0 + 1 || h->deliv_ok ||
+	    h->deliv_num != 7u || h->w.state != NTL_WIRED_ACK_SENT) {
+		FAIL("TC-110 one bit of H: delivered false, unchanged");
+	}
+	memcpy(bad, held, sizeof(bad));
+	bad[NTL_NONCE_LEN] ^= 0x01u;
+	w_ack8(h, bad, sizeof(bad));
+	if (h->deliv_calls != deliv0 + 2 || h->deliv_ok ||
+	    h->deliv_num != 7u || h->w.state != NTL_WIRED_ACK_SENT) {
+		FAIL("TC-110 one bit of the tag: delivered false, unchanged");
+	}
+	if (ntl_held_seal(k_bw, h4, V_BATTERY_ID, b_other, 7u, bad) !=
+	    NTL_OK) {
+		FAIL("TC-110 seal with another B");
+	}
+	w_ack8(h, bad, sizeof(bad));
+	if (h->deliv_calls != deliv0 + 3 || h->deliv_ok ||
+	    h->deliv_num != 7u || h->w.state != NTL_WIRED_ACK_SENT) {
+		FAIL("TC-110 the B of another exchange: delivered false, unchanged");
+	}
+
+	/* the message of V4's inputs: (202, 7, delivered) once, the offer
+	 * dropped, FETCHING */
+	w_ack8(h, held, sizeof(held));
+	if (h->deliv_calls != deliv0 + 4 || !h->deliv_ok ||
+	    h->deliv_num != 7u || h->deliv_id != V_BATTERY_ID) {
+		FAIL("TC-110 (202, 7, delivered)");
+	}
+	if (h->w.state != NTL_WIRED_FETCHING) {
+		FAIL("TC-110 FETCHING after the message (state.md §6.1)");
+	}
+	for (size_t i = 0; i < NTL_WIRED_OFFERS; i++) {
+		if (h->w.offers[i].used) {
+			FAIL("TC-110 the delivered payload is not offered again");
+		}
+	}
+	/* the message again in the same exchange: no second report */
+	w_ack8(h, held, sizeof(held));
+	if (h->deliv_calls != deliv0 + 4) {
+		FAIL("TC-110 (202, 7, delivered) once");
+	}
+
+	/* number 8: the ACK of the exchange carries 8, the message is for 7 */
+	h_init(h, true, 244, 5, 5);
+	if (h_offer(h, 8) != NTL_OK) {
+		FAIL("TC-110 offer of 8");
+	}
+	if (w_to_ack_sent(h, 8u, b) != 0) {
+		FAIL("TC-110 the wired device in ACK_SENT with number 8");
+	}
+	w_ack8(h, held, sizeof(held));
+	if (h->deliv_calls != 1 || h->deliv_ok || h->deliv_num != 8u ||
+	    h->w.state != NTL_WIRED_ACK_SENT) {
+		FAIL("TC-110 another number (8): delivered false, unchanged");
+	}
+	return 0;
+}
+
+/* REQ-A-25 answer "no" and the next draw of the random generator fails
+ * (REQ-C-12, REQ-M-65): no message is sent and the push stays OK. */
+static bool h_wants_then_fail(void *ctx, uint16_t number)
+{
+	h_t *h = ctx;
+
+	h->wants_calls++;
+	h->wants_number = number;
+	v_rand_fail_at = v_rand_calls + 1;
+	return false;
+}
+
+/* TC-111 (REQ-M-65, REQ-M-66, REQ-A-27): a lost last ACK, then the ACK
+ * without a download. Exchange 1: the battery fetches number 7 and its last
+ * ACK is lost (nothing reported as delivered, the offer stays). Exchange 2:
+ * the ACK carries 7 again; the battery has received it and says so: no read
+ * is sent, 28 octets, (202, 7, delivered) once, the payload is not offered
+ * again. Then: the message recorded in exchange 2 replayed in exchange 3 with
+ * number 8 offered; the message after fetched data were sent; the message
+ * after an ACK with 0 and with 65 535: refused, nothing changes. */
+static int tc111_held_lost_last_ack(void)
+{
+	h_t *h = &g_h;
+	ntl_wevent_t ev;
+	uint8_t push[16], rec[NTL_HELD_LEN], held[NTL_HELD_LEN];
+	uint8_t k_bw[16], h4[NTL_NONCE_LEN], b_ex[NTL_NONCE_LEN], ch[256];
+	int deliv0, ack0, req0, out0;
+	size_t nn;
+
+	(void)hbin(g_push_12, push, sizeof(push));
+	h_kbw(k_bw);
+	memset(h4, 0xd0, sizeof(h4)); /* any non-zero H of the 28-octet message */
+	memset(b_ex, 0x5a, sizeof(b_ex));
+
+	/* (a) BLE (pulled): the battery says that it has the payload */
+	h_init(h, true, 244, 5, 5);
+	h->b.cfg.on_fetch_decision = h_wants;
+	h->b.cfg.decision_ctx = h;
+	h->drop_ack8 = true;
+	if (h_offer(h, 7) != NTL_OK) {
+		FAIL("TC-111 offer of 7");
+	}
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-111 exchange 1");
+	}
+	if (h->ack_number != 7u || h->fetch_calls != 1 ||
+	    h->fetch_outcome != NTL_OUTCOME_OK || h->last_fetch_ok != 7u ||
+	    h->deliv_calls != 0 || h->ack8s != 1 ||
+	    h->have_outcome != 1 || h->outcome != NTL_OUTCOME_OK) {
+		FAIL("TC-111 exchange 1: 7 fetched, the last ACK lost, nothing delivered");
+	}
+	h_fire_timer(h, false, (uint8_t)NTL_BTIMER_COOLDOWN);
+	h->drop_ack8 = false;
+	out0 = h->have_outcome;
+	req0 = h->requests;
+	deliv0 = h->deliv_calls;
+	ack0 = h->ack8s;
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-111 exchange 2");
+	}
+	if (h->ack_number != 7u || h->wants_calls != 2 ||
+	    h->wants_number != 7u) {
+		FAIL("TC-111 exchange 2: the ACK carries 7, the application is asked");
+	}
+	if (h->requests != req0 + 1) {
+		FAIL("TC-111 exchange 2: no read is sent (only the nonce read)");
+	}
+	if (h->ack8s != ack0 + 1 ||
+	    h->last_wire_kind != (uint8_t)NTL_KIND_ACK8 ||
+	    h->last_wire_len != NTL_HELD_LEN) {
+		FAIL("TC-111 exchange 2: one message of 28 octets");
+	}
+	memcpy(rec, h->last_wire, NTL_HELD_LEN);
+	if (ntl_held_open(k_bw, V_BATTERY_ID, h->b.b, 7u, rec,
+			  NTL_HELD_LEN) != NTL_OK) {
+		FAIL("TC-111 exchange 2: the 28 octets verify for this exchange");
+	}
+	if (memcmp(rec, h->b.b, NTL_NONCE_LEN) == 0) {
+		FAIL("TC-111 exchange 2: H is never the B of the exchange");
+	}
+	if (rec[0] == 0u) {
+		FAIL("TC-111 exchange 2: H is drawn, not all zeros");
+	}
+	if (h->deliv_calls != deliv0 + 1 || !h->deliv_ok ||
+	    h->deliv_num != 7u || h->deliv_id != V_BATTERY_ID) {
+		FAIL("TC-111 exchange 2: (202, 7, delivered) once");
+	}
+	if (h->fetch_calls != 1 || h->have_outcome != out0 + 1 ||
+	    h->outcome != NTL_OUTCOME_OK) {
+		FAIL("TC-111 exchange 2: nothing fetched, the push OK");
+	}
+	/* not offered again: the next ACK carries 0 and the application is
+	 * not asked */
+	h_fire_timer(h, false, (uint8_t)NTL_BTIMER_COOLDOWN);
+	out0 = h->have_outcome;
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-111 exchange 3");
+	}
+	if (h->ack_number != 0u || h->wants_calls != 2 ||
+	    h->have_outcome != out0 + 1 || h->outcome != NTL_OUTCOME_OK) {
+		FAIL("TC-111 the payload is not offered again: the ACK carries 0");
+	}
+	/* the same number given anew is a new offer and a new message; the
+	 * two H are different (REQ-N-17) */
+	h_fire_timer(h, false, (uint8_t)NTL_BTIMER_COOLDOWN);
+	if (h_offer(h, 7) != NTL_OK) {
+		FAIL("TC-111 offer of 7 again");
+	}
+	deliv0 = h->deliv_calls;
+	ack0 = h->ack8s;
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-111 exchange 4");
+	}
+	if (h->ack8s != ack0 + 1 || h->last_wire_len != NTL_HELD_LEN) {
+		FAIL("TC-111 exchange 4: a second message of 28 octets");
+	}
+	if (memcmp(h->last_wire, rec, NTL_NONCE_LEN) == 0) {
+		FAIL("TC-111 two such messages have different H");
+	}
+	if (h->deliv_calls != deliv0 + 1 || !h->deliv_ok ||
+	    h->deliv_num != 7u) {
+		FAIL("TC-111 exchange 4: (202, 7, delivered)");
+	}
+
+	/* (b) 802.15.4 (not pulled): the same two exchanges */
+	h_init(h, false, 103, 5, 5);
+	h->b.cfg.on_fetch_decision = h_wants;
+	h->b.cfg.decision_ctx = h;
+	h->drop_ack8 = true;
+	if (h_offer(h, 7) != NTL_OK) {
+		FAIL("TC-111 (802.15.4) offer of 7");
+	}
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-111 (802.15.4) exchange 1");
+	}
+	if (h->ack_number != 7u || h->fetch_calls != 1 ||
+	    h->fetch_outcome != NTL_OUTCOME_OK || h->deliv_calls != 0) {
+		FAIL("TC-111 (802.15.4) exchange 1: 7 fetched, the last ACK lost");
+	}
+	h_fire_timer(h, false, (uint8_t)NTL_BTIMER_COOLDOWN);
+	h->drop_ack8 = false;
+	out0 = h->have_outcome;
+	deliv0 = h->deliv_calls;
+	ack0 = h->ack8s;
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-111 (802.15.4) exchange 2");
+	}
+	if (h->ack_number != 7u || h->wants_calls != 2 ||
+	    h->ack8s != ack0 + 1 || h->last_wire_len != NTL_HELD_LEN) {
+		FAIL("TC-111 (802.15.4) exchange 2: 7 again, no read, 28 octets");
+	}
+	if (h->deliv_calls != deliv0 + 1 || !h->deliv_ok ||
+	    h->deliv_num != 7u || h->fetch_calls != 1) {
+		FAIL("TC-111 (802.15.4) exchange 2: (202, 7, delivered) once");
+	}
+	if (h->have_outcome != out0 + 1 || h->outcome != NTL_OUTCOME_OK) {
+		FAIL("TC-111 (802.15.4) exchange 2: the push OK");
+	}
+
+	/* (c) the other states, the wired device driven on its own */
+	/* the message recorded in exchange 2 replayed with number 8 offered */
+	h_init(h, true, 244, 5, 5);
+	if (h_offer(h, 8) != NTL_OK || w_to_ack_sent(h, 8u, b_ex) != 0) {
+		FAIL("TC-111 the replay: the wired device in ACK_SENT with 8");
+	}
+	w_ack8(h, rec, sizeof(rec));
+	if (h->deliv_calls != 1 || h->deliv_ok || h->deliv_num != 8u ||
+	    h->w.state != NTL_WIRED_ACK_SENT) {
+		FAIL("TC-111 the replay with number 8 offered is refused");
+	}
+	/* after the fetched data were sent (FETCHING) */
+	h_init(h, true, 244, 5, 5);
+	if (h_offer(h, 8) != NTL_OK || w_to_ack_sent(h, 8u, b_ex) != 0) {
+		FAIL("TC-111 after the fetched data: ACK_SENT with 8");
+	}
+	memset(&ev, 0, sizeof(ev));
+	ev.type = NTL_WEV_REQUESTED;
+	ev.kind = (uint8_t)NTL_KIND_FETCHED_DATA;
+	w_feed(h, &ev);
+	if (h->w.state != NTL_WIRED_FETCHING || !h->w.fetch_built) {
+		FAIL("TC-111 after the fetched data: FETCHING");
+	}
+	if (ntl_held_seal(k_bw, h4, V_BATTERY_ID, h->w.b, 8u, held) !=
+	    NTL_OK) {
+		FAIL("TC-111 seal the message of the FETCHING exchange");
+	}
+	w_ack8(h, held, sizeof(held));
+	if (h->deliv_calls != 0 || h->w.state != NTL_WIRED_FETCHING) {
+		FAIL("TC-111 after fetched data: refused, nothing changes");
+	}
+	/* after an ACK with 0 */
+	h_init(h, true, 244, 5, 5);
+	if (w_to_ack_sent(h, 0u, b_ex) != 0) {
+		FAIL("TC-111 after 0: ACK_SENT with number 0");
+	}
+	if (ntl_held_seal(k_bw, h4, V_BATTERY_ID, b_ex, 0u, held) != NTL_OK) {
+		FAIL("TC-111 seal the message of the 0 exchange");
+	}
+	w_ack8(h, held, sizeof(held));
+	if (h->deliv_calls != 0 || h->w.state != NTL_WIRED_ACK_SENT) {
+		FAIL("TC-111 after an ACK with 0: refused, nothing changes");
+	}
+	/* after an ACK with 65 535 (a registry update, wired at 6, battery 5) */
+	h_init(h, true, 244, 6, 5);
+	nn = strlen(v_cases[5].changes[0].signed_change) / 2;
+	if (nn > sizeof(ch) ||
+	    hbin(v_cases[5].changes[0].signed_change, ch, sizeof(ch)) < 0) {
+		FAIL("TC-111 the change of V6");
+	}
+	ch[nn - 1] ^= 0x01u;
+	memcpy(h->ws.kept, ch, nn);
+	h->ws.keptlen = nn;
+	if (w_to_ack_sent(h, 65535u, b_ex) != 0) {
+		FAIL("TC-111 the ACK carries 65 535");
+	}
+	if (ntl_held_seal(k_bw, h4, V_BATTERY_ID, b_ex, 65535u, held) !=
+	    NTL_OK) {
+		FAIL("TC-111 seal the message of the 65 535 exchange");
+	}
+	w_ack8(h, held, sizeof(held));
+	if (h->deliv_calls != 0 || h->w.state != NTL_WIRED_ACK_SENT) {
+		FAIL("TC-111 after an ACK with 65 535: refused, nothing changes");
+	}
+
+	/* (d) a failing random generator: nothing is sent, the push stays OK */
+	h_init(h, true, 244, 5, 5);
+	h->b.cfg.on_fetch_decision = h_wants_then_fail;
+	h->b.cfg.decision_ctx = h;
+	h->last_fetch_ok = 7u;
+	if (h_offer(h, 7) != NTL_OK) {
+		FAIL("TC-111 the failing generator: offer of 7");
+	}
+	req0 = h->requests;
+	if (h_run_exchange(h, push, 12) != NTL_OK) {
+		FAIL("TC-111 the failing generator: exchange");
+	}
+	v_rand_fail_at = 0;
+	if (h->wants_calls != 1 || h->ack8s != 0 ||
+	    h->last_wire_kind == (uint8_t)NTL_KIND_ACK8 ||
+	    h->have_outcome != 1 || h->outcome != NTL_OUTCOME_OK ||
+	    h->fetch_calls != 0 || h->deliv_calls != 0) {
+		FAIL("TC-111 a failing generator sends nothing and the push stays OK");
+	}
+	return 0;
+}
+
+static int t_v1(void) { return run_vector(find_case("V1")); }
+static int t_v2(void) { return run_vector(find_case("V2")); }
+static int t_v3(void) { return run_vector(find_case("V3")); }
+static int t_v4(void) { return run_vector(find_case("V4")); }
+static int t_v5(void) { return run_vector(find_case("V5")); }
+static int t_v6(void) { return run_vector(find_case("V6")); }
+static int t_v7(void) { return run_vector(find_case("V7")); }
+
+#if defined(NTL_TEST_TC105)
+/* TC-105 lives in tests/protocol/src/tc105.c and is built into the large test
+ * image only (CONFIG_NTL_TEST_LARGE, NTL_MAX_PAYLOAD = 65 535, native_sim):
+ * it needs 65 608 octets of signed changes and signs them with PSA. */
+extern const char *tc105_run(void);
+static int tc105_700(void)
+{
+	const char *why = tc105_run();
+
+	if (why != NULL) {
+		g_fail = why;
+		return -1;
+	}
+	return 0;
+}
+#endif
+
+static const ntl_vector_t g_table[] = {
+	{ "TC-1", tc1_ecdh },
+	{ "TC-2", tc2_key_schedule },
+	{ "TC-4", tc4_hkdf },
+	{ "TC-5", tc5_gcm },
+	{ "TC-6", tc6_gcm_empty },
+	{ "TC-7", tc7_tag_rejection },
+	{ "TC-21", tc21_demo_registry },
+	{ "V1", t_v1 },
+	{ "V2", t_v2 },
+	{ "V3", t_v3 },
+	{ "V4", t_v4 },
+	{ "V5", t_v5 },
+	{ "V6", t_v6 },
+	{ "V7", t_v7 },
+	{ "V7-parse", v7_parse },
+	{ "V7-struct", v7_negatives_struct },
+	{ "V-neg7", run_negatives_v7 },
+	{ "T280-several", t280_several },
+	{ "T280-impossible", t280_impossible },
+#if NTL_MAX_PAYLOAD >= 65535
+	{ "T280-large", t280_large },
+#endif
+	{ "T280-truncated", t280_truncated },
+	{ "V-neg", run_negatives },
+	{ "S-01", s01_exchange },
+	{ "REQ-A-27", a27_offered_once },
+	{ "S-02", s02_empty_push },
+	{ "S-03", s03_nonce_checks },
+	{ "S-04", s04_wired_refusals },
+	{ "S-05", s05_refusal_bytes },
+	{ "S-06", s06_pieces },
+	{ "S-07", s07_not_ready },
+	{ "S-08", s08_registry_update },
+	{ "S-09", s09_give_changes },
+	{ "S-10", s10_after_update },
+	{ "S-11", s11_broadcast_verdicts },
+	{ "S-12", s12_submit },
+	{ "S-13", s13_retry },
+	{ "S-14", s14_ack_and_fetch_checks },
+	{ "S-15", s15_timers },
+	{ "S-16", s16_loss_of_power },
+	{ "S-17", s17_aad_vectors },
+	{ "S-18", s18_fetched_in_pieces },
+	{ "S-19", s19_w_used_up },
+	{ "S-20", s20_fetched_too_many },
+	{ "TC-3", tc3_demo_keys },
+	{ "TC-84", tc84_not_ready_repeated },
+	{ "TC-109", tc109_fetch_decision },
+	{ "TC-110", tc110_held },
+	{ "TC-111", tc111_held_lost_last_ack },
+	{ "TC-106", tc106_announced_payload },
+#if NTL_MAX_PAYLOAD >= 65535
+	{ "TC-94", tc94_largest_payload },
+#endif
+	{ "TC-81", tc81_handler_once },
+	{ "TC-85", tc85_not_ready_limit },
+	{ "TC-86", tc86_numbers },
+	{ "TC-103", tc103_api },
+	{ "TC-95(c)", tc95c_n_draw_fails },
+	{ "TC-98", tc98_ack_other_exchange },
+	{ "TC-99", tc99_fetched_other_exchange },
+	{ "TC-100", tc100_last_ack_other_payload },
+	{ "AD (REQ-M-2)", tc_ad },
+	{ "TC-9 (1.0.0)", tc9_700 },
+	{ "TC-10 (1.0.0)", tc10_700 },
+	{ "TC-11 (1.0.0)", tc11_700 },
+	{ "TC-12 (1.0.0)", tc12_700 },
+	{ "TC-13 (1.0.0)", tc13_700 },
+	{ "TC-15 (1.0.0)", tc15_700 },
+	{ "TC-19 (1.0.0)", tc19_700 },
+	{ "TC-22 (1.0.0)", tc22s_700 },
+	{ "TC-23 (1.0.0)", tc23_700 },
+	{ "TC-23 (session) (1.0.0)", tc23s_700 },
+	{ "TC-24 (1.0.0)", tc24r_700 },
+	{ "REQ-S-6 (1.0.0)", reqs6_700 },
+	{ "REQ-K-2 (1.0.0)", reqk2_700 },
+	{ "TC-28 (1.0.0)", tc28_700 },
+	{ "TC-29 (1.0.0)", tc29_700 },
+	{ "TC-30 (1.0.0)", tc30_700 },
+	{ "TC-32 (1.0.0)", tc32_700 },
+	{ "TC-33 (1.0.0)", tc33_700 },
+	{ "TC-35 (1.0.0)", tc35_700 },
+	{ "TC-39 (1.0.0)", tc39_700 },
+	{ "TC-40 (1.0.0)", tc40_700 },
+	{ "TC-41 (1.0.0)", tc41_154 },
+	{ "TC-42 (1.0.0)", tc42_154 },
+	{ "TC-43 (1.0.0)", tc43_154 },
+	{ "TC-44 (1.0.0)", tc44_154 },
+	{ "TC-45 (1.0.0)", tc45_154 },
+	{ "TC-46 (1.0.0)", tc46_154 },
+	{ "TC-47 (1.0.0)", tc47_154 },
+	{ "TC-48 (1.0.0)", tc48_154 },
+	{ "TC-49 (1.0.0)", tc49_154 },
+	{ "TC-50 (1.0.0)", tc50_154 },
+	{ "TC-52 (1.0.0)", tc52_700 },
+	{ "TC-53 (1.0.0)", tc53_700 },
+	{ "TC-54 (1.0.0)", tc54_700 },
+	{ "TC-55 (1.0.0)", tc55_700 },
+	{ "TC-56 (1.0.0)", tc56_154 },
+	{ "V6 (1.0.0)", tc_v6zero_700 },
+	{ "TC-62 (1.0.0)", tc62_700 },
+	{ "TC-63 (1.0.0)", tc63_700 },
+	{ "TC-64 (1.0.0)", tc64_700 },
+	{ "TC-97", tc97_700 },
+	{ "TC-79", tc79_700 },
+	{ "TC-96", tc96_700 },
+#if defined(NTL_TEST_TC105)
+	{ "TC-105", tc105_700 },
+#endif
+};
+
+const ntl_vector_t *ntl_vectors_table(size_t *count)
+{
+	if (count != NULL) {
+		*count = sizeof(g_table) / sizeof(g_table[0]);
+	}
+	return g_table;
+}
+
+int ntl_vector_run(const char *name)
+{
+	size_t count = 0;
+	const ntl_vector_t *t = ntl_vectors_table(&count);
+
+	g_fail = NULL;
+	if (name == NULL) {
+		g_fail = "no test name";
+		return -2;
+	}
+	for (size_t i = 0; i < count; i++) {
+		if (strcmp(t[i].name, name) == 0) {
+			return t[i].fn();
+		}
+	}
+	g_fail = "no such test";
+	return -2;
+}

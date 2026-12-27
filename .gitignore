@@ -1,0 +1,23 @@
+# toolkits (compilers, SDKs, provers): see doc/toolchain.md
+/toolchain/
+
+# build output
+build/
+**/build/
+twister-out*/
+sdkconfig
+sdkconfig.old
+*.apk
+*.log
+__pycache__/
+
+# test identities and keys made for the bench
+bench/
+
+# local settings
+local.properties
+.gradle/
+.kotlin/
+.idea/
+*.iml
+.DS_Store

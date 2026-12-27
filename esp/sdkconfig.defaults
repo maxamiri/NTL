@@ -1,0 +1,13 @@
+# NTL firmware, ESP32-C6 — the defaults common to both roles.
+# Build (doc/building.md):
+#   tools/build.sh esp wired
+#
+# The values of tools/probe154.
+CONFIG_IDF_TARGET="esp32c6"
+CONFIG_IEEE802154_ENABLED=y
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_FREERTOS_HZ=1000
+# the main task derives the peer keys at boot (app_keys_cache_peers) with the
+# PSA P-256 ECDH: 8192 bytes (the ESP-IDF default is 3584)
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192

@@ -1,0 +1,11 @@
+model|lemma|reuse lemmas before it
+registry|plat_one_per_step|plat_monotone
+registry|reg_apply_auth|plat_monotone
+registry|reg_two_changes_same_step|plat_monotone
+registry|reg_order|plat_monotone
+registry|reg_no_repeat|plat_monotone
+registry|reg_no_skip|plat_monotone
+registry|exec_holdback|plat_monotone
+have_once|have_from_accept|keys_secret
+have_once|data_accept_once_per_B|keys_secret,have_from_accept
+have_once|have_once|keys_secret,have_from_accept,data_accept_once_per_B

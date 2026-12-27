@@ -1,0 +1,3694 @@
+maude tool: 'maude'
+ checking version: 3.5.1. OK.
+ checking installation: OK.
+[Theory NTL] Theory loaded
+[Theory NTL] Theory translated
+[Theory NTL] Derivation checks started
+[Theory NTL] Derivation checks ended
+[Theory NTL] Theory closed
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Step 2 (Max 5)
+[Saturating Sources] Done
+theory NTL
+
+begin
+
+// Function signature and definition of the equational theory E
+
+builtins: diffie-hellman
+functions: aead/4, aead_open/4, fst/1, h/1, hkdf/2, lbl_bw/0, lbl_wb/0,
+           len/1, mac/2, pair/2, snd/1
+equations:
+    aead_open(aead(m, ad, k, n), ad, k, n) = m,
+    fst(<x.1, x.2>) = x.1,
+    snd(<x.1, x.2>) = x.2
+
+rule (modulo E) RegW:
+   [ Fr( ~d ), Fr( ~ltkw ), Fr( ~kbc ) ]
+  -->
+   [
+   !Wired( ~d, 'g'^~ltkw ), !WiredLtk( ~d, ~ltkw ), !BcKey( ~d, ~kbc ),
+   Out( <~d, 'g'^~ltkw> )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RegB:
+   [ Fr( ~b ), Fr( ~ltkb ) ]
+  -->
+   [
+   !Battery( ~b, 'g'^~ltkb ), !BatteryLtk( ~b, ~ltkb ),
+   Out( <~b, 'g'^~ltkb> )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Plat_offer:
+   [ !Battery( b, pkb ), Fr( ~p ), In( mn ) ]
+  --[ POffer( b, mn, ~p ) ]->
+   [ !Offer( b, mn, ~p ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RevW:
+   [ !WiredLtk( d, ltk ) ] --[ RevealWired( d ) ]-> [ Out( ltk ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RevB:
+   [ !BatteryLtk( b, ltk ) ] --[ RevealBattery( b ) ]-> [ Out( ltk ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RevBc:
+   [ !BcKey( d, k ) ] --[ RevealBc( d ) ]-> [ Out( k ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) W_bc:
+   [ !BcKey( d, k ), In( <t, pos> ) ]
+  --[ WBroadcast( d, t, pos ) ]->
+   [ Out( <'bc', d, t, pos, mac(k, <d, t, pos>)> ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) B_bc:
+   [
+   !Battery( b, pkb ), !BcKey( d, k ),
+   In( <'bc', d, t, pos, mac(k, <d, t, pos>)> )
+   ]
+  --[ BAcceptBc( b, d, t, pos ) ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) W_1:
+   [ !BcKey( d, k ), Fr( ~w ), Fr( ~tid ) ]
+  --[ WNonce( ~tid, d, ~w ) ]->
+   [
+   W_wait( ~tid, d, ~w ),
+   Out( <'nonce', 'v1', d, ~w, mac(k, <'04', 'v1', d, ~w>)> )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) B_1:
+   [
+   !Battery( b, pkb ), !BatteryLtk( b, ltkb ), !Wired( d, pkw ),
+   !BcKey( d, k ), In( <'nonce', 'v1', d, w, mac(k, <'04', 'v1', d, w>)> ),
+   In( rv ), Fr( ~bn ), Fr( ~m ), Fr( ~tid )
+   ]
+  --[
+  BAcceptNonce( ~tid, b, d, w ), BSendData( ~tid, b, d, rv, ~m, w, ~bn ),
+  UseK( d, b, hkdf(pkw^ltkb, lbl_bw), ~bn ),
+  SealB( d, b, hkdf(pkw^ltkb, lbl_bw), ~bn )
+  ]->
+   [
+   B_wait( ~tid, b, d, ~m, w, ~bn ),
+   Out( <'data', b, rv, ~bn, len(~m), 
+         aead(~m, <'01', b, rv, d, w, len(~m)>, hkdf(pkw^ltkb, lbl_bw), ~bn)>
+   )
+   ]
+
+  /*
+  rule (modulo AC) B_1:
+     [
+     !Battery( b, pkb ), !BatteryLtk( b, ltkb ), !Wired( d, pkw ),
+     !BcKey( d, k ), In( <'nonce', 'v1', d, w, mac(k, <'04', 'v1', d, w>)> ),
+     In( rv ), Fr( ~bn ), Fr( ~m ), Fr( ~tid )
+     ]
+    --[
+    BAcceptNonce( ~tid, b, d, w ), BSendData( ~tid, b, d, rv, ~m, w, ~bn ),
+    UseK( d, b, hkdf(z, lbl_bw), ~bn ), SealB( d, b, hkdf(z, lbl_bw), ~bn )
+    ]->
+     [
+     B_wait( ~tid, b, d, ~m, w, ~bn ),
+     Out( <'data', b, rv, ~bn, len(~m), 
+           aead(~m, <'01', b, rv, d, w, len(~m)>, hkdf(z, lbl_bw), ~bn)>
+     )
+     ]
+    variants (modulo AC)
+     1. ltkb  = ltkb.21
+        pkw   = pkw.23
+        z     = pkw.23^ltkb.21
+    
+     2. ltkb  = ltkb.29
+        pkw   = z.39^inv(ltkb.29)
+        z     = z.39
+    
+     3. ltkb  = ltkb.64
+        pkw   = x.119^x.120
+        z     = x.119^(ltkb.64*x.120)
+    
+     4. ltkb  = ltkb.66
+        pkw   = x.123^inv((ltkb.66*x.124))
+        z     = x.123^inv(x.124)
+    
+     5. ltkb  = ltkb.66
+        pkw   = x.123^(x.124*inv(ltkb.66))
+        z     = x.123^x.124
+    
+     6. ltkb  = ltkb.67
+        pkw   = x.124^(x.125*inv((ltkb.67*x.126)))
+        z     = x.124^(x.125*inv(x.126))
+    
+     7. ltkb  = inv(x.22)
+        pkw   = x.24^inv(x.25)
+        z     = x.24^inv((x.22*x.25))
+    
+     8. ltkb  = inv(x.22)
+        pkw   = x.24^(x.22*x.25)
+        z     = x.24^x.25
+    
+     9. ltkb  = inv(x.23)
+        pkw   = x.25^(x.26*inv(x.27))
+        z     = x.25^(x.26*inv((x.23*x.27)))
+    
+    10. ltkb  = inv(x.28)
+        pkw   = z.23^x.28
+        z     = z.23
+    
+    11. ltkb  = inv((x.22*x.23))
+        pkw   = x.25^x.23
+        z     = x.25^inv(x.22)
+    
+    12. ltkb  = inv((x.23*x.24))
+        pkw   = x.26^(x.23*x.27)
+        z     = x.26^(x.27*inv(x.24))
+    
+    13. ltkb  = inv((x.23*x.24))
+        pkw   = x.26^(x.23*inv(x.27))
+        z     = x.26^inv((x.24*x.27))
+    
+    14. ltkb  = inv((x.24*x.25))
+        pkw   = x.27^(x.24*x.28*inv(x.29))
+        z     = x.27^(x.28*inv((x.25*x.29)))
+    
+    15. ltkb  = one
+        pkw   = pkw.19
+        z     = pkw.19
+    
+    16. ltkb  = (x.22*x.23)
+        pkw   = x.25^inv(x.22)
+        z     = x.25^x.23
+    
+    17. ltkb  = (x.22*inv(x.23))
+        pkw   = x.25^x.23
+        z     = x.25^x.22
+    
+    18. ltkb  = (x.23*x.24)
+        pkw   = x.26^inv((x.23*x.27))
+        z     = x.26^(x.24*inv(x.27))
+    
+    19. ltkb  = (x.23*x.24)
+        pkw   = x.26^(x.27*inv(x.23))
+        z     = x.26^(x.24*x.27)
+    
+    20. ltkb  = (x.23*x.24*inv(x.25))
+        pkw   = x.27^(x.25*inv(x.23))
+        z     = x.27^x.24
+    
+    21. ltkb  = (x.23*inv(x.24))
+        pkw   = x.26^inv(x.27)
+        z     = x.26^(x.23*inv((x.24*x.27)))
+    
+    22. ltkb  = (x.23*inv(x.24))
+        pkw   = x.26^inv((x.23*x.27))
+        z     = x.26^inv((x.24*x.27))
+    
+    23. ltkb  = (x.23*inv(x.24))
+        pkw   = x.26^(x.24*x.27)
+        z     = x.26^(x.23*x.27)
+    
+    24. ltkb  = (x.23*inv(x.24))
+        pkw   = x.26^(x.24*x.27*inv(x.23))
+        z     = x.26^x.27
+    
+    25. ltkb  = (x.23*inv(x.24))
+        pkw   = x.26^(x.24*inv((x.23*x.27)))
+        z     = x.26^inv(x.27)
+    
+    26. ltkb  = (x.23*inv((x.24*x.25)))
+        pkw   = x.27^x.25
+        z     = x.27^(x.23*inv(x.24))
+    
+    27. ltkb  = (x.23*inv((x.24*x.25)))
+        pkw   = x.27^(x.25*inv(x.23))
+        z     = x.27^inv(x.24)
+    
+    28. ltkb  = (x.24*x.25)
+        pkw   = x.27^(x.28*inv((x.24*x.29)))
+        z     = x.27^(x.25*x.28*inv(x.29))
+    
+    29. ltkb  = (x.24*x.25*inv(x.26))
+        pkw   = x.28^inv((x.25*x.29))
+        z     = x.28^(x.24*inv((x.26*x.29)))
+    
+    30. ltkb  = (x.24*x.25*inv(x.26))
+        pkw   = x.28^(x.26*x.29*inv(x.24))
+        z     = x.28^(x.25*x.29)
+    
+    31. ltkb  = (x.24*x.25*inv(x.26))
+        pkw   = x.28^(x.26*inv((x.24*x.29)))
+        z     = x.28^(x.25*inv(x.29))
+    
+    32. ltkb  = (x.24*x.25*inv((x.26*x.27)))
+        pkw   = x.29^(x.27*inv(x.25))
+        z     = x.29^(x.24*inv(x.26))
+    
+    33. ltkb  = (x.24*inv(x.25))
+        pkw   = x.27^(x.25*x.28*inv((x.24*x.29)))
+        z     = x.27^(x.28*inv(x.29))
+    
+    34. ltkb  = (x.24*inv(x.25))
+        pkw   = x.27^(x.28*inv(x.29))
+        z     = x.27^(x.24*x.28*inv((x.25*x.29)))
+    
+    35. ltkb  = (x.24*inv(x.25))
+        pkw   = x.27^(x.28*inv((x.24*x.29)))
+        z     = x.27^(x.28*inv((x.25*x.29)))
+    
+    36. ltkb  = (x.24*inv((x.25*x.26)))
+        pkw   = x.28^(x.25*x.29)
+        z     = x.28^(x.24*x.29*inv(x.26))
+    
+    37. ltkb  = (x.24*inv((x.25*x.26)))
+        pkw   = x.28^(x.25*x.29*inv(x.24))
+        z     = x.28^(x.29*inv(x.26))
+    
+    38. ltkb  = (x.24*inv((x.25*x.26)))
+        pkw   = x.28^(x.25*inv(x.29))
+        z     = x.28^(x.24*inv((x.26*x.29)))
+    
+    39. ltkb  = (x.24*inv((x.25*x.26)))
+        pkw   = x.28^(x.25*inv((x.24*x.29)))
+        z     = x.28^inv((x.26*x.29))
+    
+    40. ltkb  = (x.25*x.26*inv(x.27))
+        pkw   = x.29^(x.27*x.30*inv((x.25*x.31)))
+        z     = x.29^(x.26*x.30*inv(x.31))
+    
+    41. ltkb  = (x.25*x.26*inv(x.27))
+        pkw   = x.29^(x.30*inv((x.25*x.31)))
+        z     = x.29^(x.26*x.30*inv((x.27*x.31)))
+    
+    42. ltkb  = (x.25*x.26*inv((x.27*x.28)))
+        pkw   = x.30^(x.27*x.31*inv(x.25))
+        z     = x.30^(x.26*x.31*inv(x.28))
+    
+    43. ltkb  = (x.25*x.26*inv((x.27*x.28)))
+        pkw   = x.30^(x.27*inv((x.25*x.31)))
+        z     = x.30^(x.26*inv((x.28*x.31)))
+    
+    44. ltkb  = (x.25*inv((x.26*x.27)))
+        pkw   = x.29^(x.26*x.30*inv(x.31))
+        z     = x.29^(x.25*x.30*inv((x.27*x.31)))
+    
+    45. ltkb  = (x.25*inv((x.26*x.27)))
+        pkw   = x.29^(x.26*x.30*inv((x.25*x.31)))
+        z     = x.29^(x.30*inv((x.27*x.31)))
+    
+    46. ltkb  = (x.26*x.27*inv((x.28*x.29)))
+        pkw   = x.31^(x.28*x.32*inv((x.26*x.33)))
+        z     = x.31^(x.27*x.32*inv((x.29*x.33)))
+    
+    47. ltkb  = (x.29*inv(x.30))
+        pkw   = z.24^(x.30*inv(x.29))
+        z     = z.24
+    
+    48. pkw   = DH_neutral
+        z     = DH_neutral
+  */
+
+rule (modulo E) W_2_none:
+   [
+   W_wait( ~tid, d, ~w ), !Battery( b, pkb ), !WiredLtk( d, ltk ),
+   In( <'data', b, rv, n, l, 
+        aead(m, <'01', b, rv, d, ~w, l>, hkdf(pkb^ltk, lbl_bw), n)>
+   )
+   ]
+  --[
+  WAccept( ~tid, d, b, rv, m, ~w, n ), WAck( ~tid, d, b, m, ~w, n, '0' ),
+  UseK( d, b, hkdf(pkb^ltk, lbl_wb), n ),
+  SealW( d, b, hkdf(pkb^ltk, lbl_wb), n )
+  ]->
+   [
+   Out( <'ack', '0', 
+         aead('e', <'02', d, ~w, h(m), '0'>, hkdf(pkb^ltk, lbl_wb), n)>
+   )
+   ]
+
+  /*
+  rule (modulo AC) W_2_none:
+     [
+     W_wait( ~tid, d, ~w ), !Battery( b, pkb ), !WiredLtk( d, ltk ),
+     In( <'data', b, rv, n, l, 
+          aead(m, <'01', b, rv, d, ~w, l>, hkdf(z, lbl_bw), n)>
+     )
+     ]
+    --[
+    WAccept( ~tid, d, b, rv, m, ~w, n ), WAck( ~tid, d, b, m, ~w, n, '0' ),
+    UseK( d, b, hkdf(z, lbl_wb), n ), SealW( d, b, hkdf(z, lbl_wb), n )
+    ]->
+     [
+     Out( <'ack', '0', aead('e', <'02', d, ~w, h(m), '0'>, hkdf(z, lbl_wb), n)
+          >
+     )
+     ]
+    variants (modulo AC)
+     1. ltk   = ltk.18
+        pkb   = pkb.21
+        z     = pkb.21^ltk.18
+    
+     2. ltk   = ltk.22
+        pkb   = z.29^inv(ltk.22)
+        z     = z.29
+    
+     3. ltk   = ltk.76
+        pkb   = x.144^x.145
+        z     = x.144^(ltk.76*x.145)
+    
+     4. ltk   = ltk.79
+        pkb   = x.150^inv((ltk.79*x.151))
+        z     = x.150^inv(x.151)
+    
+     5. ltk   = ltk.79
+        pkb   = x.150^(x.151*inv(ltk.79))
+        z     = x.150^x.151
+    
+     6. ltk   = ltk.80
+        pkb   = x.151^(x.152*inv((ltk.80*x.153)))
+        z     = x.151^(x.152*inv(x.153))
+    
+     7. ltk   = inv(x.19)
+        pkb   = x.22^inv(x.23)
+        z     = x.22^inv((x.19*x.23))
+    
+     8. ltk   = inv(x.19)
+        pkb   = x.22^(x.19*x.23)
+        z     = x.22^x.23
+    
+     9. ltk   = inv(x.20)
+        pkb   = x.23^(x.24*inv(x.25))
+        z     = x.23^(x.24*inv((x.20*x.25)))
+    
+    10. ltk   = inv(x.66)
+        pkb   = z.40^x.66
+        z     = z.40
+    
+    11. ltk   = inv((x.19*x.20))
+        pkb   = x.23^x.20
+        z     = x.23^inv(x.19)
+    
+    12. ltk   = inv((x.20*x.21))
+        pkb   = x.24^(x.20*x.25)
+        z     = x.24^(x.25*inv(x.21))
+    
+    13. ltk   = inv((x.20*x.21))
+        pkb   = x.24^(x.20*inv(x.25))
+        z     = x.24^inv((x.21*x.25))
+    
+    14. ltk   = inv((x.21*x.22))
+        pkb   = x.25^(x.21*x.26*inv(x.27))
+        z     = x.25^(x.26*inv((x.22*x.27)))
+    
+    15. ltk   = one
+        pkb   = pkb.15
+        z     = pkb.15
+    
+    16. ltk   = (x.19*x.20)
+        pkb   = x.23^inv(x.19)
+        z     = x.23^x.20
+    
+    17. ltk   = (x.19*inv(x.20))
+        pkb   = x.23^x.20
+        z     = x.23^x.19
+    
+    18. ltk   = (x.20*x.21)
+        pkb   = x.24^inv((x.20*x.25))
+        z     = x.24^(x.21*inv(x.25))
+    
+    19. ltk   = (x.20*x.21)
+        pkb   = x.24^(x.25*inv(x.20))
+        z     = x.24^(x.21*x.25)
+    
+    20. ltk   = (x.20*x.21*inv(x.22))
+        pkb   = x.25^(x.22*inv(x.20))
+        z     = x.25^x.21
+    
+    21. ltk   = (x.20*inv(x.21))
+        pkb   = x.24^inv(x.25)
+        z     = x.24^(x.20*inv((x.21*x.25)))
+    
+    22. ltk   = (x.20*inv(x.21))
+        pkb   = x.24^inv((x.20*x.25))
+        z     = x.24^inv((x.21*x.25))
+    
+    23. ltk   = (x.20*inv(x.21))
+        pkb   = x.24^(x.21*x.25)
+        z     = x.24^(x.20*x.25)
+    
+    24. ltk   = (x.20*inv(x.21))
+        pkb   = x.24^(x.21*x.25*inv(x.20))
+        z     = x.24^x.25
+    
+    25. ltk   = (x.20*inv(x.21))
+        pkb   = x.24^(x.21*inv((x.20*x.25)))
+        z     = x.24^inv(x.25)
+    
+    26. ltk   = (x.20*inv((x.21*x.22)))
+        pkb   = x.25^x.22
+        z     = x.25^(x.20*inv(x.21))
+    
+    27. ltk   = (x.20*inv((x.21*x.22)))
+        pkb   = x.25^(x.22*inv(x.20))
+        z     = x.25^inv(x.21)
+    
+    28. ltk   = (x.21*x.22)
+        pkb   = x.25^(x.26*inv((x.21*x.27)))
+        z     = x.25^(x.22*x.26*inv(x.27))
+    
+    29. ltk   = (x.21*x.22*inv(x.23))
+        pkb   = x.26^inv((x.22*x.27))
+        z     = x.26^(x.21*inv((x.23*x.27)))
+    
+    30. ltk   = (x.21*x.22*inv(x.23))
+        pkb   = x.26^(x.23*x.27*inv(x.21))
+        z     = x.26^(x.22*x.27)
+    
+    31. ltk   = (x.21*x.22*inv(x.23))
+        pkb   = x.26^(x.23*inv((x.21*x.27)))
+        z     = x.26^(x.22*inv(x.27))
+    
+    32. ltk   = (x.21*x.22*inv((x.23*x.24)))
+        pkb   = x.27^(x.24*inv(x.22))
+        z     = x.27^(x.21*inv(x.23))
+    
+    33. ltk   = (x.21*inv(x.22))
+        pkb   = x.25^(x.22*x.26*inv((x.21*x.27)))
+        z     = x.25^(x.26*inv(x.27))
+    
+    34. ltk   = (x.21*inv(x.22))
+        pkb   = x.25^(x.26*inv(x.27))
+        z     = x.25^(x.21*x.26*inv((x.22*x.27)))
+    
+    35. ltk   = (x.21*inv(x.22))
+        pkb   = x.25^(x.26*inv((x.21*x.27)))
+        z     = x.25^(x.26*inv((x.22*x.27)))
+    
+    36. ltk   = (x.21*inv((x.22*x.23)))
+        pkb   = x.26^(x.22*x.27)
+        z     = x.26^(x.21*x.27*inv(x.23))
+    
+    37. ltk   = (x.21*inv((x.22*x.23)))
+        pkb   = x.26^(x.22*x.27*inv(x.21))
+        z     = x.26^(x.27*inv(x.23))
+    
+    38. ltk   = (x.21*inv((x.22*x.23)))
+        pkb   = x.26^(x.22*inv(x.27))
+        z     = x.26^(x.21*inv((x.23*x.27)))
+    
+    39. ltk   = (x.21*inv((x.22*x.23)))
+        pkb   = x.26^(x.22*inv((x.21*x.27)))
+        z     = x.26^inv((x.23*x.27))
+    
+    40. ltk   = (x.22*x.23*inv(x.24))
+        pkb   = x.27^(x.24*x.28*inv((x.22*x.29)))
+        z     = x.27^(x.23*x.28*inv(x.29))
+    
+    41. ltk   = (x.22*x.23*inv(x.24))
+        pkb   = x.27^(x.28*inv((x.22*x.29)))
+        z     = x.27^(x.23*x.28*inv((x.24*x.29)))
+    
+    42. ltk   = (x.22*x.23*inv((x.24*x.25)))
+        pkb   = x.28^(x.24*x.29*inv(x.22))
+        z     = x.28^(x.23*x.29*inv(x.25))
+    
+    43. ltk   = (x.22*x.23*inv((x.24*x.25)))
+        pkb   = x.28^(x.24*inv((x.22*x.29)))
+        z     = x.28^(x.23*inv((x.25*x.29)))
+    
+    44. ltk   = (x.22*inv((x.23*x.24)))
+        pkb   = x.27^(x.23*x.28*inv(x.29))
+        z     = x.27^(x.22*x.28*inv((x.24*x.29)))
+    
+    45. ltk   = (x.22*inv((x.23*x.24)))
+        pkb   = x.27^(x.23*x.28*inv((x.22*x.29)))
+        z     = x.27^(x.28*inv((x.24*x.29)))
+    
+    46. ltk   = (x.23*x.24*inv((x.25*x.26)))
+        pkb   = x.29^(x.25*x.30*inv((x.23*x.31)))
+        z     = x.29^(x.24*x.30*inv((x.26*x.31)))
+    
+    47. ltk   = (x.67*inv(x.68))
+        pkb   = z.41^(x.68*inv(x.67))
+        z     = z.41
+    
+    48. pkb   = DH_neutral
+        z     = DH_neutral
+  */
+
+rule (modulo E) W_2_offer:
+   [
+   W_wait( ~tid, d, ~w ), !Battery( b, pkb ), !WiredLtk( d, ltk ),
+   !Offer( b, mn, p ),
+   In( <'data', b, rv, n, l, 
+        aead(m, <'01', b, rv, d, ~w, l>, hkdf(pkb^ltk, lbl_bw), n)>
+   )
+   ]
+  --[
+  WAccept( ~tid, d, b, rv, m, ~w, n ), WAck( ~tid, d, b, m, ~w, n, mn ),
+  WOffer( ~tid, d, b, n, mn, p ), UseK( d, b, hkdf(pkb^ltk, lbl_wb), n ),
+  SealW( d, b, hkdf(pkb^ltk, lbl_wb), n )
+  ]->
+   [
+   Out( <'ack', mn, 
+         aead('e', <'02', d, ~w, h(m), mn>, hkdf(pkb^ltk, lbl_wb), n)>
+   ),
+   W_fetch( ~tid, d, b, n, mn, p ), !W_fi( ~tid, d, b, n, mn )
+   ]
+
+  /*
+  rule (modulo AC) W_2_offer:
+     [
+     W_wait( ~tid, d, ~w ), !Battery( b, pkb ), !WiredLtk( d, ltk ),
+     !Offer( b, mn, p ),
+     In( <'data', b, rv, n, l, 
+          aead(m, <'01', b, rv, d, ~w, l>, hkdf(z, lbl_bw), n)>
+     )
+     ]
+    --[
+    WAccept( ~tid, d, b, rv, m, ~w, n ), WAck( ~tid, d, b, m, ~w, n, mn ),
+    WOffer( ~tid, d, b, n, mn, p ), UseK( d, b, hkdf(z, lbl_wb), n ),
+    SealW( d, b, hkdf(z, lbl_wb), n )
+    ]->
+     [
+     Out( <'ack', mn, aead('e', <'02', d, ~w, h(m), mn>, hkdf(z, lbl_wb), n)>
+     ),
+     W_fetch( ~tid, d, b, n, mn, p ), !W_fi( ~tid, d, b, n, mn )
+     ]
+    variants (modulo AC)
+     1. ltk   = ltk.22
+        pkb   = pkb.27
+        z     = pkb.27^ltk.22
+    
+     2. ltk   = ltk.26
+        pkb   = z.35^inv(ltk.26)
+        z     = z.35
+    
+     3. ltk   = ltk.70
+        pkb   = x.132^x.133
+        z     = x.132^(ltk.70*x.133)
+    
+     4. ltk   = ltk.75
+        pkb   = x.142^inv((ltk.75*x.143))
+        z     = x.142^inv(x.143)
+    
+     5. ltk   = ltk.75
+        pkb   = x.142^(x.143*inv(ltk.75))
+        z     = x.142^x.143
+    
+     6. ltk   = ltk.76
+        pkb   = x.143^(x.144*inv((ltk.76*x.145)))
+        z     = x.143^(x.144*inv(x.145))
+    
+     7. ltk   = inv(x.23)
+        pkb   = x.28^inv(x.29)
+        z     = x.28^inv((x.23*x.29))
+    
+     8. ltk   = inv(x.23)
+        pkb   = x.28^(x.23*x.29)
+        z     = x.28^x.29
+    
+     9. ltk   = inv(x.24)
+        pkb   = x.29^(x.30*inv(x.31))
+        z     = x.29^(x.30*inv((x.24*x.31)))
+    
+    10. ltk   = inv(x.50)
+        pkb   = z.33^x.50
+        z     = z.33
+    
+    11. ltk   = inv((x.23*x.24))
+        pkb   = x.29^x.24
+        z     = x.29^inv(x.23)
+    
+    12. ltk   = inv((x.24*x.25))
+        pkb   = x.30^(x.24*x.31)
+        z     = x.30^(x.31*inv(x.25))
+    
+    13. ltk   = inv((x.24*x.25))
+        pkb   = x.30^(x.24*inv(x.31))
+        z     = x.30^inv((x.25*x.31))
+    
+    14. ltk   = inv((x.25*x.26))
+        pkb   = x.31^(x.25*x.32*inv(x.33))
+        z     = x.31^(x.32*inv((x.26*x.33)))
+    
+    15. ltk   = one
+        pkb   = pkb.17
+        z     = pkb.17
+    
+    16. ltk   = (x.23*x.24)
+        pkb   = x.29^inv(x.23)
+        z     = x.29^x.24
+    
+    17. ltk   = (x.23*inv(x.24))
+        pkb   = x.29^x.24
+        z     = x.29^x.23
+    
+    18. ltk   = (x.24*x.25)
+        pkb   = x.30^inv((x.24*x.31))
+        z     = x.30^(x.25*inv(x.31))
+    
+    19. ltk   = (x.24*x.25)
+        pkb   = x.30^(x.31*inv(x.24))
+        z     = x.30^(x.25*x.31)
+    
+    20. ltk   = (x.24*x.25*inv(x.26))
+        pkb   = x.31^(x.26*inv(x.24))
+        z     = x.31^x.25
+    
+    21. ltk   = (x.24*inv(x.25))
+        pkb   = x.30^inv(x.31)
+        z     = x.30^(x.24*inv((x.25*x.31)))
+    
+    22. ltk   = (x.24*inv(x.25))
+        pkb   = x.30^inv((x.24*x.31))
+        z     = x.30^inv((x.25*x.31))
+    
+    23. ltk   = (x.24*inv(x.25))
+        pkb   = x.30^(x.25*x.31)
+        z     = x.30^(x.24*x.31)
+    
+    24. ltk   = (x.24*inv(x.25))
+        pkb   = x.30^(x.25*x.31*inv(x.24))
+        z     = x.30^x.31
+    
+    25. ltk   = (x.24*inv(x.25))
+        pkb   = x.30^(x.25*inv((x.24*x.31)))
+        z     = x.30^inv(x.31)
+    
+    26. ltk   = (x.24*inv((x.25*x.26)))
+        pkb   = x.31^x.26
+        z     = x.31^(x.24*inv(x.25))
+    
+    27. ltk   = (x.24*inv((x.25*x.26)))
+        pkb   = x.31^(x.26*inv(x.24))
+        z     = x.31^inv(x.25)
+    
+    28. ltk   = (x.25*x.26)
+        pkb   = x.31^(x.32*inv((x.25*x.33)))
+        z     = x.31^(x.26*x.32*inv(x.33))
+    
+    29. ltk   = (x.25*x.26*inv(x.27))
+        pkb   = x.32^inv((x.26*x.33))
+        z     = x.32^(x.25*inv((x.27*x.33)))
+    
+    30. ltk   = (x.25*x.26*inv(x.27))
+        pkb   = x.32^(x.27*x.33*inv(x.25))
+        z     = x.32^(x.26*x.33)
+    
+    31. ltk   = (x.25*x.26*inv(x.27))
+        pkb   = x.32^(x.27*inv((x.25*x.33)))
+        z     = x.32^(x.26*inv(x.33))
+    
+    32. ltk   = (x.25*x.26*inv((x.27*x.28)))
+        pkb   = x.33^(x.28*inv(x.26))
+        z     = x.33^(x.25*inv(x.27))
+    
+    33. ltk   = (x.25*inv(x.26))
+        pkb   = x.31^(x.26*x.32*inv((x.25*x.33)))
+        z     = x.31^(x.32*inv(x.33))
+    
+    34. ltk   = (x.25*inv(x.26))
+        pkb   = x.31^(x.32*inv(x.33))
+        z     = x.31^(x.25*x.32*inv((x.26*x.33)))
+    
+    35. ltk   = (x.25*inv(x.26))
+        pkb   = x.31^(x.32*inv((x.25*x.33)))
+        z     = x.31^(x.32*inv((x.26*x.33)))
+    
+    36. ltk   = (x.25*inv((x.26*x.27)))
+        pkb   = x.32^(x.26*x.33)
+        z     = x.32^(x.25*x.33*inv(x.27))
+    
+    37. ltk   = (x.25*inv((x.26*x.27)))
+        pkb   = x.32^(x.26*x.33*inv(x.25))
+        z     = x.32^(x.33*inv(x.27))
+    
+    38. ltk   = (x.25*inv((x.26*x.27)))
+        pkb   = x.32^(x.26*inv(x.33))
+        z     = x.32^(x.25*inv((x.27*x.33)))
+    
+    39. ltk   = (x.25*inv((x.26*x.27)))
+        pkb   = x.32^(x.26*inv((x.25*x.33)))
+        z     = x.32^inv((x.27*x.33))
+    
+    40. ltk   = (x.26*x.27*inv(x.28))
+        pkb   = x.33^(x.28*x.34*inv((x.26*x.35)))
+        z     = x.33^(x.27*x.34*inv(x.35))
+    
+    41. ltk   = (x.26*x.27*inv(x.28))
+        pkb   = x.33^(x.34*inv((x.26*x.35)))
+        z     = x.33^(x.27*x.34*inv((x.28*x.35)))
+    
+    42. ltk   = (x.26*x.27*inv((x.28*x.29)))
+        pkb   = x.34^(x.28*x.35*inv(x.26))
+        z     = x.34^(x.27*x.35*inv(x.29))
+    
+    43. ltk   = (x.26*x.27*inv((x.28*x.29)))
+        pkb   = x.34^(x.28*inv((x.26*x.35)))
+        z     = x.34^(x.27*inv((x.29*x.35)))
+    
+    44. ltk   = (x.26*inv((x.27*x.28)))
+        pkb   = x.33^(x.27*x.34*inv(x.35))
+        z     = x.33^(x.26*x.34*inv((x.28*x.35)))
+    
+    45. ltk   = (x.26*inv((x.27*x.28)))
+        pkb   = x.33^(x.27*x.34*inv((x.26*x.35)))
+        z     = x.33^(x.34*inv((x.28*x.35)))
+    
+    46. ltk   = (x.27*x.28*inv((x.29*x.30)))
+        pkb   = x.35^(x.29*x.36*inv((x.27*x.37)))
+        z     = x.35^(x.28*x.36*inv((x.30*x.37)))
+    
+    47. ltk   = (x.51*inv(x.52))
+        pkb   = z.34^(x.52*inv(x.51))
+        z     = z.34
+    
+    48. pkb   = DH_neutral
+        z     = DH_neutral
+  */
+
+rule (modulo E) B_2:
+   [
+   B_wait( ~tid, b, d, ~m, w, ~bn ), !Wired( d, pkw ),
+   !BatteryLtk( b, ltkb ),
+   In( <'ack', mn, 
+        aead('e', <'02', d, w, h(~m), mn>, hkdf(pkw^ltkb, lbl_wb), ~bn)>
+   )
+   ]
+  --[ BAcceptAck( ~tid, b, d, ~m, w, ~bn, mn ) ]->
+   [ B_fetch( ~tid, b, d, ~bn, mn ), !B_fi( ~tid, b, d, ~bn, mn ) ]
+
+  /*
+  rule (modulo AC) B_2:
+     [
+     B_wait( ~tid, b, d, ~m, w, ~bn ), !Wired( d, pkw ),
+     !BatteryLtk( b, ltkb ),
+     In( <'ack', mn, aead('e', <'02', d, w, h(~m), mn>, hkdf(z, lbl_wb), ~bn)>
+     )
+     ]
+    --[ BAcceptAck( ~tid, b, d, ~m, w, ~bn, mn ) ]->
+     [ B_fetch( ~tid, b, d, ~bn, mn ), !B_fi( ~tid, b, d, ~bn, mn ) ]
+    variants (modulo AC)
+     1. ltkb  = ltkb.17
+        pkw   = pkw.19
+        z     = pkw.19^ltkb.17
+    
+     2. ltkb  = ltkb.22
+        pkw   = z.29^inv(ltkb.22)
+        z     = z.29
+    
+     3. ltkb  = ltkb.32
+        pkw   = x.56^x.57
+        z     = x.56^(ltkb.32*x.57)
+    
+     4. ltkb  = ltkb.34
+        pkw   = x.60^inv((ltkb.34*x.61))
+        z     = x.60^inv(x.61)
+    
+     5. ltkb  = ltkb.34
+        pkw   = x.60^(x.61*inv(ltkb.34))
+        z     = x.60^x.61
+    
+     6. ltkb  = ltkb.35
+        pkw   = x.61^(x.62*inv((ltkb.35*x.63)))
+        z     = x.61^(x.62*inv(x.63))
+    
+     7. ltkb  = inv(x.18)
+        pkw   = x.20^inv(x.21)
+        z     = x.20^inv((x.18*x.21))
+    
+     8. ltkb  = inv(x.18)
+        pkw   = x.20^(x.18*x.21)
+        z     = x.20^x.21
+    
+     9. ltkb  = inv(x.19)
+        pkw   = x.21^(x.22*inv(x.23))
+        z     = x.21^(x.22*inv((x.19*x.23)))
+    
+    10. ltkb  = inv(x.20)
+        pkw   = z.17^x.20
+        z     = z.17
+    
+    11. ltkb  = inv((x.18*x.19))
+        pkw   = x.21^x.19
+        z     = x.21^inv(x.18)
+    
+    12. ltkb  = inv((x.19*x.20))
+        pkw   = x.22^(x.19*x.23)
+        z     = x.22^(x.23*inv(x.20))
+    
+    13. ltkb  = inv((x.19*x.20))
+        pkw   = x.22^(x.19*inv(x.23))
+        z     = x.22^inv((x.20*x.23))
+    
+    14. ltkb  = inv((x.20*x.21))
+        pkw   = x.23^(x.20*x.24*inv(x.25))
+        z     = x.23^(x.24*inv((x.21*x.25)))
+    
+    15. ltkb  = one
+        pkw   = pkw.15
+        z     = pkw.15
+    
+    16. ltkb  = (x.18*x.19)
+        pkw   = x.21^inv(x.18)
+        z     = x.21^x.19
+    
+    17. ltkb  = (x.18*inv(x.19))
+        pkw   = x.21^x.19
+        z     = x.21^x.18
+    
+    18. ltkb  = (x.19*x.20)
+        pkw   = x.22^inv((x.19*x.23))
+        z     = x.22^(x.20*inv(x.23))
+    
+    19. ltkb  = (x.19*x.20)
+        pkw   = x.22^(x.23*inv(x.19))
+        z     = x.22^(x.20*x.23)
+    
+    20. ltkb  = (x.19*x.20*inv(x.21))
+        pkw   = x.23^(x.21*inv(x.19))
+        z     = x.23^x.20
+    
+    21. ltkb  = (x.19*inv(x.20))
+        pkw   = x.22^inv(x.23)
+        z     = x.22^(x.19*inv((x.20*x.23)))
+    
+    22. ltkb  = (x.19*inv(x.20))
+        pkw   = x.22^inv((x.19*x.23))
+        z     = x.22^inv((x.20*x.23))
+    
+    23. ltkb  = (x.19*inv(x.20))
+        pkw   = x.22^(x.20*x.23)
+        z     = x.22^(x.19*x.23)
+    
+    24. ltkb  = (x.19*inv(x.20))
+        pkw   = x.22^(x.20*x.23*inv(x.19))
+        z     = x.22^x.23
+    
+    25. ltkb  = (x.19*inv(x.20))
+        pkw   = x.22^(x.20*inv((x.19*x.23)))
+        z     = x.22^inv(x.23)
+    
+    26. ltkb  = (x.19*inv((x.20*x.21)))
+        pkw   = x.23^x.21
+        z     = x.23^(x.19*inv(x.20))
+    
+    27. ltkb  = (x.19*inv((x.20*x.21)))
+        pkw   = x.23^(x.21*inv(x.19))
+        z     = x.23^inv(x.20)
+    
+    28. ltkb  = (x.20*x.21)
+        pkw   = x.23^(x.24*inv((x.20*x.25)))
+        z     = x.23^(x.21*x.24*inv(x.25))
+    
+    29. ltkb  = (x.20*x.21*inv(x.22))
+        pkw   = x.24^inv((x.21*x.25))
+        z     = x.24^(x.20*inv((x.22*x.25)))
+    
+    30. ltkb  = (x.20*x.21*inv(x.22))
+        pkw   = x.24^(x.22*x.25*inv(x.20))
+        z     = x.24^(x.21*x.25)
+    
+    31. ltkb  = (x.20*x.21*inv(x.22))
+        pkw   = x.24^(x.22*inv((x.20*x.25)))
+        z     = x.24^(x.21*inv(x.25))
+    
+    32. ltkb  = (x.20*x.21*inv((x.22*x.23)))
+        pkw   = x.25^(x.23*inv(x.21))
+        z     = x.25^(x.20*inv(x.22))
+    
+    33. ltkb  = (x.20*inv(x.21))
+        pkw   = x.23^(x.21*x.24*inv((x.20*x.25)))
+        z     = x.23^(x.24*inv(x.25))
+    
+    34. ltkb  = (x.20*inv(x.21))
+        pkw   = x.23^(x.24*inv(x.25))
+        z     = x.23^(x.20*x.24*inv((x.21*x.25)))
+    
+    35. ltkb  = (x.20*inv(x.21))
+        pkw   = x.23^(x.24*inv((x.20*x.25)))
+        z     = x.23^(x.24*inv((x.21*x.25)))
+    
+    36. ltkb  = (x.20*inv((x.21*x.22)))
+        pkw   = x.24^(x.21*x.25)
+        z     = x.24^(x.20*x.25*inv(x.22))
+    
+    37. ltkb  = (x.20*inv((x.21*x.22)))
+        pkw   = x.24^(x.21*x.25*inv(x.20))
+        z     = x.24^(x.25*inv(x.22))
+    
+    38. ltkb  = (x.20*inv((x.21*x.22)))
+        pkw   = x.24^(x.21*inv(x.25))
+        z     = x.24^(x.20*inv((x.22*x.25)))
+    
+    39. ltkb  = (x.20*inv((x.21*x.22)))
+        pkw   = x.24^(x.21*inv((x.20*x.25)))
+        z     = x.24^inv((x.22*x.25))
+    
+    40. ltkb  = (x.21*x.22*inv(x.23))
+        pkw   = x.25^(x.23*x.26*inv((x.21*x.27)))
+        z     = x.25^(x.22*x.26*inv(x.27))
+    
+    41. ltkb  = (x.21*x.22*inv(x.23))
+        pkw   = x.25^(x.26*inv((x.21*x.27)))
+        z     = x.25^(x.22*x.26*inv((x.23*x.27)))
+    
+    42. ltkb  = (x.21*x.22*inv((x.23*x.24)))
+        pkw   = x.26^(x.23*x.27*inv(x.21))
+        z     = x.26^(x.22*x.27*inv(x.24))
+    
+    43. ltkb  = (x.21*x.22*inv((x.23*x.24)))
+        pkw   = x.26^(x.23*inv((x.21*x.27)))
+        z     = x.26^(x.22*inv((x.24*x.27)))
+    
+    44. ltkb  = (x.21*inv(x.22))
+        pkw   = z.18^(x.22*inv(x.21))
+        z     = z.18
+    
+    45. ltkb  = (x.21*inv((x.22*x.23)))
+        pkw   = x.25^(x.22*x.26*inv(x.27))
+        z     = x.25^(x.21*x.26*inv((x.23*x.27)))
+    
+    46. ltkb  = (x.21*inv((x.22*x.23)))
+        pkw   = x.25^(x.22*x.26*inv((x.21*x.27)))
+        z     = x.25^(x.26*inv((x.23*x.27)))
+    
+    47. ltkb  = (x.22*x.23*inv((x.24*x.25)))
+        pkw   = x.27^(x.24*x.28*inv((x.22*x.29)))
+        z     = x.27^(x.23*x.28*inv((x.25*x.29)))
+    
+    48. pkw   = DH_neutral
+        z     = DH_neutral
+  */
+
+rule (modulo E) W_nr:
+   [
+   !W_fi( ~tid, d, b, n, mn ), !Battery( b, pkb ), !WiredLtk( d, ltk ),
+   Fr( ~nf )
+   ]
+  --[
+  WSendNR( ~tid, d, b, n, mn, ~nf ),
+  UseK( d, b, hkdf(pkb^ltk, lbl_wb), ~nf ),
+  SealW( d, b, hkdf(pkb^ltk, lbl_wb), ~nf )
+  ]->
+   [
+   Out( <'fd', ~nf, '0', 
+         aead('e', <'03', d, b, n, mn, '0'>, hkdf(pkb^ltk, lbl_wb), ~nf)>
+   )
+   ]
+
+  /*
+  rule (modulo AC) W_nr:
+     [
+     !W_fi( ~tid, d, b, n, mn ), !Battery( b, pkb ), !WiredLtk( d, ltk ),
+     Fr( ~nf )
+     ]
+    --[
+    WSendNR( ~tid, d, b, n, mn, ~nf ), UseK( d, b, hkdf(z, lbl_wb), ~nf ),
+    SealW( d, b, hkdf(z, lbl_wb), ~nf )
+    ]->
+     [
+     Out( <'fd', ~nf, '0', 
+           aead('e', <'03', d, b, n, mn, '0'>, hkdf(z, lbl_wb), ~nf)>
+     )
+     ]
+    variants (modulo AC)
+     1. ltk   = ltk.18
+        pkb   = pkb.21
+        z     = pkb.21^ltk.18
+    
+     2. ltk   = ltk.23
+        pkb   = z.31^inv(ltk.23)
+        z     = z.31
+    
+     3. ltk   = ltk.43
+        pkb   = x.79^x.80
+        z     = x.79^(ltk.43*x.80)
+    
+     4. ltk   = ltk.46
+        pkb   = x.85^inv((ltk.46*x.86))
+        z     = x.85^inv(x.86)
+    
+     5. ltk   = ltk.46
+        pkb   = x.85^(x.86*inv(ltk.46))
+        z     = x.85^x.86
+    
+     6. ltk   = ltk.47
+        pkb   = x.86^(x.87*inv((ltk.47*x.88)))
+        z     = x.86^(x.87*inv(x.88))
+    
+     7. ltk   = inv(x.19)
+        pkb   = x.22^inv(x.23)
+        z     = x.22^inv((x.19*x.23))
+    
+     8. ltk   = inv(x.19)
+        pkb   = x.22^(x.19*x.23)
+        z     = x.22^x.23
+    
+     9. ltk   = inv(x.20)
+        pkb   = x.23^(x.24*inv(x.25))
+        z     = x.23^(x.24*inv((x.20*x.25)))
+    
+    10. ltk   = inv(x.22)
+        pkb   = z.18^x.22
+        z     = z.18
+    
+    11. ltk   = inv((x.19*x.20))
+        pkb   = x.23^x.20
+        z     = x.23^inv(x.19)
+    
+    12. ltk   = inv((x.20*x.21))
+        pkb   = x.24^(x.20*x.25)
+        z     = x.24^(x.25*inv(x.21))
+    
+    13. ltk   = inv((x.20*x.21))
+        pkb   = x.24^(x.20*inv(x.25))
+        z     = x.24^inv((x.21*x.25))
+    
+    14. ltk   = inv((x.21*x.22))
+        pkb   = x.25^(x.21*x.26*inv(x.27))
+        z     = x.25^(x.26*inv((x.22*x.27)))
+    
+    15. ltk   = one
+        pkb   = pkb.15
+        z     = pkb.15
+    
+    16. ltk   = (x.19*x.20)
+        pkb   = x.23^inv(x.19)
+        z     = x.23^x.20
+    
+    17. ltk   = (x.19*inv(x.20))
+        pkb   = x.23^x.20
+        z     = x.23^x.19
+    
+    18. ltk   = (x.20*x.21)
+        pkb   = x.24^inv((x.20*x.25))
+        z     = x.24^(x.21*inv(x.25))
+    
+    19. ltk   = (x.20*x.21)
+        pkb   = x.24^(x.25*inv(x.20))
+        z     = x.24^(x.21*x.25)
+    
+    20. ltk   = (x.20*x.21*inv(x.22))
+        pkb   = x.25^(x.22*inv(x.20))
+        z     = x.25^x.21
+    
+    21. ltk   = (x.20*inv(x.21))
+        pkb   = x.24^inv(x.25)
+        z     = x.24^(x.20*inv((x.21*x.25)))
+    
+    22. ltk   = (x.20*inv(x.21))
+        pkb   = x.24^inv((x.20*x.25))
+        z     = x.24^inv((x.21*x.25))
+    
+    23. ltk   = (x.20*inv(x.21))
+        pkb   = x.24^(x.21*x.25)
+        z     = x.24^(x.20*x.25)
+    
+    24. ltk   = (x.20*inv(x.21))
+        pkb   = x.24^(x.21*x.25*inv(x.20))
+        z     = x.24^x.25
+    
+    25. ltk   = (x.20*inv(x.21))
+        pkb   = x.24^(x.21*inv((x.20*x.25)))
+        z     = x.24^inv(x.25)
+    
+    26. ltk   = (x.20*inv((x.21*x.22)))
+        pkb   = x.25^x.22
+        z     = x.25^(x.20*inv(x.21))
+    
+    27. ltk   = (x.20*inv((x.21*x.22)))
+        pkb   = x.25^(x.22*inv(x.20))
+        z     = x.25^inv(x.21)
+    
+    28. ltk   = (x.21*x.22)
+        pkb   = x.25^(x.26*inv((x.21*x.27)))
+        z     = x.25^(x.22*x.26*inv(x.27))
+    
+    29. ltk   = (x.21*x.22*inv(x.23))
+        pkb   = x.26^inv((x.22*x.27))
+        z     = x.26^(x.21*inv((x.23*x.27)))
+    
+    30. ltk   = (x.21*x.22*inv(x.23))
+        pkb   = x.26^(x.23*x.27*inv(x.21))
+        z     = x.26^(x.22*x.27)
+    
+    31. ltk   = (x.21*x.22*inv(x.23))
+        pkb   = x.26^(x.23*inv((x.21*x.27)))
+        z     = x.26^(x.22*inv(x.27))
+    
+    32. ltk   = (x.21*x.22*inv((x.23*x.24)))
+        pkb   = x.27^(x.24*inv(x.22))
+        z     = x.27^(x.21*inv(x.23))
+    
+    33. ltk   = (x.21*inv(x.22))
+        pkb   = x.25^(x.22*x.26*inv((x.21*x.27)))
+        z     = x.25^(x.26*inv(x.27))
+    
+    34. ltk   = (x.21*inv(x.22))
+        pkb   = x.25^(x.26*inv(x.27))
+        z     = x.25^(x.21*x.26*inv((x.22*x.27)))
+    
+    35. ltk   = (x.21*inv(x.22))
+        pkb   = x.25^(x.26*inv((x.21*x.27)))
+        z     = x.25^(x.26*inv((x.22*x.27)))
+    
+    36. ltk   = (x.21*inv((x.22*x.23)))
+        pkb   = x.26^(x.22*x.27)
+        z     = x.26^(x.21*x.27*inv(x.23))
+    
+    37. ltk   = (x.21*inv((x.22*x.23)))
+        pkb   = x.26^(x.22*x.27*inv(x.21))
+        z     = x.26^(x.27*inv(x.23))
+    
+    38. ltk   = (x.21*inv((x.22*x.23)))
+        pkb   = x.26^(x.22*inv(x.27))
+        z     = x.26^(x.21*inv((x.23*x.27)))
+    
+    39. ltk   = (x.21*inv((x.22*x.23)))
+        pkb   = x.26^(x.22*inv((x.21*x.27)))
+        z     = x.26^inv((x.23*x.27))
+    
+    40. ltk   = (x.22*x.23*inv(x.24))
+        pkb   = x.27^(x.24*x.28*inv((x.22*x.29)))
+        z     = x.27^(x.23*x.28*inv(x.29))
+    
+    41. ltk   = (x.22*x.23*inv(x.24))
+        pkb   = x.27^(x.28*inv((x.22*x.29)))
+        z     = x.27^(x.23*x.28*inv((x.24*x.29)))
+    
+    42. ltk   = (x.22*x.23*inv((x.24*x.25)))
+        pkb   = x.28^(x.24*x.29*inv(x.22))
+        z     = x.28^(x.23*x.29*inv(x.25))
+    
+    43. ltk   = (x.22*x.23*inv((x.24*x.25)))
+        pkb   = x.28^(x.24*inv((x.22*x.29)))
+        z     = x.28^(x.23*inv((x.25*x.29)))
+    
+    44. ltk   = (x.22*inv((x.23*x.24)))
+        pkb   = x.27^(x.23*x.28*inv(x.29))
+        z     = x.27^(x.22*x.28*inv((x.24*x.29)))
+    
+    45. ltk   = (x.22*inv((x.23*x.24)))
+        pkb   = x.27^(x.23*x.28*inv((x.22*x.29)))
+        z     = x.27^(x.28*inv((x.24*x.29)))
+    
+    46. ltk   = (x.23*x.24*inv((x.25*x.26)))
+        pkb   = x.29^(x.25*x.30*inv((x.23*x.31)))
+        z     = x.29^(x.24*x.30*inv((x.26*x.31)))
+    
+    47. ltk   = (x.23*inv(x.24))
+        pkb   = z.19^(x.24*inv(x.23))
+        z     = z.19
+    
+    48. pkb   = DH_neutral
+        z     = DH_neutral
+  */
+
+rule (modulo E) B_nr:
+   [
+   !B_fi( ~tid, b, d, ~bn, mn ), !Wired( d, pkw ), !BatteryLtk( b, ltkb ),
+   In( <'fd', nf, '0', 
+        aead('e', <'03', d, b, ~bn, mn, '0'>, hkdf(pkw^ltkb, lbl_wb), nf)>
+   )
+   ]
+  --[ BAcceptNR( ~tid, b, d, ~bn, mn, nf ) ]->
+   [ ]
+
+  /*
+  rule (modulo AC) B_nr:
+     [
+     !B_fi( ~tid, b, d, ~bn, mn ), !Wired( d, pkw ), !BatteryLtk( b, ltkb ),
+     In( <'fd', nf, '0', 
+          aead('e', <'03', d, b, ~bn, mn, '0'>, hkdf(z, lbl_wb), nf)>
+     )
+     ]
+    --[ BAcceptNR( ~tid, b, d, ~bn, mn, nf ) ]->
+     [ ]
+    variants (modulo AC)
+     1. ltkb  = ltkb.18
+        pkw   = pkw.21
+        z     = pkw.21^ltkb.18
+    
+     2. ltkb  = ltkb.23
+        pkw   = z.31^inv(ltkb.23)
+        z     = z.31
+    
+     3. ltkb  = ltkb.43
+        pkw   = x.79^x.80
+        z     = x.79^(ltkb.43*x.80)
+    
+     4. ltkb  = ltkb.46
+        pkw   = x.85^inv((ltkb.46*x.86))
+        z     = x.85^inv(x.86)
+    
+     5. ltkb  = ltkb.46
+        pkw   = x.85^(x.86*inv(ltkb.46))
+        z     = x.85^x.86
+    
+     6. ltkb  = ltkb.47
+        pkw   = x.86^(x.87*inv((ltkb.47*x.88)))
+        z     = x.86^(x.87*inv(x.88))
+    
+     7. ltkb  = inv(x.19)
+        pkw   = x.22^inv(x.23)
+        z     = x.22^inv((x.19*x.23))
+    
+     8. ltkb  = inv(x.19)
+        pkw   = x.22^(x.19*x.23)
+        z     = x.22^x.23
+    
+     9. ltkb  = inv(x.20)
+        pkw   = x.23^(x.24*inv(x.25))
+        z     = x.23^(x.24*inv((x.20*x.25)))
+    
+    10. ltkb  = inv(x.22)
+        pkw   = z.18^x.22
+        z     = z.18
+    
+    11. ltkb  = inv((x.19*x.20))
+        pkw   = x.23^x.20
+        z     = x.23^inv(x.19)
+    
+    12. ltkb  = inv((x.20*x.21))
+        pkw   = x.24^(x.20*x.25)
+        z     = x.24^(x.25*inv(x.21))
+    
+    13. ltkb  = inv((x.20*x.21))
+        pkw   = x.24^(x.20*inv(x.25))
+        z     = x.24^inv((x.21*x.25))
+    
+    14. ltkb  = inv((x.21*x.22))
+        pkw   = x.25^(x.21*x.26*inv(x.27))
+        z     = x.25^(x.26*inv((x.22*x.27)))
+    
+    15. ltkb  = one
+        pkw   = pkw.15
+        z     = pkw.15
+    
+    16. ltkb  = (x.19*x.20)
+        pkw   = x.23^inv(x.19)
+        z     = x.23^x.20
+    
+    17. ltkb  = (x.19*inv(x.20))
+        pkw   = x.23^x.20
+        z     = x.23^x.19
+    
+    18. ltkb  = (x.20*x.21)
+        pkw   = x.24^inv((x.20*x.25))
+        z     = x.24^(x.21*inv(x.25))
+    
+    19. ltkb  = (x.20*x.21)
+        pkw   = x.24^(x.25*inv(x.20))
+        z     = x.24^(x.21*x.25)
+    
+    20. ltkb  = (x.20*x.21*inv(x.22))
+        pkw   = x.25^(x.22*inv(x.20))
+        z     = x.25^x.21
+    
+    21. ltkb  = (x.20*inv(x.21))
+        pkw   = x.24^inv(x.25)
+        z     = x.24^(x.20*inv((x.21*x.25)))
+    
+    22. ltkb  = (x.20*inv(x.21))
+        pkw   = x.24^inv((x.20*x.25))
+        z     = x.24^inv((x.21*x.25))
+    
+    23. ltkb  = (x.20*inv(x.21))
+        pkw   = x.24^(x.21*x.25)
+        z     = x.24^(x.20*x.25)
+    
+    24. ltkb  = (x.20*inv(x.21))
+        pkw   = x.24^(x.21*x.25*inv(x.20))
+        z     = x.24^x.25
+    
+    25. ltkb  = (x.20*inv(x.21))
+        pkw   = x.24^(x.21*inv((x.20*x.25)))
+        z     = x.24^inv(x.25)
+    
+    26. ltkb  = (x.20*inv((x.21*x.22)))
+        pkw   = x.25^x.22
+        z     = x.25^(x.20*inv(x.21))
+    
+    27. ltkb  = (x.20*inv((x.21*x.22)))
+        pkw   = x.25^(x.22*inv(x.20))
+        z     = x.25^inv(x.21)
+    
+    28. ltkb  = (x.21*x.22)
+        pkw   = x.25^(x.26*inv((x.21*x.27)))
+        z     = x.25^(x.22*x.26*inv(x.27))
+    
+    29. ltkb  = (x.21*x.22*inv(x.23))
+        pkw   = x.26^inv((x.22*x.27))
+        z     = x.26^(x.21*inv((x.23*x.27)))
+    
+    30. ltkb  = (x.21*x.22*inv(x.23))
+        pkw   = x.26^(x.23*x.27*inv(x.21))
+        z     = x.26^(x.22*x.27)
+    
+    31. ltkb  = (x.21*x.22*inv(x.23))
+        pkw   = x.26^(x.23*inv((x.21*x.27)))
+        z     = x.26^(x.22*inv(x.27))
+    
+    32. ltkb  = (x.21*x.22*inv((x.23*x.24)))
+        pkw   = x.27^(x.24*inv(x.22))
+        z     = x.27^(x.21*inv(x.23))
+    
+    33. ltkb  = (x.21*inv(x.22))
+        pkw   = x.25^(x.22*x.26*inv((x.21*x.27)))
+        z     = x.25^(x.26*inv(x.27))
+    
+    34. ltkb  = (x.21*inv(x.22))
+        pkw   = x.25^(x.26*inv(x.27))
+        z     = x.25^(x.21*x.26*inv((x.22*x.27)))
+    
+    35. ltkb  = (x.21*inv(x.22))
+        pkw   = x.25^(x.26*inv((x.21*x.27)))
+        z     = x.25^(x.26*inv((x.22*x.27)))
+    
+    36. ltkb  = (x.21*inv((x.22*x.23)))
+        pkw   = x.26^(x.22*x.27)
+        z     = x.26^(x.21*x.27*inv(x.23))
+    
+    37. ltkb  = (x.21*inv((x.22*x.23)))
+        pkw   = x.26^(x.22*x.27*inv(x.21))
+        z     = x.26^(x.27*inv(x.23))
+    
+    38. ltkb  = (x.21*inv((x.22*x.23)))
+        pkw   = x.26^(x.22*inv(x.27))
+        z     = x.26^(x.21*inv((x.23*x.27)))
+    
+    39. ltkb  = (x.21*inv((x.22*x.23)))
+        pkw   = x.26^(x.22*inv((x.21*x.27)))
+        z     = x.26^inv((x.23*x.27))
+    
+    40. ltkb  = (x.22*x.23*inv(x.24))
+        pkw   = x.27^(x.24*x.28*inv((x.22*x.29)))
+        z     = x.27^(x.23*x.28*inv(x.29))
+    
+    41. ltkb  = (x.22*x.23*inv(x.24))
+        pkw   = x.27^(x.28*inv((x.22*x.29)))
+        z     = x.27^(x.23*x.28*inv((x.24*x.29)))
+    
+    42. ltkb  = (x.22*x.23*inv((x.24*x.25)))
+        pkw   = x.28^(x.24*x.29*inv(x.22))
+        z     = x.28^(x.23*x.29*inv(x.25))
+    
+    43. ltkb  = (x.22*x.23*inv((x.24*x.25)))
+        pkw   = x.28^(x.24*inv((x.22*x.29)))
+        z     = x.28^(x.23*inv((x.25*x.29)))
+    
+    44. ltkb  = (x.22*inv((x.23*x.24)))
+        pkw   = x.27^(x.23*x.28*inv(x.29))
+        z     = x.27^(x.22*x.28*inv((x.24*x.29)))
+    
+    45. ltkb  = (x.22*inv((x.23*x.24)))
+        pkw   = x.27^(x.23*x.28*inv((x.22*x.29)))
+        z     = x.27^(x.28*inv((x.24*x.29)))
+    
+    46. ltkb  = (x.23*x.24*inv((x.25*x.26)))
+        pkw   = x.29^(x.25*x.30*inv((x.23*x.31)))
+        z     = x.29^(x.24*x.30*inv((x.26*x.31)))
+    
+    47. ltkb  = (x.23*inv(x.24))
+        pkw   = z.19^(x.24*inv(x.23))
+        z     = z.19
+    
+    48. pkw   = DH_neutral
+        z     = DH_neutral
+  */
+
+rule (modulo E) W_3:
+   [
+   W_fetch( ~tid, d, b, n, mn, p ), !Battery( b, pkb ), !WiredLtk( d, ltk ),
+   Fr( ~nf )
+   ]
+  --[
+  WSendFetch( ~tid, d, b, n, mn, ~nf, p ),
+  UseK( d, b, hkdf(pkb^ltk, lbl_wb), ~nf ),
+  SealW( d, b, hkdf(pkb^ltk, lbl_wb), ~nf )
+  ]->
+   [
+   W_wait8( ~tid, d, b, n, ~nf, p ),
+   Out( <'fd', ~nf, len(p), 
+         aead(p, <'03', d, b, n, mn, len(p)>, hkdf(pkb^ltk, lbl_wb), ~nf)>
+   )
+   ]
+
+  /*
+  rule (modulo AC) W_3:
+     [
+     W_fetch( ~tid, d, b, n, mn, p ), !Battery( b, pkb ), !WiredLtk( d, ltk ),
+     Fr( ~nf )
+     ]
+    --[
+    WSendFetch( ~tid, d, b, n, mn, ~nf, p ),
+    UseK( d, b, hkdf(z, lbl_wb), ~nf ), SealW( d, b, hkdf(z, lbl_wb), ~nf )
+    ]->
+     [
+     W_wait8( ~tid, d, b, n, ~nf, p ),
+     Out( <'fd', ~nf, len(p), 
+           aead(p, <'03', d, b, n, mn, len(p)>, hkdf(z, lbl_wb), ~nf)>
+     )
+     ]
+    variants (modulo AC)
+     1. ltk   = ltk.18
+        pkb   = pkb.22
+        z     = pkb.22^ltk.18
+    
+     2. ltk   = ltk.21
+        pkb   = z.28^inv(ltk.21)
+        z     = z.28
+    
+     3. ltk   = ltk.23
+        pkb   = x.39^x.40
+        z     = x.39^(ltk.23*x.40)
+    
+     4. ltk   = ltk.27
+        pkb   = x.47^inv((ltk.27*x.48))
+        z     = x.47^inv(x.48)
+    
+     5. ltk   = ltk.27
+        pkb   = x.47^(x.48*inv(ltk.27))
+        z     = x.47^x.48
+    
+     6. ltk   = ltk.28
+        pkb   = x.48^(x.49*inv((ltk.28*x.50)))
+        z     = x.48^(x.49*inv(x.50))
+    
+     7. ltk   = inv(x.17)
+        pkb   = z.15^x.17
+        z     = z.15
+    
+     8. ltk   = inv(x.19)
+        pkb   = x.23^inv(x.24)
+        z     = x.23^inv((x.19*x.24))
+    
+     9. ltk   = inv(x.19)
+        pkb   = x.23^(x.19*x.24)
+        z     = x.23^x.24
+    
+    10. ltk   = inv(x.20)
+        pkb   = x.24^(x.25*inv(x.26))
+        z     = x.24^(x.25*inv((x.20*x.26)))
+    
+    11. ltk   = inv((x.19*x.20))
+        pkb   = x.24^x.20
+        z     = x.24^inv(x.19)
+    
+    12. ltk   = inv((x.20*x.21))
+        pkb   = x.25^(x.20*x.26)
+        z     = x.25^(x.26*inv(x.21))
+    
+    13. ltk   = inv((x.20*x.21))
+        pkb   = x.25^(x.20*inv(x.26))
+        z     = x.25^inv((x.21*x.26))
+    
+    14. ltk   = inv((x.21*x.22))
+        pkb   = x.26^(x.21*x.27*inv(x.28))
+        z     = x.26^(x.27*inv((x.22*x.28)))
+    
+    15. ltk   = one
+        pkb   = pkb.14
+        z     = pkb.14
+    
+    16. ltk   = (x.18*inv(x.19))
+        pkb   = z.16^(x.19*inv(x.18))
+        z     = z.16
+    
+    17. ltk   = (x.19*x.20)
+        pkb   = x.24^inv(x.19)
+        z     = x.24^x.20
+    
+    18. ltk   = (x.19*inv(x.20))
+        pkb   = x.24^x.20
+        z     = x.24^x.19
+    
+    19. ltk   = (x.20*x.21)
+        pkb   = x.25^inv((x.20*x.26))
+        z     = x.25^(x.21*inv(x.26))
+    
+    20. ltk   = (x.20*x.21)
+        pkb   = x.25^(x.26*inv(x.20))
+        z     = x.25^(x.21*x.26)
+    
+    21. ltk   = (x.20*x.21*inv(x.22))
+        pkb   = x.26^(x.22*inv(x.20))
+        z     = x.26^x.21
+    
+    22. ltk   = (x.20*inv(x.21))
+        pkb   = x.25^inv(x.26)
+        z     = x.25^(x.20*inv((x.21*x.26)))
+    
+    23. ltk   = (x.20*inv(x.21))
+        pkb   = x.25^inv((x.20*x.26))
+        z     = x.25^inv((x.21*x.26))
+    
+    24. ltk   = (x.20*inv(x.21))
+        pkb   = x.25^(x.21*x.26)
+        z     = x.25^(x.20*x.26)
+    
+    25. ltk   = (x.20*inv(x.21))
+        pkb   = x.25^(x.21*x.26*inv(x.20))
+        z     = x.25^x.26
+    
+    26. ltk   = (x.20*inv(x.21))
+        pkb   = x.25^(x.21*inv((x.20*x.26)))
+        z     = x.25^inv(x.26)
+    
+    27. ltk   = (x.20*inv((x.21*x.22)))
+        pkb   = x.26^x.22
+        z     = x.26^(x.20*inv(x.21))
+    
+    28. ltk   = (x.20*inv((x.21*x.22)))
+        pkb   = x.26^(x.22*inv(x.20))
+        z     = x.26^inv(x.21)
+    
+    29. ltk   = (x.21*x.22)
+        pkb   = x.26^(x.27*inv((x.21*x.28)))
+        z     = x.26^(x.22*x.27*inv(x.28))
+    
+    30. ltk   = (x.21*x.22*inv(x.23))
+        pkb   = x.27^inv((x.22*x.28))
+        z     = x.27^(x.21*inv((x.23*x.28)))
+    
+    31. ltk   = (x.21*x.22*inv(x.23))
+        pkb   = x.27^(x.23*x.28*inv(x.21))
+        z     = x.27^(x.22*x.28)
+    
+    32. ltk   = (x.21*x.22*inv(x.23))
+        pkb   = x.27^(x.23*inv((x.21*x.28)))
+        z     = x.27^(x.22*inv(x.28))
+    
+    33. ltk   = (x.21*x.22*inv((x.23*x.24)))
+        pkb   = x.28^(x.24*inv(x.22))
+        z     = x.28^(x.21*inv(x.23))
+    
+    34. ltk   = (x.21*inv(x.22))
+        pkb   = x.26^(x.22*x.27*inv((x.21*x.28)))
+        z     = x.26^(x.27*inv(x.28))
+    
+    35. ltk   = (x.21*inv(x.22))
+        pkb   = x.26^(x.27*inv(x.28))
+        z     = x.26^(x.21*x.27*inv((x.22*x.28)))
+    
+    36. ltk   = (x.21*inv(x.22))
+        pkb   = x.26^(x.27*inv((x.21*x.28)))
+        z     = x.26^(x.27*inv((x.22*x.28)))
+    
+    37. ltk   = (x.21*inv((x.22*x.23)))
+        pkb   = x.27^(x.22*x.28)
+        z     = x.27^(x.21*x.28*inv(x.23))
+    
+    38. ltk   = (x.21*inv((x.22*x.23)))
+        pkb   = x.27^(x.22*x.28*inv(x.21))
+        z     = x.27^(x.28*inv(x.23))
+    
+    39. ltk   = (x.21*inv((x.22*x.23)))
+        pkb   = x.27^(x.22*inv(x.28))
+        z     = x.27^(x.21*inv((x.23*x.28)))
+    
+    40. ltk   = (x.21*inv((x.22*x.23)))
+        pkb   = x.27^(x.22*inv((x.21*x.28)))
+        z     = x.27^inv((x.23*x.28))
+    
+    41. ltk   = (x.22*x.23*inv(x.24))
+        pkb   = x.28^(x.24*x.29*inv((x.22*x.30)))
+        z     = x.28^(x.23*x.29*inv(x.30))
+    
+    42. ltk   = (x.22*x.23*inv(x.24))
+        pkb   = x.28^(x.29*inv((x.22*x.30)))
+        z     = x.28^(x.23*x.29*inv((x.24*x.30)))
+    
+    43. ltk   = (x.22*x.23*inv((x.24*x.25)))
+        pkb   = x.29^(x.24*x.30*inv(x.22))
+        z     = x.29^(x.23*x.30*inv(x.25))
+    
+    44. ltk   = (x.22*x.23*inv((x.24*x.25)))
+        pkb   = x.29^(x.24*inv((x.22*x.30)))
+        z     = x.29^(x.23*inv((x.25*x.30)))
+    
+    45. ltk   = (x.22*inv((x.23*x.24)))
+        pkb   = x.28^(x.23*x.29*inv(x.30))
+        z     = x.28^(x.22*x.29*inv((x.24*x.30)))
+    
+    46. ltk   = (x.22*inv((x.23*x.24)))
+        pkb   = x.28^(x.23*x.29*inv((x.22*x.30)))
+        z     = x.28^(x.29*inv((x.24*x.30)))
+    
+    47. ltk   = (x.23*x.24*inv((x.25*x.26)))
+        pkb   = x.30^(x.25*x.31*inv((x.23*x.32)))
+        z     = x.30^(x.24*x.31*inv((x.26*x.32)))
+    
+    48. pkb   = DH_neutral
+        z     = DH_neutral
+  */
+
+rule (modulo E) B_3:
+   [
+   B_fetch( ~tid, b, d, ~bn, mn ), !Wired( d, pkw ), !BatteryLtk( b, ltkb ),
+   In( <'fd', nf, len(p), 
+        aead(p, <'03', d, b, ~bn, mn, len(p)>, hkdf(pkw^ltkb, lbl_wb), nf)>
+   )
+   ]
+  --[
+  BAcceptFetch( ~tid, b, d, ~bn, mn, nf, p ),
+  BSendAck8( ~tid, b, d, ~bn, nf, p ),
+  UseK( d, b, hkdf(pkw^ltkb, lbl_bw), nf ),
+  SealB( d, b, hkdf(pkw^ltkb, lbl_bw), nf )
+  ]->
+   [
+   !B_got( b, mn, p ),
+   Out( <'ack8', aead('e', <'05', b, ~bn, h(p)>, hkdf(pkw^ltkb, lbl_bw), nf)
+        >
+   )
+   ]
+
+  /*
+  rule (modulo AC) B_3:
+     [
+     B_fetch( ~tid, b, d, ~bn, mn ), !Wired( d, pkw ), !BatteryLtk( b, ltkb ),
+     In( <'fd', nf, len(p), 
+          aead(p, <'03', d, b, ~bn, mn, len(p)>, hkdf(z, lbl_wb), nf)>
+     )
+     ]
+    --[
+    BAcceptFetch( ~tid, b, d, ~bn, mn, nf, p ),
+    BSendAck8( ~tid, b, d, ~bn, nf, p ), UseK( d, b, hkdf(z, lbl_bw), nf ),
+    SealB( d, b, hkdf(z, lbl_bw), nf )
+    ]->
+     [
+     !B_got( b, mn, p ),
+     Out( <'ack8', aead('e', <'05', b, ~bn, h(p)>, hkdf(z, lbl_bw), nf)> )
+     ]
+    variants (modulo AC)
+     1. ltkb  = ltkb.18
+        pkw   = pkw.22
+        z     = pkw.22^ltkb.18
+    
+     2. ltkb  = ltkb.21
+        pkw   = z.28^inv(ltkb.21)
+        z     = z.28
+    
+     3. ltkb  = ltkb.59
+        pkw   = x.111^x.112
+        z     = x.111^(ltkb.59*x.112)
+    
+     4. ltkb  = ltkb.63
+        pkw   = x.119^inv((ltkb.63*x.120))
+        z     = x.119^inv(x.120)
+    
+     5. ltkb  = ltkb.63
+        pkw   = x.119^(x.120*inv(ltkb.63))
+        z     = x.119^x.120
+    
+     6. ltkb  = ltkb.64
+        pkw   = x.120^(x.121*inv((ltkb.64*x.122)))
+        z     = x.120^(x.121*inv(x.122))
+    
+     7. ltkb  = inv(x.19)
+        pkw   = x.23^inv(x.24)
+        z     = x.23^inv((x.19*x.24))
+    
+     8. ltkb  = inv(x.19)
+        pkw   = x.23^(x.19*x.24)
+        z     = x.23^x.24
+    
+     9. ltkb  = inv(x.20)
+        pkw   = x.24^(x.25*inv(x.26))
+        z     = x.24^(x.25*inv((x.20*x.26)))
+    
+    10. ltkb  = inv(x.47)
+        pkw   = z.30^x.47
+        z     = z.30
+    
+    11. ltkb  = inv((x.19*x.20))
+        pkw   = x.24^x.20
+        z     = x.24^inv(x.19)
+    
+    12. ltkb  = inv((x.20*x.21))
+        pkw   = x.25^(x.20*x.26)
+        z     = x.25^(x.26*inv(x.21))
+    
+    13. ltkb  = inv((x.20*x.21))
+        pkw   = x.25^(x.20*inv(x.26))
+        z     = x.25^inv((x.21*x.26))
+    
+    14. ltkb  = inv((x.21*x.22))
+        pkw   = x.26^(x.21*x.27*inv(x.28))
+        z     = x.26^(x.27*inv((x.22*x.28)))
+    
+    15. ltkb  = one
+        pkw   = pkw.14
+        z     = pkw.14
+    
+    16. ltkb  = (x.19*x.20)
+        pkw   = x.24^inv(x.19)
+        z     = x.24^x.20
+    
+    17. ltkb  = (x.19*inv(x.20))
+        pkw   = x.24^x.20
+        z     = x.24^x.19
+    
+    18. ltkb  = (x.20*x.21)
+        pkw   = x.25^inv((x.20*x.26))
+        z     = x.25^(x.21*inv(x.26))
+    
+    19. ltkb  = (x.20*x.21)
+        pkw   = x.25^(x.26*inv(x.20))
+        z     = x.25^(x.21*x.26)
+    
+    20. ltkb  = (x.20*x.21*inv(x.22))
+        pkw   = x.26^(x.22*inv(x.20))
+        z     = x.26^x.21
+    
+    21. ltkb  = (x.20*inv(x.21))
+        pkw   = x.25^inv(x.26)
+        z     = x.25^(x.20*inv((x.21*x.26)))
+    
+    22. ltkb  = (x.20*inv(x.21))
+        pkw   = x.25^inv((x.20*x.26))
+        z     = x.25^inv((x.21*x.26))
+    
+    23. ltkb  = (x.20*inv(x.21))
+        pkw   = x.25^(x.21*x.26)
+        z     = x.25^(x.20*x.26)
+    
+    24. ltkb  = (x.20*inv(x.21))
+        pkw   = x.25^(x.21*x.26*inv(x.20))
+        z     = x.25^x.26
+    
+    25. ltkb  = (x.20*inv(x.21))
+        pkw   = x.25^(x.21*inv((x.20*x.26)))
+        z     = x.25^inv(x.26)
+    
+    26. ltkb  = (x.20*inv((x.21*x.22)))
+        pkw   = x.26^x.22
+        z     = x.26^(x.20*inv(x.21))
+    
+    27. ltkb  = (x.20*inv((x.21*x.22)))
+        pkw   = x.26^(x.22*inv(x.20))
+        z     = x.26^inv(x.21)
+    
+    28. ltkb  = (x.21*x.22)
+        pkw   = x.26^(x.27*inv((x.21*x.28)))
+        z     = x.26^(x.22*x.27*inv(x.28))
+    
+    29. ltkb  = (x.21*x.22*inv(x.23))
+        pkw   = x.27^inv((x.22*x.28))
+        z     = x.27^(x.21*inv((x.23*x.28)))
+    
+    30. ltkb  = (x.21*x.22*inv(x.23))
+        pkw   = x.27^(x.23*x.28*inv(x.21))
+        z     = x.27^(x.22*x.28)
+    
+    31. ltkb  = (x.21*x.22*inv(x.23))
+        pkw   = x.27^(x.23*inv((x.21*x.28)))
+        z     = x.27^(x.22*inv(x.28))
+    
+    32. ltkb  = (x.21*x.22*inv((x.23*x.24)))
+        pkw   = x.28^(x.24*inv(x.22))
+        z     = x.28^(x.21*inv(x.23))
+    
+    33. ltkb  = (x.21*inv(x.22))
+        pkw   = x.26^(x.22*x.27*inv((x.21*x.28)))
+        z     = x.26^(x.27*inv(x.28))
+    
+    34. ltkb  = (x.21*inv(x.22))
+        pkw   = x.26^(x.27*inv(x.28))
+        z     = x.26^(x.21*x.27*inv((x.22*x.28)))
+    
+    35. ltkb  = (x.21*inv(x.22))
+        pkw   = x.26^(x.27*inv((x.21*x.28)))
+        z     = x.26^(x.27*inv((x.22*x.28)))
+    
+    36. ltkb  = (x.21*inv((x.22*x.23)))
+        pkw   = x.27^(x.22*x.28)
+        z     = x.27^(x.21*x.28*inv(x.23))
+    
+    37. ltkb  = (x.21*inv((x.22*x.23)))
+        pkw   = x.27^(x.22*x.28*inv(x.21))
+        z     = x.27^(x.28*inv(x.23))
+    
+    38. ltkb  = (x.21*inv((x.22*x.23)))
+        pkw   = x.27^(x.22*inv(x.28))
+        z     = x.27^(x.21*inv((x.23*x.28)))
+    
+    39. ltkb  = (x.21*inv((x.22*x.23)))
+        pkw   = x.27^(x.22*inv((x.21*x.28)))
+        z     = x.27^inv((x.23*x.28))
+    
+    40. ltkb  = (x.22*x.23*inv(x.24))
+        pkw   = x.28^(x.24*x.29*inv((x.22*x.30)))
+        z     = x.28^(x.23*x.29*inv(x.30))
+    
+    41. ltkb  = (x.22*x.23*inv(x.24))
+        pkw   = x.28^(x.29*inv((x.22*x.30)))
+        z     = x.28^(x.23*x.29*inv((x.24*x.30)))
+    
+    42. ltkb  = (x.22*x.23*inv((x.24*x.25)))
+        pkw   = x.29^(x.24*x.30*inv(x.22))
+        z     = x.29^(x.23*x.30*inv(x.25))
+    
+    43. ltkb  = (x.22*x.23*inv((x.24*x.25)))
+        pkw   = x.29^(x.24*inv((x.22*x.30)))
+        z     = x.29^(x.23*inv((x.25*x.30)))
+    
+    44. ltkb  = (x.22*inv((x.23*x.24)))
+        pkw   = x.28^(x.23*x.29*inv(x.30))
+        z     = x.28^(x.22*x.29*inv((x.24*x.30)))
+    
+    45. ltkb  = (x.22*inv((x.23*x.24)))
+        pkw   = x.28^(x.23*x.29*inv((x.22*x.30)))
+        z     = x.28^(x.29*inv((x.24*x.30)))
+    
+    46. ltkb  = (x.23*x.24*inv((x.25*x.26)))
+        pkw   = x.30^(x.25*x.31*inv((x.23*x.32)))
+        z     = x.30^(x.24*x.31*inv((x.26*x.32)))
+    
+    47. ltkb  = (x.48*inv(x.49))
+        pkw   = z.31^(x.49*inv(x.48))
+        z     = z.31
+    
+    48. pkw   = DH_neutral
+        z     = DH_neutral
+  */
+
+rule (modulo E) W_4:
+   [
+   W_wait8( ~tid, d, b, n, ~nf, p ), !Battery( b, pkb ),
+   !WiredLtk( d, ltk ),
+   In( <'ack8', aead('e', <'05', b, n, h(p)>, hkdf(pkb^ltk, lbl_bw), ~nf)> )
+   ]
+  --[ WAcceptAck8( ~tid, d, b, n, ~nf, p ) ]->
+   [ ]
+
+  /*
+  rule (modulo AC) W_4:
+     [
+     W_wait8( ~tid, d, b, n, ~nf, p ), !Battery( b, pkb ),
+     !WiredLtk( d, ltk ),
+     In( <'ack8', aead('e', <'05', b, n, h(p)>, hkdf(z, lbl_bw), ~nf)> )
+     ]
+    --[ WAcceptAck8( ~tid, d, b, n, ~nf, p ) ]->
+     [ ]
+    variants (modulo AC)
+     1. ltk   = ltk.17
+        pkb   = pkb.20
+        z     = pkb.20^ltk.17
+    
+     2. ltk   = ltk.21
+        pkb   = z.28^inv(ltk.21)
+        z     = z.28
+    
+     3. ltk   = ltk.31
+        pkb   = x.55^x.56
+        z     = x.55^(ltk.31*x.56)
+    
+     4. ltk   = ltk.34
+        pkb   = x.61^inv((ltk.34*x.62))
+        z     = x.61^inv(x.62)
+    
+     5. ltk   = ltk.34
+        pkb   = x.61^(x.62*inv(ltk.34))
+        z     = x.61^x.62
+    
+     6. ltk   = ltk.35
+        pkb   = x.62^(x.63*inv((ltk.35*x.64)))
+        z     = x.62^(x.63*inv(x.64))
+    
+     7. ltk   = inv(x.18)
+        pkb   = x.21^inv(x.22)
+        z     = x.21^inv((x.18*x.22))
+    
+     8. ltk   = inv(x.18)
+        pkb   = x.21^(x.18*x.22)
+        z     = x.21^x.22
+    
+     9. ltk   = inv(x.19)
+        pkb   = z.16^x.19
+        z     = z.16
+    
+    10. ltk   = inv(x.19)
+        pkb   = x.22^(x.23*inv(x.24))
+        z     = x.22^(x.23*inv((x.19*x.24)))
+    
+    11. ltk   = inv((x.18*x.19))
+        pkb   = x.22^x.19
+        z     = x.22^inv(x.18)
+    
+    12. ltk   = inv((x.19*x.20))
+        pkb   = x.23^(x.19*x.24)
+        z     = x.23^(x.24*inv(x.20))
+    
+    13. ltk   = inv((x.19*x.20))
+        pkb   = x.23^(x.19*inv(x.24))
+        z     = x.23^inv((x.20*x.24))
+    
+    14. ltk   = inv((x.20*x.21))
+        pkb   = x.24^(x.20*x.25*inv(x.26))
+        z     = x.24^(x.25*inv((x.21*x.26)))
+    
+    15. ltk   = one
+        pkb   = pkb.14
+        z     = pkb.14
+    
+    16. ltk   = (x.18*x.19)
+        pkb   = x.22^inv(x.18)
+        z     = x.22^x.19
+    
+    17. ltk   = (x.18*inv(x.19))
+        pkb   = x.22^x.19
+        z     = x.22^x.18
+    
+    18. ltk   = (x.19*x.20)
+        pkb   = x.23^inv((x.19*x.24))
+        z     = x.23^(x.20*inv(x.24))
+    
+    19. ltk   = (x.19*x.20)
+        pkb   = x.23^(x.24*inv(x.19))
+        z     = x.23^(x.20*x.24)
+    
+    20. ltk   = (x.19*x.20*inv(x.21))
+        pkb   = x.24^(x.21*inv(x.19))
+        z     = x.24^x.20
+    
+    21. ltk   = (x.19*inv(x.20))
+        pkb   = x.23^inv(x.24)
+        z     = x.23^(x.19*inv((x.20*x.24)))
+    
+    22. ltk   = (x.19*inv(x.20))
+        pkb   = x.23^inv((x.19*x.24))
+        z     = x.23^inv((x.20*x.24))
+    
+    23. ltk   = (x.19*inv(x.20))
+        pkb   = x.23^(x.20*x.24)
+        z     = x.23^(x.19*x.24)
+    
+    24. ltk   = (x.19*inv(x.20))
+        pkb   = x.23^(x.20*x.24*inv(x.19))
+        z     = x.23^x.24
+    
+    25. ltk   = (x.19*inv(x.20))
+        pkb   = x.23^(x.20*inv((x.19*x.24)))
+        z     = x.23^inv(x.24)
+    
+    26. ltk   = (x.19*inv((x.20*x.21)))
+        pkb   = x.24^x.21
+        z     = x.24^(x.19*inv(x.20))
+    
+    27. ltk   = (x.19*inv((x.20*x.21)))
+        pkb   = x.24^(x.21*inv(x.19))
+        z     = x.24^inv(x.20)
+    
+    28. ltk   = (x.20*x.21)
+        pkb   = x.24^(x.25*inv((x.20*x.26)))
+        z     = x.24^(x.21*x.25*inv(x.26))
+    
+    29. ltk   = (x.20*x.21*inv(x.22))
+        pkb   = x.25^inv((x.21*x.26))
+        z     = x.25^(x.20*inv((x.22*x.26)))
+    
+    30. ltk   = (x.20*x.21*inv(x.22))
+        pkb   = x.25^(x.22*x.26*inv(x.20))
+        z     = x.25^(x.21*x.26)
+    
+    31. ltk   = (x.20*x.21*inv(x.22))
+        pkb   = x.25^(x.22*inv((x.20*x.26)))
+        z     = x.25^(x.21*inv(x.26))
+    
+    32. ltk   = (x.20*x.21*inv((x.22*x.23)))
+        pkb   = x.26^(x.23*inv(x.21))
+        z     = x.26^(x.20*inv(x.22))
+    
+    33. ltk   = (x.20*inv(x.21))
+        pkb   = z.17^(x.21*inv(x.20))
+        z     = z.17
+    
+    34. ltk   = (x.20*inv(x.21))
+        pkb   = x.24^(x.21*x.25*inv((x.20*x.26)))
+        z     = x.24^(x.25*inv(x.26))
+    
+    35. ltk   = (x.20*inv(x.21))
+        pkb   = x.24^(x.25*inv(x.26))
+        z     = x.24^(x.20*x.25*inv((x.21*x.26)))
+    
+    36. ltk   = (x.20*inv(x.21))
+        pkb   = x.24^(x.25*inv((x.20*x.26)))
+        z     = x.24^(x.25*inv((x.21*x.26)))
+    
+    37. ltk   = (x.20*inv((x.21*x.22)))
+        pkb   = x.25^(x.21*x.26)
+        z     = x.25^(x.20*x.26*inv(x.22))
+    
+    38. ltk   = (x.20*inv((x.21*x.22)))
+        pkb   = x.25^(x.21*x.26*inv(x.20))
+        z     = x.25^(x.26*inv(x.22))
+    
+    39. ltk   = (x.20*inv((x.21*x.22)))
+        pkb   = x.25^(x.21*inv(x.26))
+        z     = x.25^(x.20*inv((x.22*x.26)))
+    
+    40. ltk   = (x.20*inv((x.21*x.22)))
+        pkb   = x.25^(x.21*inv((x.20*x.26)))
+        z     = x.25^inv((x.22*x.26))
+    
+    41. ltk   = (x.21*x.22*inv(x.23))
+        pkb   = x.26^(x.23*x.27*inv((x.21*x.28)))
+        z     = x.26^(x.22*x.27*inv(x.28))
+    
+    42. ltk   = (x.21*x.22*inv(x.23))
+        pkb   = x.26^(x.27*inv((x.21*x.28)))
+        z     = x.26^(x.22*x.27*inv((x.23*x.28)))
+    
+    43. ltk   = (x.21*x.22*inv((x.23*x.24)))
+        pkb   = x.27^(x.23*x.28*inv(x.21))
+        z     = x.27^(x.22*x.28*inv(x.24))
+    
+    44. ltk   = (x.21*x.22*inv((x.23*x.24)))
+        pkb   = x.27^(x.23*inv((x.21*x.28)))
+        z     = x.27^(x.22*inv((x.24*x.28)))
+    
+    45. ltk   = (x.21*inv((x.22*x.23)))
+        pkb   = x.26^(x.22*x.27*inv(x.28))
+        z     = x.26^(x.21*x.27*inv((x.23*x.28)))
+    
+    46. ltk   = (x.21*inv((x.22*x.23)))
+        pkb   = x.26^(x.22*x.27*inv((x.21*x.28)))
+        z     = x.26^(x.27*inv((x.23*x.28)))
+    
+    47. ltk   = (x.22*x.23*inv((x.24*x.25)))
+        pkb   = x.28^(x.24*x.29*inv((x.22*x.30)))
+        z     = x.28^(x.23*x.29*inv((x.25*x.30)))
+    
+    48. pkb   = DH_neutral
+        z     = DH_neutral
+  */
+
+rule (modulo E) B_have:
+   [
+   B_fetch( ~tid, b, d, ~bn, mn ), !B_got( b, mn, p ), !Wired( d, pkw ),
+   !BatteryLtk( b, ltkb ), Fr( ~nh )
+   ]
+  --[
+  BSendHave( ~tid, b, d, ~bn, mn, ~nh, p ),
+  UseK( d, b, hkdf(pkw^ltkb, lbl_bw), ~nh ),
+  SealB( d, b, hkdf(pkw^ltkb, lbl_bw), ~nh )
+  ]->
+   [
+   Out( <'have', ~nh, 
+         aead('e', <'06', b, ~bn, mn>, hkdf(pkw^ltkb, lbl_bw), ~nh)>
+   )
+   ]
+
+  /*
+  rule (modulo AC) B_have:
+     [
+     B_fetch( ~tid, b, d, ~bn, mn ), !B_got( b, mn, p ), !Wired( d, pkw ),
+     !BatteryLtk( b, ltkb ), Fr( ~nh )
+     ]
+    --[
+    BSendHave( ~tid, b, d, ~bn, mn, ~nh, p ),
+    UseK( d, b, hkdf(z, lbl_bw), ~nh ), SealB( d, b, hkdf(z, lbl_bw), ~nh )
+    ]->
+     [
+     Out( <'have', ~nh, aead('e', <'06', b, ~bn, mn>, hkdf(z, lbl_bw), ~nh)> )
+     ]
+    variants (modulo AC)
+     1. ltkb  = ltkb.18
+        pkw   = pkw.21
+        z     = pkw.21^ltkb.18
+    
+     2. ltkb  = ltkb.22
+        pkw   = z.29^inv(ltkb.22)
+        z     = z.29
+    
+     3. ltkb  = ltkb.32
+        pkw   = x.56^x.57
+        z     = x.56^(ltkb.32*x.57)
+    
+     4. ltkb  = ltkb.35
+        pkw   = x.62^inv((ltkb.35*x.63))
+        z     = x.62^inv(x.63)
+    
+     5. ltkb  = ltkb.35
+        pkw   = x.62^(x.63*inv(ltkb.35))
+        z     = x.62^x.63
+    
+     6. ltkb  = ltkb.36
+        pkw   = x.63^(x.64*inv((ltkb.36*x.65)))
+        z     = x.63^(x.64*inv(x.65))
+    
+     7. ltkb  = inv(x.19)
+        pkw   = x.22^inv(x.23)
+        z     = x.22^inv((x.19*x.23))
+    
+     8. ltkb  = inv(x.19)
+        pkw   = x.22^(x.19*x.23)
+        z     = x.22^x.23
+    
+     9. ltkb  = inv(x.20)
+        pkw   = z.17^x.20
+        z     = z.17
+    
+    10. ltkb  = inv(x.20)
+        pkw   = x.23^(x.24*inv(x.25))
+        z     = x.23^(x.24*inv((x.20*x.25)))
+    
+    11. ltkb  = inv((x.19*x.20))
+        pkw   = x.23^x.20
+        z     = x.23^inv(x.19)
+    
+    12. ltkb  = inv((x.20*x.21))
+        pkw   = x.24^(x.20*x.25)
+        z     = x.24^(x.25*inv(x.21))
+    
+    13. ltkb  = inv((x.20*x.21))
+        pkw   = x.24^(x.20*inv(x.25))
+        z     = x.24^inv((x.21*x.25))
+    
+    14. ltkb  = inv((x.21*x.22))
+        pkw   = x.25^(x.21*x.26*inv(x.27))
+        z     = x.25^(x.26*inv((x.22*x.27)))
+    
+    15. ltkb  = one
+        pkw   = pkw.15
+        z     = pkw.15
+    
+    16. ltkb  = (x.19*x.20)
+        pkw   = x.23^inv(x.19)
+        z     = x.23^x.20
+    
+    17. ltkb  = (x.19*inv(x.20))
+        pkw   = x.23^x.20
+        z     = x.23^x.19
+    
+    18. ltkb  = (x.20*x.21)
+        pkw   = x.24^inv((x.20*x.25))
+        z     = x.24^(x.21*inv(x.25))
+    
+    19. ltkb  = (x.20*x.21)
+        pkw   = x.24^(x.25*inv(x.20))
+        z     = x.24^(x.21*x.25)
+    
+    20. ltkb  = (x.20*x.21*inv(x.22))
+        pkw   = x.25^(x.22*inv(x.20))
+        z     = x.25^x.21
+    
+    21. ltkb  = (x.20*inv(x.21))
+        pkw   = x.24^inv(x.25)
+        z     = x.24^(x.20*inv((x.21*x.25)))
+    
+    22. ltkb  = (x.20*inv(x.21))
+        pkw   = x.24^inv((x.20*x.25))
+        z     = x.24^inv((x.21*x.25))
+    
+    23. ltkb  = (x.20*inv(x.21))
+        pkw   = x.24^(x.21*x.25)
+        z     = x.24^(x.20*x.25)
+    
+    24. ltkb  = (x.20*inv(x.21))
+        pkw   = x.24^(x.21*x.25*inv(x.20))
+        z     = x.24^x.25
+    
+    25. ltkb  = (x.20*inv(x.21))
+        pkw   = x.24^(x.21*inv((x.20*x.25)))
+        z     = x.24^inv(x.25)
+    
+    26. ltkb  = (x.20*inv((x.21*x.22)))
+        pkw   = x.25^x.22
+        z     = x.25^(x.20*inv(x.21))
+    
+    27. ltkb  = (x.20*inv((x.21*x.22)))
+        pkw   = x.25^(x.22*inv(x.20))
+        z     = x.25^inv(x.21)
+    
+    28. ltkb  = (x.21*x.22)
+        pkw   = x.25^(x.26*inv((x.21*x.27)))
+        z     = x.25^(x.22*x.26*inv(x.27))
+    
+    29. ltkb  = (x.21*x.22*inv(x.23))
+        pkw   = x.26^inv((x.22*x.27))
+        z     = x.26^(x.21*inv((x.23*x.27)))
+    
+    30. ltkb  = (x.21*x.22*inv(x.23))
+        pkw   = x.26^(x.23*x.27*inv(x.21))
+        z     = x.26^(x.22*x.27)
+    
+    31. ltkb  = (x.21*x.22*inv(x.23))
+        pkw   = x.26^(x.23*inv((x.21*x.27)))
+        z     = x.26^(x.22*inv(x.27))
+    
+    32. ltkb  = (x.21*x.22*inv((x.23*x.24)))
+        pkw   = x.27^(x.24*inv(x.22))
+        z     = x.27^(x.21*inv(x.23))
+    
+    33. ltkb  = (x.21*inv(x.22))
+        pkw   = z.18^(x.22*inv(x.21))
+        z     = z.18
+    
+    34. ltkb  = (x.21*inv(x.22))
+        pkw   = x.25^(x.22*x.26*inv((x.21*x.27)))
+        z     = x.25^(x.26*inv(x.27))
+    
+    35. ltkb  = (x.21*inv(x.22))
+        pkw   = x.25^(x.26*inv(x.27))
+        z     = x.25^(x.21*x.26*inv((x.22*x.27)))
+    
+    36. ltkb  = (x.21*inv(x.22))
+        pkw   = x.25^(x.26*inv((x.21*x.27)))
+        z     = x.25^(x.26*inv((x.22*x.27)))
+    
+    37. ltkb  = (x.21*inv((x.22*x.23)))
+        pkw   = x.26^(x.22*x.27)
+        z     = x.26^(x.21*x.27*inv(x.23))
+    
+    38. ltkb  = (x.21*inv((x.22*x.23)))
+        pkw   = x.26^(x.22*x.27*inv(x.21))
+        z     = x.26^(x.27*inv(x.23))
+    
+    39. ltkb  = (x.21*inv((x.22*x.23)))
+        pkw   = x.26^(x.22*inv(x.27))
+        z     = x.26^(x.21*inv((x.23*x.27)))
+    
+    40. ltkb  = (x.21*inv((x.22*x.23)))
+        pkw   = x.26^(x.22*inv((x.21*x.27)))
+        z     = x.26^inv((x.23*x.27))
+    
+    41. ltkb  = (x.22*x.23*inv(x.24))
+        pkw   = x.27^(x.24*x.28*inv((x.22*x.29)))
+        z     = x.27^(x.23*x.28*inv(x.29))
+    
+    42. ltkb  = (x.22*x.23*inv(x.24))
+        pkw   = x.27^(x.28*inv((x.22*x.29)))
+        z     = x.27^(x.23*x.28*inv((x.24*x.29)))
+    
+    43. ltkb  = (x.22*x.23*inv((x.24*x.25)))
+        pkw   = x.28^(x.24*x.29*inv(x.22))
+        z     = x.28^(x.23*x.29*inv(x.25))
+    
+    44. ltkb  = (x.22*x.23*inv((x.24*x.25)))
+        pkw   = x.28^(x.24*inv((x.22*x.29)))
+        z     = x.28^(x.23*inv((x.25*x.29)))
+    
+    45. ltkb  = (x.22*inv((x.23*x.24)))
+        pkw   = x.27^(x.23*x.28*inv(x.29))
+        z     = x.27^(x.22*x.28*inv((x.24*x.29)))
+    
+    46. ltkb  = (x.22*inv((x.23*x.24)))
+        pkw   = x.27^(x.23*x.28*inv((x.22*x.29)))
+        z     = x.27^(x.28*inv((x.24*x.29)))
+    
+    47. ltkb  = (x.23*x.24*inv((x.25*x.26)))
+        pkw   = x.29^(x.25*x.30*inv((x.23*x.31)))
+        z     = x.29^(x.24*x.30*inv((x.26*x.31)))
+    
+    48. pkw   = DH_neutral
+        z     = DH_neutral
+  */
+
+rule (modulo E) W_have:
+   [
+   W_fetch( ~tid, d, b, n, mn, p ), !Battery( b, pkb ), !WiredLtk( d, ltk ),
+   In( <'have', nh, aead('e', <'06', b, n, mn>, hkdf(pkb^ltk, lbl_bw), nh)>
+   )
+   ]
+  --[ WAcceptHave( ~tid, d, b, n, mn, nh, p ) ]->
+   [ ]
+
+  /*
+  rule (modulo AC) W_have:
+     [
+     W_fetch( ~tid, d, b, n, mn, p ), !Battery( b, pkb ), !WiredLtk( d, ltk ),
+     In( <'have', nh, aead('e', <'06', b, n, mn>, hkdf(z, lbl_bw), nh)> )
+     ]
+    --[ WAcceptHave( ~tid, d, b, n, mn, nh, p ) ]->
+     [ ]
+    variants (modulo AC)
+     1. ltk   = ltk.20
+        pkb   = pkb.25
+        z     = pkb.25^ltk.20
+    
+     2. ltk   = ltk.24
+        pkb   = z.33^inv(ltk.24)
+        z     = z.33
+    
+     3. ltk   = ltk.36
+        pkb   = x.66^x.67
+        z     = x.66^(ltk.36*x.67)
+    
+     4. ltk   = ltk.41
+        pkb   = x.76^inv((ltk.41*x.77))
+        z     = x.76^inv(x.77)
+    
+     5. ltk   = ltk.41
+        pkb   = x.76^(x.77*inv(ltk.41))
+        z     = x.76^x.77
+    
+     6. ltk   = ltk.42
+        pkb   = x.77^(x.78*inv((ltk.42*x.79)))
+        z     = x.77^(x.78*inv(x.79))
+    
+     7. ltk   = inv(x.20)
+        pkb   = z.17^x.20
+        z     = z.17
+    
+     8. ltk   = inv(x.21)
+        pkb   = x.26^inv(x.27)
+        z     = x.26^inv((x.21*x.27))
+    
+     9. ltk   = inv(x.21)
+        pkb   = x.26^(x.21*x.27)
+        z     = x.26^x.27
+    
+    10. ltk   = inv(x.22)
+        pkb   = x.27^(x.28*inv(x.29))
+        z     = x.27^(x.28*inv((x.22*x.29)))
+    
+    11. ltk   = inv((x.21*x.22))
+        pkb   = x.27^x.22
+        z     = x.27^inv(x.21)
+    
+    12. ltk   = inv((x.22*x.23))
+        pkb   = x.28^(x.22*x.29)
+        z     = x.28^(x.29*inv(x.23))
+    
+    13. ltk   = inv((x.22*x.23))
+        pkb   = x.28^(x.22*inv(x.29))
+        z     = x.28^inv((x.23*x.29))
+    
+    14. ltk   = inv((x.23*x.24))
+        pkb   = x.29^(x.23*x.30*inv(x.31))
+        z     = x.29^(x.30*inv((x.24*x.31)))
+    
+    15. ltk   = one
+        pkb   = pkb.15
+        z     = pkb.15
+    
+    16. ltk   = (x.21*x.22)
+        pkb   = x.27^inv(x.21)
+        z     = x.27^x.22
+    
+    17. ltk   = (x.21*inv(x.22))
+        pkb   = z.18^(x.22*inv(x.21))
+        z     = z.18
+    
+    18. ltk   = (x.21*inv(x.22))
+        pkb   = x.27^x.22
+        z     = x.27^x.21
+    
+    19. ltk   = (x.22*x.23)
+        pkb   = x.28^inv((x.22*x.29))
+        z     = x.28^(x.23*inv(x.29))
+    
+    20. ltk   = (x.22*x.23)
+        pkb   = x.28^(x.29*inv(x.22))
+        z     = x.28^(x.23*x.29)
+    
+    21. ltk   = (x.22*x.23*inv(x.24))
+        pkb   = x.29^(x.24*inv(x.22))
+        z     = x.29^x.23
+    
+    22. ltk   = (x.22*inv(x.23))
+        pkb   = x.28^inv(x.29)
+        z     = x.28^(x.22*inv((x.23*x.29)))
+    
+    23. ltk   = (x.22*inv(x.23))
+        pkb   = x.28^inv((x.22*x.29))
+        z     = x.28^inv((x.23*x.29))
+    
+    24. ltk   = (x.22*inv(x.23))
+        pkb   = x.28^(x.23*x.29)
+        z     = x.28^(x.22*x.29)
+    
+    25. ltk   = (x.22*inv(x.23))
+        pkb   = x.28^(x.23*x.29*inv(x.22))
+        z     = x.28^x.29
+    
+    26. ltk   = (x.22*inv(x.23))
+        pkb   = x.28^(x.23*inv((x.22*x.29)))
+        z     = x.28^inv(x.29)
+    
+    27. ltk   = (x.22*inv((x.23*x.24)))
+        pkb   = x.29^x.24
+        z     = x.29^(x.22*inv(x.23))
+    
+    28. ltk   = (x.22*inv((x.23*x.24)))
+        pkb   = x.29^(x.24*inv(x.22))
+        z     = x.29^inv(x.23)
+    
+    29. ltk   = (x.23*x.24)
+        pkb   = x.29^(x.30*inv((x.23*x.31)))
+        z     = x.29^(x.24*x.30*inv(x.31))
+    
+    30. ltk   = (x.23*x.24*inv(x.25))
+        pkb   = x.30^inv((x.24*x.31))
+        z     = x.30^(x.23*inv((x.25*x.31)))
+    
+    31. ltk   = (x.23*x.24*inv(x.25))
+        pkb   = x.30^(x.25*x.31*inv(x.23))
+        z     = x.30^(x.24*x.31)
+    
+    32. ltk   = (x.23*x.24*inv(x.25))
+        pkb   = x.30^(x.25*inv((x.23*x.31)))
+        z     = x.30^(x.24*inv(x.31))
+    
+    33. ltk   = (x.23*x.24*inv((x.25*x.26)))
+        pkb   = x.31^(x.26*inv(x.24))
+        z     = x.31^(x.23*inv(x.25))
+    
+    34. ltk   = (x.23*inv(x.24))
+        pkb   = x.29^(x.24*x.30*inv((x.23*x.31)))
+        z     = x.29^(x.30*inv(x.31))
+    
+    35. ltk   = (x.23*inv(x.24))
+        pkb   = x.29^(x.30*inv(x.31))
+        z     = x.29^(x.23*x.30*inv((x.24*x.31)))
+    
+    36. ltk   = (x.23*inv(x.24))
+        pkb   = x.29^(x.30*inv((x.23*x.31)))
+        z     = x.29^(x.30*inv((x.24*x.31)))
+    
+    37. ltk   = (x.23*inv((x.24*x.25)))
+        pkb   = x.30^(x.24*x.31)
+        z     = x.30^(x.23*x.31*inv(x.25))
+    
+    38. ltk   = (x.23*inv((x.24*x.25)))
+        pkb   = x.30^(x.24*x.31*inv(x.23))
+        z     = x.30^(x.31*inv(x.25))
+    
+    39. ltk   = (x.23*inv((x.24*x.25)))
+        pkb   = x.30^(x.24*inv(x.31))
+        z     = x.30^(x.23*inv((x.25*x.31)))
+    
+    40. ltk   = (x.23*inv((x.24*x.25)))
+        pkb   = x.30^(x.24*inv((x.23*x.31)))
+        z     = x.30^inv((x.25*x.31))
+    
+    41. ltk   = (x.24*x.25*inv(x.26))
+        pkb   = x.31^(x.26*x.32*inv((x.24*x.33)))
+        z     = x.31^(x.25*x.32*inv(x.33))
+    
+    42. ltk   = (x.24*x.25*inv(x.26))
+        pkb   = x.31^(x.32*inv((x.24*x.33)))
+        z     = x.31^(x.25*x.32*inv((x.26*x.33)))
+    
+    43. ltk   = (x.24*x.25*inv((x.26*x.27)))
+        pkb   = x.32^(x.26*x.33*inv(x.24))
+        z     = x.32^(x.25*x.33*inv(x.27))
+    
+    44. ltk   = (x.24*x.25*inv((x.26*x.27)))
+        pkb   = x.32^(x.26*inv((x.24*x.33)))
+        z     = x.32^(x.25*inv((x.27*x.33)))
+    
+    45. ltk   = (x.24*inv((x.25*x.26)))
+        pkb   = x.31^(x.25*x.32*inv(x.33))
+        z     = x.31^(x.24*x.32*inv((x.26*x.33)))
+    
+    46. ltk   = (x.24*inv((x.25*x.26)))
+        pkb   = x.31^(x.25*x.32*inv((x.24*x.33)))
+        z     = x.31^(x.32*inv((x.26*x.33)))
+    
+    47. ltk   = (x.25*x.26*inv((x.27*x.28)))
+        pkb   = x.33^(x.27*x.34*inv((x.25*x.35)))
+        z     = x.33^(x.26*x.34*inv((x.28*x.35)))
+    
+    48. pkb   = DH_neutral
+        z     = DH_neutral
+  */
+
+lemma exec_push_nothing:
+  exists-trace
+  "∃ tid tid2 b d rv m w n #i #j #k.
+    (((((((BSendData( tid, b, d, rv, m, w, n ) @ #i) ∧
+          (WAccept( tid2, d, b, rv, m, w, n ) @ #j)) ∧
+         (BAcceptAck( tid, b, d, m, w, n, '0' ) @ #k)) ∧
+        (#i < #j)) ∧
+       (#j < #k)) ∧
+      (¬(∃ x #r. RevealWired( x ) @ #r))) ∧
+     (¬(∃ x #r. RevealBattery( x ) @ #r))) ∧
+    (¬(∃ x #r. RevealBc( x ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ tid tid2 b d rv m w n #i #j #k.
+  (BSendData( tid, b, d, rv, m, w, n ) @ #i) ∧
+  (WAccept( tid2, d, b, rv, m, w, n ) @ #j) ∧
+  (BAcceptAck( tid, b, d, m, w, n, '0' ) @ #k)
+ ∧
+  (#i < #j) ∧
+  (#j < #k) ∧
+  (∀ x #r. (RevealWired( x ) @ #r) ⇒ ⊥) ∧
+  (∀ x #r. (RevealBattery( x ) @ #r) ⇒ ⊥) ∧
+  (∀ x #r. (RevealBc( x ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma exec_push_fetch:
+  exists-trace
+  "∃ tid tid2 b d rv m w n mn nf p #i #j #k #l #o.
+    (((((((((((BSendData( tid, b, d, rv, m, w, n ) @ #i) ∧
+              (WAccept( tid2, d, b, rv, m, w, n ) @ #j)) ∧
+             (BAcceptAck( tid, b, d, m, w, n, mn ) @ #k)) ∧
+            (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #l)) ∧
+           (WAcceptAck8( tid2, d, b, n, nf, p ) @ #o)) ∧
+          (#i < #j)) ∧
+         (#j < #k)) ∧
+        (#k < #l)) ∧
+       (#l < #o)) ∧
+      (¬(∃ x #r. RevealWired( x ) @ #r))) ∧
+     (¬(∃ x #r. RevealBattery( x ) @ #r))) ∧
+    (¬(∃ x #r. RevealBc( x ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ tid tid2 b d rv m w n mn nf p #i #j #k #l #o.
+  (BSendData( tid, b, d, rv, m, w, n ) @ #i) ∧
+  (WAccept( tid2, d, b, rv, m, w, n ) @ #j) ∧
+  (BAcceptAck( tid, b, d, m, w, n, mn ) @ #k) ∧
+  (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #l) ∧
+  (WAcceptAck8( tid2, d, b, n, nf, p ) @ #o)
+ ∧
+  (#i < #j) ∧
+  (#j < #k) ∧
+  (#k < #l) ∧
+  (#l < #o) ∧
+  (∀ x #r. (RevealWired( x ) @ #r) ⇒ ⊥) ∧
+  (∀ x #r. (RevealBattery( x ) @ #r) ⇒ ⊥) ∧
+  (∀ x #r. (RevealBc( x ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma exec_notready_then_data:
+  exists-trace
+  "∃ tid b d n mn nf1 nf2 p #k #l.
+    (((((BAcceptNR( tid, b, d, n, mn, nf1 ) @ #k) ∧
+        (BAcceptFetch( tid, b, d, n, mn, nf2, p ) @ #l)) ∧
+       (#k < #l)) ∧
+      (¬(∃ x #r. RevealWired( x ) @ #r))) ∧
+     (¬(∃ x #r. RevealBattery( x ) @ #r))) ∧
+    (¬(∃ x #r. RevealBc( x ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ tid b d n mn nf1 nf2 p #k #l.
+  (BAcceptNR( tid, b, d, n, mn, nf1 ) @ #k) ∧
+  (BAcceptFetch( tid, b, d, n, mn, nf2, p ) @ #l)
+ ∧
+  (#k < #l) ∧
+  (∀ x #r. (RevealWired( x ) @ #r) ⇒ ⊥) ∧
+  (∀ x #r. (RevealBattery( x ) @ #r) ⇒ ⊥) ∧
+  (∀ x #r. (RevealBc( x ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma exec_broadcast:
+  exists-trace
+  "∃ b d t pos #i #j.
+    ((WBroadcast( d, t, pos ) @ #i) ∧ (BAcceptBc( b, d, t, pos ) @ #j)) ∧
+    (¬(∃ x #r. RevealBc( x ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ b d t pos #i #j.
+  (WBroadcast( d, t, pos ) @ #i) ∧ (BAcceptBc( b, d, t, pos ) @ #j)
+ ∧
+  ∀ x #r. (RevealBc( x ) @ #r) ⇒ ⊥"
+*/
+by sorry
+
+lemma exec_push_fetch_bc_revealed:
+  exists-trace
+  "∃ tid tid2 b d rv m w n mn nf p #r #i #j #l #o.
+    (((((((RevealBc( d ) @ #r) ∧
+          (BSendData( tid, b, d, rv, m, w, n ) @ #i)) ∧
+         (WAccept( tid2, d, b, rv, m, w, n ) @ #j)) ∧
+        (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #l)) ∧
+       (WAcceptAck8( tid2, d, b, n, nf, p ) @ #o)) ∧
+      (#r < #i)) ∧
+     (¬(∃ x #r2. RevealWired( x ) @ #r2))) ∧
+    (¬(∃ x #r2. RevealBattery( x ) @ #r2))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ tid tid2 b d rv m w n mn nf p #r #i #j #l #o.
+  (RevealBc( d ) @ #r) ∧
+  (BSendData( tid, b, d, rv, m, w, n ) @ #i) ∧
+  (WAccept( tid2, d, b, rv, m, w, n ) @ #j) ∧
+  (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #l) ∧
+  (WAcceptAck8( tid2, d, b, n, nf, p ) @ #o)
+ ∧
+  (#r < #i) ∧
+  (∀ x #r2. (RevealWired( x ) @ #r2) ⇒ ⊥) ∧
+  (∀ x #r2. (RevealBattery( x ) @ #r2) ⇒ ⊥)"
+*/
+by sorry
+
+lemma exec_forged_nonce_bc_revealed:
+  exists-trace
+  "∃ tid b d rv m w n #r #i.
+    ((((RevealBc( d ) @ #r) ∧ (BSendData( tid, b, d, rv, m, w, n ) @ #i)) ∧
+      (¬(∃ tid2 #j. WNonce( tid2, d, w ) @ #j))) ∧
+     (¬(∃ x #r2. RevealWired( x ) @ #r2))) ∧
+    (¬(∃ x #r2. RevealBattery( x ) @ #r2))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ tid b d rv m w n #r #i.
+  (RevealBc( d ) @ #r) ∧ (BSendData( tid, b, d, rv, m, w, n ) @ #i)
+ ∧
+  (∀ tid2 #j. (WNonce( tid2, d, w ) @ #j) ⇒ ⊥) ∧
+  (∀ x #r2. (RevealWired( x ) @ #r2) ⇒ ⊥) ∧
+  (∀ x #r2. (RevealBattery( x ) @ #r2) ⇒ ⊥)"
+*/
+by sorry
+
+lemma push_secrecy:
+  all-traces
+  "∀ tid b d rv m w n #i.
+    (BSendData( tid, b, d, rv, m, w, n ) @ #i) ⇒
+    (((¬(∃ #j. K( m ) @ #j)) ∨ (∃ #r. RevealBattery( b ) @ #r)) ∨
+     (∃ #r. RevealWired( d ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid b d rv m w n #i.
+  (BSendData( tid, b, d, rv, m, w, n ) @ #i)
+ ∧
+  (∃ #j. (K( m ) @ #j)) ∧
+  (∀ #r. (RevealBattery( b ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (RevealWired( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma data_agreement:
+  all-traces
+  "∀ tid2 d b rv m w n #i.
+    (WAccept( tid2, d, b, rv, m, w, n ) @ #i) ⇒
+    (((∃ tid #j. (BSendData( tid, b, d, rv, m, w, n ) @ #j) ∧ (#j < #i)) ∨
+      (∃ #r. RevealBattery( b ) @ #r)) ∨
+     (∃ #r. RevealWired( d ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid2 d b rv m w n #i.
+  (WAccept( tid2, d, b, rv, m, w, n ) @ #i)
+ ∧
+  (∀ tid #j. (BSendData( tid, b, d, rv, m, w, n ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevealBattery( b ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (RevealWired( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma data_accept_injective:
+  all-traces
+  "∀ t1 t2 d b b2 rv rv2 m m2 w n n2 #i #j.
+    ((WAccept( t1, d, b, rv, m, w, n ) @ #i) ∧
+     (WAccept( t2, d, b2, rv2, m2, w, n2 ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ t1 t2 d b b2 rv rv2 m m2 w n n2 #i #j.
+  (WAccept( t1, d, b, rv, m, w, n ) @ #i) ∧
+  (WAccept( t2, d, b2, rv2, m2, w, n2 ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+by sorry
+
+lemma data_accept_once_per_B:
+  all-traces
+  "∀ t1 t2 d b rv rv2 m m2 w w2 n #i #j.
+    ((WAccept( t1, d, b, rv, m, w, n ) @ #i) ∧
+     (WAccept( t2, d, b, rv2, m2, w2, n ) @ #j)) ⇒
+    (((#i = #j) ∨ (∃ #r. RevealBattery( b ) @ #r)) ∨
+     (∃ #r. RevealWired( d ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ t1 t2 d b rv rv2 m m2 w w2 n #i #j.
+  (WAccept( t1, d, b, rv, m, w, n ) @ #i) ∧
+  (WAccept( t2, d, b, rv2, m2, w2, n ) @ #j)
+ ∧
+  (¬(#i = #j)) ∧
+  (∀ #r. (RevealBattery( b ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (RevealWired( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma ack_agreement:
+  all-traces
+  "∀ tid b d m w n mn #i.
+    (BAcceptAck( tid, b, d, m, w, n, mn ) @ #i) ⇒
+    (((∃ tid2 #j. (WAck( tid2, d, b, m, w, n, mn ) @ #j) ∧ (#j < #i)) ∨
+      (∃ #r. RevealBattery( b ) @ #r)) ∨
+     (∃ #r. RevealWired( d ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid b d m w n mn #i.
+  (BAcceptAck( tid, b, d, m, w, n, mn ) @ #i)
+ ∧
+  (∀ tid2 #j. (WAck( tid2, d, b, m, w, n, mn ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevealBattery( b ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (RevealWired( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma ack_injective:
+  all-traces
+  "∀ t1 t2 b d d2 m m2 w w2 n mn mn2 #i #j.
+    ((BAcceptAck( t1, b, d, m, w, n, mn ) @ #i) ∧
+     (BAcceptAck( t2, b, d2, m2, w2, n, mn2 ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ t1 t2 b d d2 m m2 w w2 n mn mn2 #i #j.
+  (BAcceptAck( t1, b, d, m, w, n, mn ) @ #i) ∧
+  (BAcceptAck( t2, b, d2, m2, w2, n, mn2 ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+by sorry
+
+lemma fetch_secrecy:
+  all-traces
+  "∀ b mn p #i.
+    (POffer( b, mn, p ) @ #i) ⇒
+    (((¬(∃ #j. K( p ) @ #j)) ∨ (∃ #r. RevealBattery( b ) @ #r)) ∨
+     (∃ d tid n mn2 nf #r #s.
+       (RevealWired( d ) @ #r) ∧
+       (WSendFetch( tid, d, b, n, mn2, nf, p ) @ #s)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ b mn p #i.
+  (POffer( b, mn, p ) @ #i)
+ ∧
+  (∃ #j. (K( p ) @ #j)) ∧
+  (∀ #r. (RevealBattery( b ) @ #r) ⇒ ⊥) ∧
+  (∀ d tid n mn2 nf #r #s.
+    (RevealWired( d ) @ #r) ∧ (WSendFetch( tid, d, b, n, mn2, nf, p ) @ #s)
+   ⇒
+    ⊥)"
+*/
+by sorry
+
+lemma fetch_agreement:
+  all-traces
+  "∀ tid b d n mn nf p #i.
+    (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #i) ⇒
+    (((∃ tid2 rv m w #j #k #l.
+        ((((WSendFetch( tid2, d, b, n, mn, nf, p ) @ #j) ∧ (#j < #i)) ∧
+          (WAccept( tid2, d, b, rv, m, w, n ) @ #k)) ∧
+         (BSendData( tid, b, d, rv, m, w, n ) @ #l)) ∧
+        (WAck( tid2, d, b, m, w, n, mn ) @ #k)) ∨
+      (∃ #r. RevealBattery( b ) @ #r)) ∨
+     (∃ #r. RevealWired( d ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid b d n mn nf p #i.
+  (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #i)
+ ∧
+  (∀ tid2 rv m w #j #k #l.
+    (WSendFetch( tid2, d, b, n, mn, nf, p ) @ #j) ∧
+    (WAccept( tid2, d, b, rv, m, w, n ) @ #k) ∧
+    (BSendData( tid, b, d, rv, m, w, n ) @ #l) ∧
+    (WAck( tid2, d, b, m, w, n, mn ) @ #k)
+   ⇒
+    ¬(#j < #i)) ∧
+  (∀ #r. (RevealBattery( b ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (RevealWired( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma fetch_accept_once:
+  all-traces
+  "∀ t1 t2 b d n n2 mn mn2 nf p p2 #i #j.
+    ((BAcceptFetch( t1, b, d, n, mn, nf, p ) @ #i) ∧
+     (BAcceptFetch( t2, b, d, n2, mn2, nf, p2 ) @ #j)) ⇒
+    (((#i = #j) ∨ (∃ #r. RevealBattery( b ) @ #r)) ∨
+     (∃ #r. RevealWired( d ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ t1 t2 b d n n2 mn mn2 nf p p2 #i #j.
+  (BAcceptFetch( t1, b, d, n, mn, nf, p ) @ #i) ∧
+  (BAcceptFetch( t2, b, d, n2, mn2, nf, p2 ) @ #j)
+ ∧
+  (¬(#i = #j)) ∧
+  (∀ #r. (RevealBattery( b ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (RevealWired( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma fetch_accept_once_unconditional:
+  all-traces
+  "∀ t1 t2 b b2 d d2 n n2 mn mn2 nf p p2 #i #j.
+    ((BAcceptFetch( t1, b, d, n, mn, nf, p ) @ #i) ∧
+     (BAcceptFetch( t2, b2, d2, n2, mn2, nf, p2 ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ t1 t2 b b2 d d2 n n2 mn mn2 nf p p2 #i #j.
+  (BAcceptFetch( t1, b, d, n, mn, nf, p ) @ #i) ∧
+  (BAcceptFetch( t2, b2, d2, n2, mn2, nf, p2 ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+by sorry
+
+lemma fetch_accept_once_per_exchange:
+  all-traces
+  "∀ t b d d2 n n2 mn mn2 nf nf2 p p2 #i #j.
+    ((BAcceptFetch( t, b, d, n, mn, nf, p ) @ #i) ∧
+     (BAcceptFetch( t, b, d2, n2, mn2, nf2, p2 ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ t b d d2 n n2 mn mn2 nf nf2 p p2 #i #j.
+  (BAcceptFetch( t, b, d, n, mn, nf, p ) @ #i) ∧
+  (BAcceptFetch( t, b, d2, n2, mn2, nf2, p2 ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+by sorry
+
+lemma nr_agreement:
+  all-traces
+  "∀ tid b d n mn nf #i.
+    (BAcceptNR( tid, b, d, n, mn, nf ) @ #i) ⇒
+    (((∃ tid2 rv m w #j #k #l.
+        (((WSendNR( tid2, d, b, n, mn, nf ) @ #j) ∧ (#j < #i)) ∧
+         (WAccept( tid2, d, b, rv, m, w, n ) @ #k)) ∧
+        (BSendData( tid, b, d, rv, m, w, n ) @ #l)) ∨
+      (∃ #r. RevealBattery( b ) @ #r)) ∨
+     (∃ #r. RevealWired( d ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid b d n mn nf #i.
+  (BAcceptNR( tid, b, d, n, mn, nf ) @ #i)
+ ∧
+  (∀ tid2 rv m w #j #k #l.
+    (WSendNR( tid2, d, b, n, mn, nf ) @ #j) ∧
+    (WAccept( tid2, d, b, rv, m, w, n ) @ #k) ∧
+    (BSendData( tid, b, d, rv, m, w, n ) @ #l)
+   ⇒
+    ¬(#j < #i)) ∧
+  (∀ #r. (RevealBattery( b ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (RevealWired( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma nr_not_data:
+  all-traces
+  "∀ tid b d n mn nf p #i.
+    ((BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #i) ∧
+     (∃ t2 #k. WSendNR( t2, d, b, n, mn, nf ) @ #k)) ⇒
+    ((∃ #r. RevealBattery( b ) @ #r) ∨ (∃ #r. RevealWired( d ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid b d n mn nf p #i.
+  (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #i)
+ ∧
+  (∃ t2 #k. (WSendNR( t2, d, b, n, mn, nf ) @ #k)) ∧
+  (∀ #r. (RevealBattery( b ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (RevealWired( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma data_not_nr:
+  all-traces
+  "∀ tid b d n mn nf #i.
+    ((BAcceptNR( tid, b, d, n, mn, nf ) @ #i) ∧
+     (∃ t2 p #k. WSendFetch( t2, d, b, n, mn, nf, p ) @ #k)) ⇒
+    ((∃ #r. RevealBattery( b ) @ #r) ∨ (∃ #r. RevealWired( d ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid b d n mn nf #i.
+  (BAcceptNR( tid, b, d, n, mn, nf ) @ #i)
+ ∧
+  (∃ t2 p #k. (WSendFetch( t2, d, b, n, mn, nf, p ) @ #k)) ∧
+  (∀ #r. (RevealBattery( b ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (RevealWired( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma ack8_agreement:
+  all-traces
+  "∀ tid2 d b n nf p #i.
+    (WAcceptAck8( tid2, d, b, n, nf, p ) @ #i) ⇒
+    (((∃ tid mn #j #k.
+        ((BSendAck8( tid, b, d, n, nf, p ) @ #j) ∧ (#j < #i)) ∧
+        (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #k)) ∨
+      (∃ #r. RevealBattery( b ) @ #r)) ∨
+     (∃ #r. RevealWired( d ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid2 d b n nf p #i.
+  (WAcceptAck8( tid2, d, b, n, nf, p ) @ #i)
+ ∧
+  (∀ tid mn #j #k.
+    (BSendAck8( tid, b, d, n, nf, p ) @ #j) ∧
+    (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #k)
+   ⇒
+    ¬(#j < #i)) ∧
+  (∀ #r. (RevealBattery( b ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (RevealWired( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma ack8_injective:
+  all-traces
+  "∀ t1 t2 d d2 b b2 n n2 nf p p2 #i #j.
+    ((WAcceptAck8( t1, d, b, n, nf, p ) @ #i) ∧
+     (WAcceptAck8( t2, d2, b2, n2, nf, p2 ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ t1 t2 d d2 b b2 n n2 nf p p2 #i #j.
+  (WAcceptAck8( t1, d, b, n, nf, p ) @ #i) ∧
+  (WAcceptAck8( t2, d2, b2, n2, nf, p2 ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+by sorry
+
+lemma have_agreement:
+  all-traces
+  "∀ t2 d b n mn nh p #i.
+    (WAcceptHave( t2, d, b, n, mn, nh, p ) @ #i) ⇒
+    (((∃ tid q #j.
+        ((BSendHave( tid, b, d, n, mn, nh, q ) @ #j) ∧ (#j < #i)) ∧
+        (∃ t0 d0 n0 nf #k.
+          (BAcceptFetch( t0, b, d0, n0, mn, nf, q ) @ #k) ∧ (#k < #j))) ∨
+      (∃ #r. RevealBattery( b ) @ #r)) ∨
+     (∃ #r. RevealWired( d ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ t2 d b n mn nh p #i.
+  (WAcceptHave( t2, d, b, n, mn, nh, p ) @ #i)
+ ∧
+  (∀ tid q #j.
+    (BSendHave( tid, b, d, n, mn, nh, q ) @ #j)
+   ⇒
+    ((¬(#j < #i)) ∨
+     (∀ t0 d0 n0 nf #k.
+       (BAcceptFetch( t0, b, d0, n0, mn, nf, q ) @ #k) ⇒ ¬(#k < #j)))) ∧
+  (∀ #r. (RevealBattery( b ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (RevealWired( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma have_means_delivered:
+  all-traces
+  "∀ t2 d b n mn nh p #i.
+    ((WAcceptHave( t2, d, b, n, mn, nh, p ) @ #i) ∧
+     (¬(∃ bb m0 q1 q2 #x #y.
+         ((POffer( bb, m0, q1 ) @ #x) ∧ (POffer( bb, m0, q2 ) @ #y)) ∧
+         (¬(q1 = q2))))) ⇒
+    ((((∃ t0 d0 n0 nf #k.
+         (BAcceptFetch( t0, b, d0, n0, mn, nf, p ) @ #k) ∧ (#k < #i)) ∨
+       (∃ #r. RevealBattery( b ) @ #r)) ∨
+      (∃ #r. RevealWired( d ) @ #r)) ∨
+     (∃ t0 d0 n0 nf q #k #r.
+       (BAcceptFetch( t0, b, d0, n0, mn, nf, q ) @ #k) ∧
+       (RevealWired( d0 ) @ #r)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ t2 d b n mn nh p #i.
+  (WAcceptHave( t2, d, b, n, mn, nh, p ) @ #i)
+ ∧
+  (∀ bb m0 q1 q2 #x #y.
+    (POffer( bb, m0, q1 ) @ #x) ∧ (POffer( bb, m0, q2 ) @ #y) ⇒ q1 = q2) ∧
+  (∀ t0 d0 n0 nf #k.
+    (BAcceptFetch( t0, b, d0, n0, mn, nf, p ) @ #k) ⇒ ¬(#k < #i)) ∧
+  (∀ #r. (RevealBattery( b ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (RevealWired( d ) @ #r) ⇒ ⊥) ∧
+  (∀ t0 d0 n0 nf q #k #r.
+    (BAcceptFetch( t0, b, d0, n0, mn, nf, q ) @ #k) ∧
+    (RevealWired( d0 ) @ #r)
+   ⇒
+    ⊥)"
+*/
+by sorry
+
+lemma have_or_fetch:
+  all-traces
+  "∀ t d b n n2 mn mn2 nh nf p p2 #i #j.
+    ((WAcceptHave( t, d, b, n, mn, nh, p ) @ #i) ∧
+     (WSendFetch( t, d, b, n2, mn2, nf, p2 ) @ #j)) ⇒
+    (⊥)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ t d b n n2 mn mn2 nh nf p p2 #i #j.
+  (WAcceptHave( t, d, b, n, mn, nh, p ) @ #i) ∧
+  (WSendFetch( t, d, b, n2, mn2, nf, p2 ) @ #j)"
+*/
+by sorry
+
+lemma exec_nr_replay_same_exchange:
+  exists-trace
+  "∃ tid b d n mn nf #i #j.
+    ((((BAcceptNR( tid, b, d, n, mn, nf ) @ #i) ∧
+       (BAcceptNR( tid, b, d, n, mn, nf ) @ #j)) ∧
+      (#i < #j)) ∧
+     (¬(∃ x #r. RevealWired( x ) @ #r))) ∧
+    (¬(∃ x #r. RevealBattery( x ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ tid b d n mn nf #i #j.
+  (BAcceptNR( tid, b, d, n, mn, nf ) @ #i) ∧
+  (BAcceptNR( tid, b, d, n, mn, nf ) @ #j)
+ ∧
+  (#i < #j) ∧
+  (∀ x #r. (RevealWired( x ) @ #r) ⇒ ⊥) ∧
+  (∀ x #r. (RevealBattery( x ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma exec_nr_after_data_sent:
+  exists-trace
+  "∃ tid tid2 b d n mn nf nf2 p #i #j #k.
+    (((((((WSendNR( tid2, d, b, n, mn, nf ) @ #k) ∧
+          (WSendFetch( tid2, d, b, n, mn, nf2, p ) @ #j)) ∧
+         (BAcceptNR( tid, b, d, n, mn, nf ) @ #i)) ∧
+        (#k < #j)) ∧
+       (#j < #i)) ∧
+      (¬(∃ nf3 p3 #l. BAcceptFetch( tid, b, d, n, mn, nf3, p3 ) @ #l))) ∧
+     (¬(∃ x #r. RevealWired( x ) @ #r))) ∧
+    (¬(∃ x #r. RevealBattery( x ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ tid tid2 b d n mn nf nf2 p #i #j #k.
+  (WSendNR( tid2, d, b, n, mn, nf ) @ #k) ∧
+  (WSendFetch( tid2, d, b, n, mn, nf2, p ) @ #j) ∧
+  (BAcceptNR( tid, b, d, n, mn, nf ) @ #i)
+ ∧
+  (#k < #j) ∧
+  (#j < #i) ∧
+  (∀ nf3 p3 #l. (BAcceptFetch( tid, b, d, n, mn, nf3, p3 ) @ #l) ⇒ ⊥) ∧
+  (∀ x #r. (RevealWired( x ) @ #r) ⇒ ⊥) ∧
+  (∀ x #r. (RevealBattery( x ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma use_unique:
+  all-traces
+  "∀ d b d2 b2 k n #i #j.
+    ((UseK( d, b, k, n ) @ #i) ∧ (UseK( d2, b2, k, n ) @ #j)) ⇒
+    (((#i = #j) ∨ (∃ #r. RevealBattery( b ) @ #r)) ∨
+     (∃ #r. RevealWired( d ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ d b d2 b2 k n #i #j.
+  (UseK( d, b, k, n ) @ #i) ∧ (UseK( d2, b2, k, n ) @ #j)
+ ∧
+  (¬(#i = #j)) ∧
+  (∀ #r. (RevealBattery( b ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (RevealWired( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma use_unique_unconditional:
+  all-traces
+  "∀ d b d2 b2 k n #i #j.
+    ((UseK( d, b, k, n ) @ #i) ∧ (UseK( d2, b2, k, n ) @ #j)) ⇒ (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ d b d2 b2 k n #i #j.
+  (UseK( d, b, k, n ) @ #i) ∧ (UseK( d2, b2, k, n ) @ #j) ∧ ¬(#i = #j)"
+*/
+by sorry
+
+lemma use_unique_battery_unconditional:
+  all-traces
+  "∀ d b d2 b2 k n #i #j.
+    ((SealB( d, b, k, n ) @ #i) ∧ (SealB( d2, b2, k, n ) @ #j)) ⇒ (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ d b d2 b2 k n #i #j.
+  (SealB( d, b, k, n ) @ #i) ∧ (SealB( d2, b2, k, n ) @ #j) ∧ ¬(#i = #j)"
+*/
+by sorry
+
+lemma use_unique_wired_unconditional:
+  all-traces
+  "∀ d b d2 b2 k n #i #j.
+    ((SealW( d, b, k, n ) @ #i) ∧ (SealW( d2, b2, k, n ) @ #j)) ⇒ (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ d b d2 b2 k n #i #j.
+  (SealW( d, b, k, n ) @ #i) ∧ (SealW( d2, b2, k, n ) @ #j) ∧ ¬(#i = #j)"
+*/
+by sorry
+
+lemma exec_battery_reuse_after_revealW:
+  exists-trace
+  "∃ d b k n #i #j #r.
+    ((((SealB( d, b, k, n ) @ #i) ∧ (SealB( d, b, k, n ) @ #j)) ∧
+      (#i < #j)) ∧
+     (RevealWired( d ) @ #r)) ∧
+    (¬(∃ x #r2. RevealBattery( x ) @ #r2))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ d b k n #i #j #r.
+  (SealB( d, b, k, n ) @ #i) ∧
+  (SealB( d, b, k, n ) @ #j) ∧
+  (RevealWired( d ) @ #r)
+ ∧
+  (#i < #j) ∧ (∀ x #r2. (RevealBattery( x ) @ #r2) ⇒ ⊥)"
+*/
+by sorry
+
+lemma exec_wired_ack_on_fetch_nonce_after_reveal:
+  exists-trace
+  "∃ t1 t2 d b n mn nf p m w mn2 #i #j.
+    (WSendFetch( t1, d, b, n, mn, nf, p ) @ #i) ∧
+    (WAck( t2, d, b, m, w, nf, mn2 ) @ #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ t1 t2 d b n mn nf p m w mn2 #i #j.
+  (WSendFetch( t1, d, b, n, mn, nf, p ) @ #i) ∧
+  (WAck( t2, d, b, m, w, nf, mn2 ) @ #j)"
+*/
+by sorry
+
+lemma exec_wired_two_acks_one_B_after_reveal:
+  exists-trace
+  "∃ t1 t2 d b m1 m2 w1 w2 n mn1 mn2 #i #j.
+    ((WAck( t1, d, b, m1, w1, n, mn1 ) @ #i) ∧
+     (WAck( t2, d, b, m2, w2, n, mn2 ) @ #j)) ∧
+    (¬(#i = #j))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ t1 t2 d b m1 m2 w1 w2 n mn1 mn2 #i #j.
+  (WAck( t1, d, b, m1, w1, n, mn1 ) @ #i) ∧
+  (WAck( t2, d, b, m2, w2, n, mn2 ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+by sorry
+
+lemma broadcast_auth:
+  all-traces
+  "∀ b d t pos #i.
+    (BAcceptBc( b, d, t, pos ) @ #i) ⇒
+    ((∃ #j. (WBroadcast( d, t, pos ) @ #j) ∧ (#j < #i)) ∨
+     (∃ #r. RevealBc( d ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ b d t pos #i.
+  (BAcceptBc( b, d, t, pos ) @ #i)
+ ∧
+  (∀ #j. (WBroadcast( d, t, pos ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevealBc( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma nonce_auth:
+  all-traces
+  "∀ tid b d w #i.
+    (BAcceptNonce( tid, b, d, w ) @ #i) ⇒
+    ((∃ tid2 #j. (WNonce( tid2, d, w ) @ #j) ∧ (#j < #i)) ∨
+     (∃ #r. RevealBc( d ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid b d w #i.
+  (BAcceptNonce( tid, b, d, w ) @ #i)
+ ∧
+  (∀ tid2 #j. (WNonce( tid2, d, w ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevealBc( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma nonce_not_broadcast:
+  all-traces
+  "∀ b d t pos #i.
+    (((BAcceptBc( b, d, t, pos ) @ #i) ∧
+      (∃ tid #j. WNonce( tid, d, t ) @ #j)) ∧
+     (¬(∃ #j2. WBroadcast( d, t, pos ) @ #j2))) ⇒
+    (∃ #r. RevealBc( d ) @ #r)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ b d t pos #i.
+  (BAcceptBc( b, d, t, pos ) @ #i)
+ ∧
+  (∃ tid #j. (WNonce( tid, d, t ) @ #j)) ∧
+  (∀ #j2. (WBroadcast( d, t, pos ) @ #j2) ⇒ ⊥) ∧
+  (∀ #r. (RevealBc( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma broadcast_not_nonce:
+  all-traces
+  "∀ tid b d w #i.
+    ((BAcceptNonce( tid, b, d, w ) @ #i) ∧
+     (¬(∃ tid2 #j. WNonce( tid2, d, w ) @ #j))) ⇒
+    (∃ #r. RevealBc( d ) @ #r)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid b d w #i.
+  (BAcceptNonce( tid, b, d, w ) @ #i)
+ ∧
+  (∀ tid2 #j. (WNonce( tid2, d, w ) @ #j) ⇒ ⊥) ∧
+  (∀ #r. (RevealBc( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma forged_nonce_no_delivery:
+  all-traces
+  "∀ tid b d rv m w n #i.
+    ((BSendData( tid, b, d, rv, m, w, n ) @ #i) ∧
+     (¬(∃ tid2 #j. WNonce( tid2, d, w ) @ #j))) ⇒
+    (((¬(∃ t3 d3 b3 rv3 w3 n3 #k.
+          WAccept( t3, d3, b3, rv3, m, w3, n3 ) @ #k)) ∨
+      (∃ #r. RevealBattery( b ) @ #r)) ∨
+     (∃ #r. RevealWired( d ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid b d rv m w n #i.
+  (BSendData( tid, b, d, rv, m, w, n ) @ #i)
+ ∧
+  (∀ tid2 #j. (WNonce( tid2, d, w ) @ #j) ⇒ ⊥) ∧
+  (∃ t3 d3 b3 rv3 w3 n3 #k. (WAccept( t3, d3, b3, rv3, m, w3, n3 ) @ #k)) ∧
+  (∀ #r. (RevealBattery( b ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (RevealWired( d ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma exec_old_broadcast_again:
+  exists-trace
+  "∃ b d t pos #i #j #k.
+    (((((WBroadcast( d, t, pos ) @ #i) ∧ (BAcceptBc( b, d, t, pos ) @ #j)) ∧
+       (BAcceptBc( b, d, t, pos ) @ #k)) ∧
+      (#j < #k)) ∧
+     (∀ t2 pos2 #l. (WBroadcast( d, t2, pos2 ) @ #l) ⇒ (#l = #i))) ∧
+    (¬(∃ x #r. RevealBc( x ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ b d t pos #i #j #k.
+  (WBroadcast( d, t, pos ) @ #i) ∧
+  (BAcceptBc( b, d, t, pos ) @ #j) ∧
+  (BAcceptBc( b, d, t, pos ) @ #k)
+ ∧
+  (#j < #k) ∧
+  (∀ t2 pos2 #l. (WBroadcast( d, t2, pos2 ) @ #l) ⇒ #l = #i) ∧
+  (∀ x #r. (RevealBc( x ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma exec_nonce_replay:
+  exists-trace
+  "∃ t1 t2 t3 b d rv1 rv2 m1 m2 w n1 n2 #i1 #i2 #a.
+    (((((((BSendData( t1, b, d, rv1, m1, w, n1 ) @ #i1) ∧
+          (BSendData( t2, b, d, rv2, m2, w, n2 ) @ #i2)) ∧
+         (#i1 < #i2)) ∧
+        (WAccept( t3, d, b, rv1, m1, w, n1 ) @ #a)) ∧
+       (∀ tw #x. (WNonce( tw, d, w ) @ #x) ⇒ (tw = t3))) ∧
+      (¬(∃ x #r. RevealWired( x ) @ #r))) ∧
+     (¬(∃ x #r. RevealBattery( x ) @ #r))) ∧
+    (¬(∃ x #r. RevealBc( x ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ t1 t2 t3 b d rv1 rv2 m1 m2 w n1 n2 #i1 #i2 #a.
+  (BSendData( t1, b, d, rv1, m1, w, n1 ) @ #i1) ∧
+  (BSendData( t2, b, d, rv2, m2, w, n2 ) @ #i2) ∧
+  (WAccept( t3, d, b, rv1, m1, w, n1 ) @ #a)
+ ∧
+  (#i1 < #i2) ∧
+  (∀ tw #x. (WNonce( tw, d, w ) @ #x) ⇒ tw = t3) ∧
+  (∀ x #r. (RevealWired( x ) @ #r) ⇒ ⊥) ∧
+  (∀ x #r. (RevealBattery( x ) @ #r) ⇒ ⊥) ∧
+  (∀ x #r. (RevealBc( x ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma push_secrecy_unconditional:
+  all-traces
+  "∀ tid b d rv m w n #i.
+    (BSendData( tid, b, d, rv, m, w, n ) @ #i) ⇒ (¬(∃ #j. K( m ) @ #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid b d rv m w n #i.
+  (BSendData( tid, b, d, rv, m, w, n ) @ #i) ∧ ∃ #j. (K( m ) @ #j)"
+*/
+by sorry
+
+lemma data_agreement_unconditional:
+  all-traces
+  "∀ tid2 d b rv m w n #i.
+    (WAccept( tid2, d, b, rv, m, w, n ) @ #i) ⇒
+    (∃ tid #j. (BSendData( tid, b, d, rv, m, w, n ) @ #j) ∧ (#j < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid2 d b rv m w n #i.
+  (WAccept( tid2, d, b, rv, m, w, n ) @ #i)
+ ∧
+  ∀ tid #j. (BSendData( tid, b, d, rv, m, w, n ) @ #j) ⇒ ¬(#j < #i)"
+*/
+by sorry
+
+lemma fetch_agreement_unconditional:
+  all-traces
+  "∀ tid b d n mn nf p #i.
+    (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #i) ⇒
+    (∃ tid2 #j. (WSendFetch( tid2, d, b, n, mn, nf, p ) @ #j) ∧ (#j < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid b d n mn nf p #i.
+  (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #i)
+ ∧
+  ∀ tid2 #j. (WSendFetch( tid2, d, b, n, mn, nf, p ) @ #j) ⇒ ¬(#j < #i)"
+*/
+by sorry
+
+lemma fetch_secrecy_unconditional:
+  all-traces
+  "∀ b mn p #i. (POffer( b, mn, p ) @ #i) ⇒ (¬(∃ #j. K( p ) @ #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ b mn p #i. (POffer( b, mn, p ) @ #i) ∧ ∃ #j. (K( p ) @ #j)"
+*/
+by sorry
+
+lemma push_secrecy_other_pair:
+  all-traces
+  "∀ tid b d rv m w n #i d2 b2 #r #r2.
+    (((((((BSendData( tid, b, d, rv, m, w, n ) @ #i) ∧
+          (RevealWired( d2 ) @ #r)) ∧
+         (RevealBattery( b2 ) @ #r2)) ∧
+        (¬(d = d2))) ∧
+       (¬(b = b2))) ∧
+      (¬(∃ #r3. RevealWired( d ) @ #r3))) ∧
+     (¬(∃ #r4. RevealBattery( b ) @ #r4))) ⇒
+    (¬(∃ #j. K( m ) @ #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid b d rv m w n #i d2 b2 #r #r2.
+  (BSendData( tid, b, d, rv, m, w, n ) @ #i) ∧
+  (RevealWired( d2 ) @ #r) ∧
+  (RevealBattery( b2 ) @ #r2)
+ ∧
+  (¬(d = d2)) ∧
+  (¬(b = b2)) ∧
+  (∀ #r3. (RevealWired( d ) @ #r3) ⇒ ⊥) ∧
+  (∀ #r4. (RevealBattery( b ) @ #r4) ⇒ ⊥) ∧
+  (∃ #j. (K( m ) @ #j))"
+*/
+by sorry
+
+lemma fetch_agreement_other_pair:
+  all-traces
+  "∀ tid b d n mn nf p #i d2 b2 #r #r2.
+    (((((((BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #i) ∧
+          (RevealWired( d2 ) @ #r)) ∧
+         (RevealBattery( b2 ) @ #r2)) ∧
+        (¬(d = d2))) ∧
+       (¬(b = b2))) ∧
+      (¬(∃ #r3. RevealWired( d ) @ #r3))) ∧
+     (¬(∃ #r4. RevealBattery( b ) @ #r4))) ⇒
+    (∃ tid2 #j. (WSendFetch( tid2, d, b, n, mn, nf, p ) @ #j) ∧ (#j < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ tid b d n mn nf p #i d2 b2 #r #r2.
+  (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #i) ∧
+  (RevealWired( d2 ) @ #r) ∧
+  (RevealBattery( b2 ) @ #r2)
+ ∧
+  (¬(d = d2)) ∧
+  (¬(b = b2)) ∧
+  (∀ #r3. (RevealWired( d ) @ #r3) ⇒ ⊥) ∧
+  (∀ #r4. (RevealBattery( b ) @ #r4) ⇒ ⊥) ∧
+  (∀ tid2 #j. (WSendFetch( tid2, d, b, n, mn, nf, p ) @ #j) ⇒ ¬(#j < #i))"
+*/
+by sorry
+
+lemma imp_wired_ack_after_revealB:
+  exists-trace
+  "∃ tid b d m w n mn #r #i.
+    (((RevealBattery( b ) @ #r) ∧
+      (BAcceptAck( tid, b, d, m, w, n, mn ) @ #i)) ∧
+     (¬(∃ t2 #j. WAck( t2, d, b, m, w, n, mn ) @ #j))) ∧
+    (¬(∃ x #r2. RevealWired( x ) @ #r2))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ tid b d m w n mn #r #i.
+  (RevealBattery( b ) @ #r) ∧ (BAcceptAck( tid, b, d, m, w, n, mn ) @ #i)
+ ∧
+  (∀ t2 #j. (WAck( t2, d, b, m, w, n, mn ) @ #j) ⇒ ⊥) ∧
+  (∀ x #r2. (RevealWired( x ) @ #r2) ⇒ ⊥)"
+*/
+by sorry
+
+lemma imp_wired_fetch_after_revealB:
+  exists-trace
+  "∃ tid b d n mn nf p #r #i.
+    (((RevealBattery( b ) @ #r) ∧
+      (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #i)) ∧
+     (¬(∃ t2 #j. WSendFetch( t2, d, b, n, mn, nf, p ) @ #j))) ∧
+    (¬(∃ x #r2. RevealWired( x ) @ #r2))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ tid b d n mn nf p #r #i.
+  (RevealBattery( b ) @ #r) ∧
+  (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #i)
+ ∧
+  (∀ t2 #j. (WSendFetch( t2, d, b, n, mn, nf, p ) @ #j) ⇒ ⊥) ∧
+  (∀ x #r2. (RevealWired( x ) @ #r2) ⇒ ⊥)"
+*/
+by sorry
+
+lemma imp_battery_data_after_revealW:
+  exists-trace
+  "∃ t2 d b rv m w n #r #i.
+    (((RevealWired( d ) @ #r) ∧ (WAccept( t2, d, b, rv, m, w, n ) @ #i)) ∧
+     (¬(∃ t #j. BSendData( t, b, d, rv, m, w, n ) @ #j))) ∧
+    (¬(∃ x #r2. RevealBattery( x ) @ #r2))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ t2 d b rv m w n #r #i.
+  (RevealWired( d ) @ #r) ∧ (WAccept( t2, d, b, rv, m, w, n ) @ #i)
+ ∧
+  (∀ t #j. (BSendData( t, b, d, rv, m, w, n ) @ #j) ⇒ ⊥) ∧
+  (∀ x #r2. (RevealBattery( x ) @ #r2) ⇒ ⊥)"
+*/
+by sorry
+
+lemma imp_battery_ack8_after_revealW:
+  exists-trace
+  "∃ t2 d b n nf p #r #i.
+    (((RevealWired( d ) @ #r) ∧ (WAcceptAck8( t2, d, b, n, nf, p ) @ #i)) ∧
+     (¬(∃ t #j. BSendAck8( t, b, d, n, nf, p ) @ #j))) ∧
+    (¬(∃ x #r2. RevealBattery( x ) @ #r2))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ t2 d b n nf p #r #i.
+  (RevealWired( d ) @ #r) ∧ (WAcceptAck8( t2, d, b, n, nf, p ) @ #i)
+ ∧
+  (∀ t #j. (BSendAck8( t, b, d, n, nf, p ) @ #j) ⇒ ⊥) ∧
+  (∀ x #r2. (RevealBattery( x ) @ #r2) ⇒ ⊥)"
+*/
+by sorry
+
+lemma imp_wired_fetch_after_revealW:
+  exists-trace
+  "∃ tid b d n mn nf p #r #i.
+    ((RevealWired( d ) @ #r) ∧
+     (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #i)) ∧
+    (¬(∃ t2 #j. WSendFetch( t2, d, b, n, mn, nf, p ) @ #j))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ tid b d n mn nf p #r #i.
+  (RevealWired( d ) @ #r) ∧ (BAcceptFetch( tid, b, d, n, mn, nf, p ) @ #i)
+ ∧
+  ∀ t2 #j. (WSendFetch( t2, d, b, n, mn, nf, p ) @ #j) ⇒ ⊥"
+*/
+by sorry
+
+lemma imp_battery_data_after_revealB:
+  exists-trace
+  "∃ t2 d b rv m w n #r #i.
+    ((RevealBattery( b ) @ #r) ∧ (WAccept( t2, d, b, rv, m, w, n ) @ #i)) ∧
+    (¬(∃ t #j. BSendData( t, b, d, rv, m, w, n ) @ #j))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ t2 d b rv m w n #r #i.
+  (RevealBattery( b ) @ #r) ∧ (WAccept( t2, d, b, rv, m, w, n ) @ #i)
+ ∧
+  ∀ t #j. (BSendData( t, b, d, rv, m, w, n ) @ #j) ⇒ ⊥"
+*/
+by sorry
+
+lemma past_push_after_reveal:
+  exists-trace
+  "∃ tid b d rv m w n #i #r #j.
+    (((BSendData( tid, b, d, rv, m, w, n ) @ #i) ∧
+      (RevealBattery( b ) @ #r)) ∧
+     (#i < #r)) ∧
+    (K( m ) @ #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ tid b d rv m w n #i #r #j.
+  (BSendData( tid, b, d, rv, m, w, n ) @ #i) ∧
+  (RevealBattery( b ) @ #r) ∧
+  (K( m ) @ #j)
+ ∧
+  #i < #r"
+*/
+simplify
+solve( !Battery( b, pkb ) ▶₀ #i )
+  case RegB
+  solve( !BatteryLtk( ~b, ltkb.1 ) ▶₁ #i )
+    case RegB
+    solve( !Wired( d, pkw ) ▶₂ #i )
+      case RegW
+      solve( !BcKey( ~d, k ) ▶₃ #i )
+        case RegW
+        solve( !BatteryLtk( ~b, ltk ) ▶₀ #r )
+          case RegB
+          solve( !KU( mac(~kbc, <'04', 'v1', ~d, w>) ) @ #vk.8 )
+            case W_1
+            solve( !KU( ~m ) @ #vk.10 )
+              case B_1
+              solve( !KU( 'g'^(~ltkb*~ltkw) ) @ #vk.21 )
+                case RegB
+                solve( !KU( ~ltkw ) @ #vk.23 )
+                  case RevW
+                  solve( !KU( ~d ) @ #vk.11 )
+                    case RegW
+                    solve( !KU( ~w ) @ #vk.16 )
+                      case W_1
+                      solve( !KU( ~bn ) @ #vk.19 )
+                        case B_1
+                        solve( !KU( ~b ) @ #vk.21 )
+                          case RegB
+                          solve( !KU( len(~m) ) @ #vk.22 )
+                            case B_1
+                            SOLVED // trace found
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma past_fetch_after_reveal:
+  exists-trace
+  "∃ tid2 b d n mn nf p #s #r #j.
+    ((((WSendFetch( tid2, d, b, n, mn, nf, p ) @ #s) ∧
+       (RevealBattery( b ) @ #r)) ∧
+      (#s < #r)) ∧
+     (K( p ) @ #j)) ∧
+    (¬(∃ x #r2. RevealWired( x ) @ #r2))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ tid2 b d n mn nf p #s #r #j.
+  (WSendFetch( tid2, d, b, n, mn, nf, p ) @ #s) ∧
+  (RevealBattery( b ) @ #r) ∧
+  (K( p ) @ #j)
+ ∧
+  (#s < #r) ∧ (∀ x #r2. (RevealWired( x ) @ #r2) ⇒ ⊥)"
+*/
+by sorry
+
+lemma exec_forged_broadcast:
+  exists-trace
+  "∃ b d t pos #r #i.
+    ((RevealBc( d ) @ #r) ∧ (BAcceptBc( b, d, t, pos ) @ #i)) ∧
+    (¬(∃ #j. WBroadcast( d, t, pos ) @ #j))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ b d t pos #r #i.
+  (RevealBc( d ) @ #r) ∧ (BAcceptBc( b, d, t, pos ) @ #i)
+ ∧
+  ∀ #j. (WBroadcast( d, t, pos ) @ #j) ⇒ ⊥"
+*/
+by sorry
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5.1
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: ntl.spthy
+
+  processing time: 114.23s
+  
+  exec_push_nothing (exists-trace): analysis incomplete (1 steps)
+  exec_push_fetch (exists-trace): analysis incomplete (1 steps)
+  exec_notready_then_data (exists-trace): analysis incomplete (1 steps)
+  exec_broadcast (exists-trace): analysis incomplete (1 steps)
+  exec_push_fetch_bc_revealed (exists-trace): analysis incomplete (1 steps)
+  exec_forged_nonce_bc_revealed (exists-trace): analysis incomplete (1 steps)
+  push_secrecy (all-traces): analysis incomplete (1 steps)
+  data_agreement (all-traces): analysis incomplete (1 steps)
+  data_accept_injective (all-traces): analysis incomplete (1 steps)
+  data_accept_once_per_B (all-traces): analysis incomplete (1 steps)
+  ack_agreement (all-traces): analysis incomplete (1 steps)
+  ack_injective (all-traces): analysis incomplete (1 steps)
+  fetch_secrecy (all-traces): analysis incomplete (1 steps)
+  fetch_agreement (all-traces): analysis incomplete (1 steps)
+  fetch_accept_once (all-traces): analysis incomplete (1 steps)
+  fetch_accept_once_unconditional (all-traces): analysis incomplete (1 steps)
+  fetch_accept_once_per_exchange (all-traces): analysis incomplete (1 steps)
+  nr_agreement (all-traces): analysis incomplete (1 steps)
+  nr_not_data (all-traces): analysis incomplete (1 steps)
+  data_not_nr (all-traces): analysis incomplete (1 steps)
+  ack8_agreement (all-traces): analysis incomplete (1 steps)
+  ack8_injective (all-traces): analysis incomplete (1 steps)
+  have_agreement (all-traces): analysis incomplete (1 steps)
+  have_means_delivered (all-traces): analysis incomplete (1 steps)
+  have_or_fetch (all-traces): analysis incomplete (1 steps)
+  exec_nr_replay_same_exchange (exists-trace): analysis incomplete (1 steps)
+  exec_nr_after_data_sent (exists-trace): analysis incomplete (1 steps)
+  use_unique (all-traces): analysis incomplete (1 steps)
+  use_unique_unconditional (all-traces): analysis incomplete (1 steps)
+  use_unique_battery_unconditional (all-traces): analysis incomplete (1 steps)
+  use_unique_wired_unconditional (all-traces): analysis incomplete (1 steps)
+  exec_battery_reuse_after_revealW (exists-trace): analysis incomplete (1 steps)
+  exec_wired_ack_on_fetch_nonce_after_reveal (exists-trace): analysis incomplete (1 steps)
+  exec_wired_two_acks_one_B_after_reveal (exists-trace): analysis incomplete (1 steps)
+  broadcast_auth (all-traces): analysis incomplete (1 steps)
+  nonce_auth (all-traces): analysis incomplete (1 steps)
+  nonce_not_broadcast (all-traces): analysis incomplete (1 steps)
+  broadcast_not_nonce (all-traces): analysis incomplete (1 steps)
+  forged_nonce_no_delivery (all-traces): analysis incomplete (1 steps)
+  exec_old_broadcast_again (exists-trace): analysis incomplete (1 steps)
+  exec_nonce_replay (exists-trace): analysis incomplete (1 steps)
+  push_secrecy_unconditional (all-traces): analysis incomplete (1 steps)
+  data_agreement_unconditional (all-traces): analysis incomplete (1 steps)
+  fetch_agreement_unconditional (all-traces): analysis incomplete (1 steps)
+  fetch_secrecy_unconditional (all-traces): analysis incomplete (1 steps)
+  push_secrecy_other_pair (all-traces): analysis incomplete (1 steps)
+  fetch_agreement_other_pair (all-traces): analysis incomplete (1 steps)
+  imp_wired_ack_after_revealB (exists-trace): analysis incomplete (1 steps)
+  imp_wired_fetch_after_revealB (exists-trace): analysis incomplete (1 steps)
+  imp_battery_data_after_revealW (exists-trace): analysis incomplete (1 steps)
+  imp_battery_ack8_after_revealW (exists-trace): analysis incomplete (1 steps)
+  imp_wired_fetch_after_revealW (exists-trace): analysis incomplete (1 steps)
+  imp_battery_data_after_revealB (exists-trace): analysis incomplete (1 steps)
+  past_push_after_reveal (exists-trace): verified (16 steps)
+  past_fetch_after_reveal (exists-trace): analysis incomplete (1 steps)
+  exec_forged_broadcast (exists-trace): analysis incomplete (1 steps)
+
+==============================================================================

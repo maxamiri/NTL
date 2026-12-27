@@ -1,0 +1,6 @@
+# NTL firmware, ESP32-C6 — the bench commands of the serial console
+# (doc/bench-commands.md): push, start, registry, tries (battery);
+# offer, notready, withdraw, changes, position (wired).
+#   tools/build.sh esp wired bench
+#   tools/build.sh esp battery bench
+CONFIG_NTL_BENCH=y

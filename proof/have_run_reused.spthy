@@ -1,0 +1,209 @@
+/* SMALLER WORLD (fewer rules, fixed values): only to FIND runs; each run is also a run of the
+   full model. A number given twice. */
+/*
+ * NTL 1.0.0 - Tamarin model: push, fetch, "not ready".
+ *
+ * Design (binding): spec/, version 1.0.0,
+ * sections 2, 3 and 8.
+ * The registry updates are in registry.spthy.
+ *
+ * SHAPE: loop-free; one rule chain per exchange with a fresh thread
+ * identifier ~tid; any number of exchanges in parallel (the devices run one at
+ * a time: more behaviour than the protocol, sound for all-traces lemmas).
+ * Restarts, drops, timeouts and the unprotected error byte need no rule: an
+ * exchange that ends is a thread that takes no further step (nothing is stored
+ * for an exchange on either side).
+ *
+ * MESSAGES (design 3, "Exact layouts"):
+ *   1 broadcast  <'bc', d, t, pos, mac(Kbc, <d, t, pos>)>
+ *   3 nonce      <'nonce', 'v1', d, W, mac(Kbc, <'04', 'v1', d, W>)>
+ *   4 data       <'data', b, rv, B, len, aead(m, <'01', b, rv, d, W, len>, K_BW, B)>
+ *   5 ACK        <'ack', mn, aead('e', <'02', d, W, h(m), mn>, K_WB, B)>
+ *   7 fetched    <'fd', nf, len(p), aead(p, <'03', d, b, B, mn, len(p)>, K_WB, nf)>
+ *     not ready  <'fd', nf, '0',    aead('e', <'03', d, b, B, mn, '0'>,   K_WB, nf)>
+ *   8 last ACK   <'ack8', aead('e', <'05', b, B, h(p)>, K_BW, nf)>
+ *   9 have       <'have', nh, aead('e', <'06', b, B, mn>, K_BW, nh)>
+ *     "already have it": sent in place of the fetch when the battery has
+ *     received the payload of number mn before; nh is a fresh nonce of its own
+ *   'e' is the empty plaintext (an ACK or a "not ready" is the GCM tag alone).
+ *   K_BW = hkdf(Z, lbl_bw), K_WB = hkdf(Z, lbl_wb), Z = static ECDH of the pair.
+ *   Kbc: one broadcast key per wired device, held by every battery device.
+ *
+ * ABSTRACTIONS (each listed in the report):
+ *   - the broadcast and the nonce-message codes are distinct inputs to one
+ *     mac/2: the real inputs differ in length (16 vs 14 octets) and the nonce
+ *     input starts with 0x04; here the broadcast input starts with the wired
+ *     device ID (a fresh name) and the nonce input with '04';
+ *   - the length of fetched data is the term len(p) (never '0'), the length
+ *     of a "not ready" is '0': a payload of the fetch has at least one octet,
+ *     length 0 means "not ready" (design 2).  The push length is any term;
+ *   - the battery's registry version rv and the time/position of a broadcast
+ *     are taken from the adversary (In): any value;
+ *   - the platform's offer is a persistent secure fact !Offer(b, mn, p) with an
+ *     adversary-chosen message number mn (so two offers may share a number,
+ *     and mn may be any value, including '0'); the platform-to-wired channel
+ *     is outside NTL;
+ *   - the battery's acceptance of a broadcast is its own rule, not linked to
+ *     the exchange (more behaviour: the "right wired device" check between
+ *     broadcast and nonce message is not modelled);
+ *   - a "not ready" is accepted against a persistent fact of the exchange, so
+ *     the model also lets it be accepted after the data of the fetch (more
+ *     behaviour); the battery fetches after any ACK, also mn = '0' (more
+ *     behaviour);
+ *   - the battery says "already have it" for any number it accepted fetched
+ *     data under before, from any wired device (more behaviour: the design
+ *     keeps only the last number);
+ *   - the read messages 2 and 6 carry nothing and are not modelled (the
+ *     adversary can always trigger the next answer);
+ *   - protocol version: only 'v1' exists; GCM, CMAC, HKDF, SHA-256 are free
+ *     functions; no guessing of 64- or 96-bit values; Dolev-Yao network.
+ */
+
+theory NTL_have_run_reused
+begin
+
+builtins: diffie-hellman, hashing
+
+functions: hkdf/2, aead/4, aead_open/4, mac/2, len/1,
+           lbl_bw/0, lbl_wb/0
+
+equations: aead_open(aead(m, ad, k, n), ad, k, n) = m
+
+/* ====================================================================== */
+/* 1. Registry, platform offers and compromises                           */
+/* ====================================================================== */
+
+rule RegW:
+  [ Fr(~d), Fr(~ltkw), Fr(~kbc) ]
+  -->
+  [ !Wired(~d, 'g'^~ltkw), !WiredLtk(~d, ~ltkw), !BcKey(~d, ~kbc),
+    Out(<~d, 'g'^~ltkw>) ]
+
+rule RegB:
+  [ Fr(~b), Fr(~ltkb) ]
+  -->
+  [ !Battery(~b, 'g'^~ltkb), !BatteryLtk(~b, ~ltkb), Out(<~b, 'g'^~ltkb>) ]
+
+/* the platform has a payload ~p with message number mn for battery b */
+rule Plat_offer:
+  [ !Battery(b, pkb), Fr(~p) ]
+  --[ POffer(b, '7', ~p) ]->
+  [ !Offer(b, '7', ~p) ]
+
+
+
+/* the broadcast key of wired device d (every battery device holds it) */
+
+/* ====================================================================== */
+/* 2. Broadcast (message 1)                                                */
+/* ====================================================================== */
+
+
+/* check 1: known wired device, code correct */
+
+/* ====================================================================== */
+/* 3. Push: nonce message (3), data (4), ACK (5)                           */
+/* ====================================================================== */
+
+rule W_1:
+  [ !BcKey(d, k), Fr(~w), Fr(~tid) ]
+  --[ WNonce(~tid, d, ~w) ]->
+  [ W_wait(~tid, d, ~w),
+    Out(<'nonce', 'v1', d, ~w, mac(k, <'04', 'v1', d, ~w>)>) ]
+
+/* check 2: right wired device, code correct, version supported; a fresh B
+   for the data message; the payload ~m; registry version rv */
+rule B_1:
+  let kbw = hkdf(pkw ^ ltkb, lbl_bw)
+  in
+  [ !Battery(b, pkb), !BatteryLtk(b, ltkb), !Wired(d, pkw), !BcKey(d, k),
+    In(<'nonce', 'v1', d, w, mac(k, <'04', 'v1', d, w>)>),
+    Fr(~bn), Fr(~m), Fr(~tid) ]
+  --[ BAcceptNonce(~tid, b, d, w), BSendData(~tid, b, d, 'rv', ~m, w, ~bn),
+      UseK(d, b, kbw, ~bn), SealB(d, b, kbw, ~bn) ]->
+  [ B_wait(~tid, b, d, ~m, w, ~bn),
+    Out(<'data', b, 'rv', ~bn, len(~m),
+         aead(~m, <'01', b, 'rv', d, w, len(~m)>, kbw, ~bn)>) ]
+
+/* check 3: known battery, check over everything; one data message per W
+   (W_wait consumed).  Nothing waiting: message number 0. */
+
+/* the same, with a waiting payload: the ACK carries its message number */
+rule W_2_offer:
+  let kbw = hkdf(pkb ^ ltk, lbl_bw)
+      kwb = hkdf(pkb ^ ltk, lbl_wb)
+  in
+  [ W_wait(~tid, d, ~w), !Battery(b, pkb), !WiredLtk(d, ltk), !Offer(b, mn, p),
+    In(<'data', b, rv, n, l, aead(m, <'01', b, rv, d, ~w, l>, kbw, n)>) ]
+  --[ WAccept(~tid, d, b, rv, m, ~w, n), WAck(~tid, d, b, m, ~w, n, mn),
+      WOffer(~tid, d, b, n, mn, p),
+      UseK(d, b, kwb, n), SealW(d, b, kwb, n) ]->
+  [ Out(<'ack', mn, aead('e', <'02', d, ~w, h(m), mn>, kwb, n)>),
+    W_fetch(~tid, d, b, n, mn, p), !W_fi(~tid, d, b, n, mn) ]
+
+/* check 4: the battery recomputes the ACK with its W, h(m), B and the
+   message number from the ACK */
+rule B_2:
+  let kwb = hkdf(pkw ^ ltkb, lbl_wb)
+  in
+  [ B_wait(~tid, b, d, ~m, w, ~bn), !Wired(d, pkw), !BatteryLtk(b, ltkb),
+    In(<'ack', mn, aead('e', <'02', d, w, h(~m), mn>, kwb, ~bn)>) ]
+  --[ BAcceptAck(~tid, b, d, ~m, w, ~bn, mn) ]->
+  [ B_fetch(~tid, b, d, ~bn, mn), !B_fi(~tid, b, d, ~bn, mn) ]
+
+/* ====================================================================== */
+/* 4. Fetch: "not ready" (7, length 0), fetched data (7), last ACK (8)     */
+/* ====================================================================== */
+
+
+
+rule W_3:
+  let kwb = hkdf(pkb ^ ltk, lbl_wb)
+  in
+  [ W_fetch(~tid, d, b, n, mn, p), !Battery(b, pkb), !WiredLtk(d, ltk), Fr(~nf) ]
+  --[ WSendFetch(~tid, d, b, n, mn, ~nf, p), UseK(d, b, kwb, ~nf), SealW(d, b, kwb, ~nf) ]->
+  [ W_wait8(~tid, d, b, n, ~nf, p),
+    Out(<'fd', ~nf, len(p), aead(p, <'03', d, b, n, mn, len(p)>, kwb, ~nf)>) ]
+
+/* check 5: once, over everything, with the B of this exchange; the last ACK
+   under K_BW with the nf of the fetched data */
+rule B_3:
+  let kwb = hkdf(pkw ^ ltkb, lbl_wb)
+      kbw = hkdf(pkw ^ ltkb, lbl_bw)
+  in
+  [ B_fetch(~tid, b, d, ~bn, mn), !Wired(d, pkw), !BatteryLtk(b, ltkb),
+    In(<'fd', nf, len(p), aead(p, <'03', d, b, ~bn, mn, len(p)>, kwb, nf)>) ]
+  --[ BAcceptFetch(~tid, b, d, ~bn, mn, nf, p), BSendAck8(~tid, b, d, ~bn, nf, p),
+      UseK(d, b, kbw, nf), SealB(d, b, kbw, nf) ]->
+  [ !B_got(b, mn, p),
+    Out(<'ack8', aead('e', <'05', b, ~bn, h(p)>, kbw, nf)>) ]
+
+/* check 6 */
+
+/* "already have it": the ACK shows a number whose payload the battery has
+   received; it does not fetch and says so, under a fresh nonce */
+rule B_have:
+  let kbw = hkdf(pkw ^ ltkb, lbl_bw)
+  in
+  [ B_fetch(~tid, b, d, ~bn, mn), !B_got(b, mn, p), !Wired(d, pkw), !BatteryLtk(b, ltkb),
+    Fr(~nh) ]
+  --[ BSendHave(~tid, b, d, ~bn, mn, ~nh, p),
+      UseK(d, b, kbw, ~nh), SealB(d, b, kbw, ~nh) ]->
+  [ Out(<'have', ~nh, aead('e', <'06', b, ~bn, mn>, kbw, ~nh)>) ]
+
+/* the wired device reports its offer (mn, p) as delivered; only while the
+   payload has not been sent in this exchange */
+rule W_have:
+  let kbw = hkdf(pkb ^ ltk, lbl_bw)
+  in
+  [ W_fetch(~tid, d, b, n, mn, p), !Battery(b, pkb), !WiredLtk(d, ltk),
+    In(<'have', nh, aead('e', <'06', b, n, mn>, kbw, nh)>) ]
+  --[ WAcceptHave(~tid, d, b, n, mn, nh, p) ]->
+  [ ]
+
+lemma run_number_reused:
+  exists-trace
+  "Ex t4 b d n2 mn nh p #k. WAcceptHave(t4, d, b, n2, mn, nh, p) @ #k
+    & not (Ex t0 d0 n0 mn0 nx #l. BAcceptFetch(t0, b, d0, n0, mn0, nx, p) @ #l)"
+
+end

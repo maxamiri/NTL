@@ -1,0 +1,9 @@
+# TC-105 on the nRF5340 board: the image
+# with TC-105 only (see CMakeLists.txt). Run with --device-testing on a board
+# (twister only builds it otherwise).
+tests:
+  ntl.protocol.tc105:
+    platform_allow:
+      - nrf5340dk/nrf5340/cpuapp
+    tags: ntl
+    timeout: 1200

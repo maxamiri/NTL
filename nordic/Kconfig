@@ -1,0 +1,581 @@
+menu "NTL firmware"
+
+choice NTL_RADIO
+	prompt "NTL radio"
+	default NTL_RADIO_BLE
+	help
+	  the radio of the device. The BLE binding (gatt.md 5, the
+	  images of F2b) or the IEEE 802.15.4 binding (ieee802154.md 9). The
+	  role is chosen separately (NTL_ROLE); NTL_RADIO_BLE keeps the BLE
+	  images exactly as they were.
+
+config NTL_RADIO_BLE
+	bool "Bluetooth LE (gatt.md 5)"
+
+config NTL_RADIO_802154
+	bool "IEEE 802.15.4 (ieee802154.md 9)"
+	select NETWORKING
+	select IEEE802154
+	select IEEE802154_RAW_MODE
+	select PSA_WANT_GENERATE_RANDOM
+	help
+	  psa_generate_random() fails (-134,
+	  PSA_ERROR_NOT_SUPPORTED) on the nRF5340 without the PSA random
+	  feature; the first sequence number of REQ-I-16 is drawn with it
+	  (app_radio154_first_seq). Selected for every 802.15.4 image: both
+	  roles, all three boards.
+
+endchoice
+
+choice NTL_ROLE
+	prompt "NTL role"
+	default NTL_ROLE_NONE
+
+config NTL_ROLE_NONE
+	bool "None (protocol core and builds only)"
+
+config NTL_ROLE_WIRED
+	bool "Wired device: registry, broadcast, exchange"
+	select BT if NTL_RADIO_BLE
+	select BT_PERIPHERAL if NTL_RADIO_BLE
+	select BT_BROADCASTER if NTL_RADIO_BLE
+	select BT_CONN if NTL_RADIO_BLE
+	select BT_GATT_DYNAMIC_DB if NTL_RADIO_BLE
+	help
+	  The wired device. With NTL_RADIO_BLE: the v2 broadcast of
+	  messages.md 3.1 at ADV_PERIOD_MS, connectable, rebuilt at each
+	  boundary of the period (the second boundary of the epoch for the 1 s
+	  default), and the GATT server of gatt.md 5 with the three
+	  characteristics (nonce, data, ack) and the session state machine of
+	  state.md 6.1. With NTL_RADIO_802154: the broadcast frame and
+	  the exchange of ieee802154.md 9.6 (app_wired154.c).
+
+	  BT_PERIPHERAL is the peripheral role of the Bluetooth host: it is what
+	  makes a connectable advertiser accept a connection. Without it the
+	  host creates no pending connection object when the advertiser starts
+	  (Zephyr adv.c, le_adv_start_add_conn) and disconnects every incoming
+	  connection with the reason 0x13 (Zephyr hci_core.c,
+	  enh_conn_complete: find_pending_connect() returns NULL ->
+	  bt_hci_disconnect(handle, BT_HCI_ERR_REMOTE_USER_TERM_CONN)) before
+	  any ATT PDU; the connected callback is never called. It selects
+	  BT_BROADCASTER and BT_CONN.
+
+config NTL_ROLE_BATTERY
+	bool "Battery device: scanner or receiver, exchange"
+	select BT if NTL_RADIO_BLE
+	select BT_OBSERVER if NTL_RADIO_BLE
+	select BT_CONN if NTL_RADIO_BLE
+	select BT_CENTRAL if NTL_RADIO_BLE
+	select BT_GATT_CLIENT if NTL_RADIO_BLE
+	help
+	  The battery device. With NTL_RADIO_BLE: passive scanning at
+	  SCAN_WINDOW_MS in SCAN_PERIOD_MS, the acceptance rule of REQ-M-7, the
+	  discovery log and the counters, and on an accepted broadcast the GATT
+	  client exchange of gatt.md 5 and state.md 6.2. With
+	  NTL_RADIO_802154: the listening policy of REQ-K-3 and the exchange of
+	  ieee802154.md 9.7 (app_battery154.c).
+
+endchoice
+
+config NTL_HCI_IPC
+	bool "nRF5340: Bluetooth controller on the network core (HCI IPC)"
+	depends on BT
+	depends on SOC_SERIES_NRF53X
+	select BT_HCI_IPC
+
+config NTL_DEVICE_ID
+	int "Device ID of this device (DEF-3, u32, never 0)"
+	range 1 2147483647
+	default 202 if NTL_ROLE_BATTERY
+	default 101
+	help
+	  The demo registry of conformance.md 3 has the wired device 101 and
+	  the battery device 202 (test credentials, SEC-14). A deployment uses
+	  its own IDs.
+
+config NTL_EPOCH_START_S
+	int "Start time of the local time source (seconds since 1970-01-01T00:00:00Z)"
+	range 0 2147483647
+	default 1797724800
+	help
+	  The time is an unsigned 32-bit value on the air (DEF-4). The nRF DKs
+	  have no battery-backed clock, so the time source is this fixed start
+	  epoch plus the uptime in seconds: time = NTL_EPOCH_START_S + uptime.
+	  The default 1797724800 = 2026-12-20T00:00:00Z is a bench value. For
+	  the wired device it is the time of the broadcast record (REQ-A-20,
+	  DEF-4); 1.0.0: the protocol keeps nothing of it and judges nothing
+	  (REQ-A-22).
+
+config NTL_WIRED_LATITUDE_E4
+	int "Wired device latitude, degrees x 10^4 (DEF-5, bench value)"
+	range -2000000000 2000000000
+	default -458712
+	help
+	  The position of the wired device (DEF-5: degrees x 10^4, i32le on the
+	  air). The default is the position of the demo record of TC-10 and
+	  TC-13 (latitude -45.8712, longitude 17.05043).
+
+config NTL_WIRED_LONGITUDE_E4
+	int "Wired device longitude, degrees x 10^4 (DEF-5, bench value)"
+	range -2000000000 2000000000
+	default 1705043
+
+config NTL_ADV_PERIOD_MS
+	int "Advertising period, millisecond (advPeriodMs of REQ-A-21)"
+	range 20 10240
+	default 1000
+	help
+	  REQ-A-21: the period of the advertisement, a parameter of the wired
+	  device's application (advPeriodMs), with no default in the protocol.
+	  1000 is the prototype's value (doc/implementing.md 6). The advertisement
+	  is rebuilt at each boundary of this period and the advertising
+	  interval is the period (1600 units of 0.625 ms for 1 s). The
+	  Bluetooth advertising interval range is 20 ms to 10.24 s.
+
+config NTL_SETUP_TIMEOUT_MS
+	int "Wired device setup time limit, milliseconds (setupTimeoutMs of REQ-A-21)"
+	range 1 600000
+	default 30000
+	help
+	  REQ-S-3, REQ-A-21: from ExchangeOpened to the first NTL operation.
+	  1.0.0: an application parameter; 0 in the core's configuration means
+	  the default 30000 (NTL_SETUP_TIMEOUT_DEFAULT_MS). 30000 is the
+	  default of REQ-S-3 and the prototype's value (doc/implementing.md 6).
+
+config NTL_IDLE_TIMEOUT_MS
+	int "Wired device idle time limit, milliseconds (idleTimeoutMs of REQ-A-21)"
+	range 1 600000
+	default 10000
+	help
+	  REQ-S-3, REQ-A-21: from the first NTL operation, restarted by every
+	  NTL operation. 1.0.0: an application parameter; the default is 10000
+	  (NTL_IDLE_TIMEOUT_DEFAULT_MS). 10000 is the default of REQ-S-3.
+
+config NTL_ADV_RESTART_AFTER_DISCONNECT_MS
+	int "Delay before the advertisement resumes after a connection, milliseconds"
+	range 0 600000
+	default 2000
+	help
+	  REQ-A-21: advRestartAfterDisconnectMs, the delay before the
+	  advertisement resumes after a connection has ended (REQ-S-1,
+	  REQ-G-7). 2000 is the prototype's value (doc/implementing.md 6).
+
+config NTL_SCAN_WINDOW_MS
+	int "Scan window, milliseconds (scanWindowMs of REQ-A-21)"
+	range 3 10240
+	default 1000
+	help
+	  REQ-A-21, REQ-K-3: the length of a scan window, a parameter of the
+	  battery device's application. 1000 is the prototype's value
+	  (doc/implementing.md 6).
+
+config NTL_SCAN_PERIOD_MS
+	int "Scan period, milliseconds (scanPeriodMs of REQ-A-21)"
+	range 3 10240
+	default 10000
+	help
+	  REQ-A-21, REQ-K-3: the period between two scan windows, a parameter of
+	  the battery device's application (1 s in 10 s in the prototype,
+	  10 % duty, doc/implementing.md 6). The controller repeats the window
+	  every period; the counters are printed once per period.
+
+config NTL_CONNECT_TIMEOUT_MS
+	int "Battery connect timeout, milliseconds (connectTimeoutMs of REQ-A-21)"
+	range 1 600000
+	default 10000
+	help
+	  REQ-A-21: the battery's wait for the connection in CONNECTING
+	  (REQ-S-9). 10000 is the prototype's value (doc/implementing.md 6).
+
+config NTL_DISCOVER_TIMEOUT_MS
+	int "Battery discovery timeout, milliseconds (discoverTimeoutMs of REQ-A-21)"
+	range 1 600000
+	default 10000
+	help
+	  REQ-A-21: the battery's wait for the discovery in DISCOVERING
+	  (REQ-S-9). 10000 is the prototype's value (doc/implementing.md 6).
+
+config NTL_READ_TIMEOUT_MS
+	int "Battery read timeout, milliseconds (readTimeoutMs of REQ-A-21)"
+	range 1 600000
+	default 5000
+	help
+	  REQ-A-21: the battery's wait for a read response in READ_NONCE and
+	  READ_FETCH (REQ-S-9). 5000 is the prototype's value (doc/implementing.md 6).
+
+config NTL_WRITE_TIMEOUT_MS
+	int "Battery write timeout, milliseconds (writeTimeoutMs of REQ-A-21)"
+	range 1 600000
+	default 5000
+	help
+	  REQ-A-21: the battery's wait for the write response in SENDING
+	  (REQ-S-9). 5000 is the prototype's value (doc/implementing.md 6).
+
+config NTL_ACK_TIMEOUT_MS
+	int "Battery ACK timeout, milliseconds (ackTimeoutMs of REQ-A-21)"
+	range 1 600000
+	default 5000
+	help
+	  REQ-A-21: the battery's wait for a notification in WAIT_ACK
+	  (REQ-S-9). 5000 is the prototype's value (doc/implementing.md 6).
+
+config NTL_NOTREADY_MAX
+	int "Reads of the fetched data the battery waits a 'not ready' for (notReadyMax of REQ-A-21)"
+	range 1 10
+	default 2
+	help
+	  REQ-A-21, REQ-M-56: how many times the battery reads the fetched data
+	  before it reports NOT_READY. 2 is the prototype's value
+	  (doc/implementing.md 6; 1.0.0).
+
+config NTL_NOTREADY_WAIT_MS
+	int "Wait before the read again after 'not ready', milliseconds (notReadyWaitMs of REQ-A-21)"
+	range 1 600000
+	default 2000
+	help
+	  REQ-A-21, REQ-M-56: the wait between a 'not ready' and the read again.
+	  2000 is the prototype's value (doc/implementing.md 6; 1.0.0).
+
+config NTL_COOLDOWN_MS
+	int "Battery cooldown, milliseconds (cooldownMs of REQ-A-21)"
+	range 1 600000
+	default 8000
+	help
+	  REQ-A-21, REQ-S-5: how long the device stays in COOLDOWN after a DONE
+	  or a final outcome. 8000 is the prototype's value (doc/implementing.md 6).
+
+config NTL_RETRY_MAX
+	int "Retries of one submission (retryMax of REQ-A-21; 0 = no retry)"
+	range 0 2
+	default 2
+	help
+	  REQ-A-21, REQ-S-6: how many times one submission is retried after a
+	  transport outcome before the DATA write is issued. 2 is the
+	  prototype's value (doc/implementing.md 6); the backoff list
+	  CONFIG_NTL_BACKOFF_1_MS, CONFIG_NTL_BACKOFF_2_MS has that many entries.
+
+config NTL_BACKOFF_1_MS
+	int "Wait before retry 1, milliseconds (backoffMs)"
+	range 1 600000
+	default 2000
+	help
+	  REQ-A-21, REQ-S-6: backoffMs[0]. 2000 is the prototype's value.
+
+config NTL_BACKOFF_2_MS
+	int "Wait before retry 2, milliseconds (backoffMs)"
+	range 1 600000
+	default 4000
+	help
+	  REQ-A-21, REQ-S-6: backoffMs[1]. 4000 is the prototype's value.
+
+config NTL_PREFERRED_MTU
+	int "Client Rx MTU the battery device asks for (preferredMtu of REQ-A-21)"
+	range 23 515
+	default 247
+	help
+	  REQ-A-21, REQ-K-6, REQ-G-8: the Client Rx MTU the battery device asks
+	  for. 247 is the prototype's value (doc/implementing.md 6); the protocol
+	  sets no preferred MTU (REQ-K-6).
+
+config NTL_BATTERY_PAYLOAD
+	string "Payload of one battery submission (the text is the payload octets)"
+	default "NTL-F2B"
+	help
+	  The payload the battery role submits in each exchange, as a text
+	  string; its octets (without terminator) are the payload of
+	  messages.md 3.5 (REQ-M-24: opaque to the protocol). The bench value
+	  is the 7-octet text "NTL-F2B". 1.0.0: any length 0 to 65535 is a
+	  payload (REQ-M-42); the bench commands of CONFIG_NTL_BENCH give a
+	  payload of any length of the pattern instead.
+
+config NTL_BATTERY_INTERVAL_S
+	int "Seconds between two battery submissions"
+	range 1 3600
+	default 1 if NTL_RADIO_802154
+	default 15
+	help
+	  The battery role submits its payload again this many seconds after
+	  the outcome of the previous submission (the core's COOLDOWN is
+	  8000 ms after a session, REQ-S-5). 1 s on the 802.15.4 bench (the
+	  tool rides on the battery's own exchanges).
+
+config NTL_DEMO_REGISTRY
+	bool "Provision the demo registry of TC-21 (test credentials, SEC-14)"
+	default y
+	help
+	  Embed the 134-octet demo registry of conformance.md 3: wired device
+	  101 (broadcast key 00112233445566778899aabbccddeeff) and battery
+	  device 202. These are the test credentials of the public repository
+	  and MUST NOT be provisioned in a deployment (REQ-R-11, SEC-14).
+
+config NTL_BENCH_REGISTRY
+	bool "Provision a bench registry and the own key from a folder (bench keys inside the image)"
+	depends on NTL_ROLE_WIRED || NTL_ROLE_BATTERY
+	help
+	  build the provisioned registry and this device's own private
+	  scalar from the folder NTL_BENCH_DIR instead of src/app_demo_registry.c.
+	  The folder is written by tools/make_bench_registry.py and holds
+	  registry.bin, keys/<device ID>.key (hex, 32 octets, mode 600) and
+	  devices.json; the build reads registry.bin and the key file of
+	  CONFIG_NTL_DEVICE_ID, so the image and the bench registry agree.
+
+	  The own identity is CONFIG_NTL_DEVICE_ID (DEF-3), unchanged: its key
+	  file keys/<id>.key must exist and its registry entry must be of the own
+	  role, or the role refuses to start (REQ-R-7, REQ-R-13).
+
+	  BENCH KEYS ARE INSIDE THE IMAGE: the build prints a warning, the folder
+	  is git-ignored (nordic/.gitignore: bench/) and the keys are test
+	  credentials only (SEC-14, REQ-R-11). Needs CONFIG_NTL_DEMO_REGISTRY=n.
+
+config NTL_BENCH_DIR
+	string "Folder of the bench registry (registry.bin, keys/<id>.key)"
+	depends on NTL_BENCH_REGISTRY
+	default "bench"
+	help
+	  Absolute, or relative to the application directory (nordic/).
+	  Written by tools/make_bench_registry.py (default: nordic/bench).
+	  A Kconfig string: given on the command line it needs quotes, e.g.
+	  -DCONFIG_NTL_BENCH_DIR='"other"'.
+
+config NTL_WIRED_WORK_STACK_SIZE
+	int "Stack size of the wired role's DATA-write work thread (bytes)"
+	depends on NTL_ROLE_WIRED
+	default 8192
+	help
+	  The wired role validates a DATA write (messages.md REQ-M-21) on a
+	  work queue of its own, not in the GATT write callback: keys of
+	  REQ-C-3, AES-GCM open, SHA-256 and the AES-GCM seal of the ACK.
+	  The GATT write callback runs in the Bluetooth RX thread (1200 bytes,
+	  CONFIG_BT_RX_STACK_SIZE); the first bench build overflowed it in
+	  the P-256 decompression (usage fault "Stack overflow (context area
+	  not valid)", PC = mont_mul in ntl_p256.c, LR = ntl_p256_decompress).
+	  The notification (REQ-M-36) is sent from the same work queue.
+
+	  the session keys are derived once at boot, on the
+	  main thread (app_keys_cache_peers, CONFIG_MAIN_STACK_SIZE), and
+	  cached, so this path does not call the ECDH. On the nRF5340 ELF
+	  the deepest chain of the path is 2108 bytes of static stack frames
+	  (592 data_work_fn + 24 + 120 + 1372 for the ACK seal); with the
+	  ECDH in it, the fifth bench test's 4096-byte stack overflowed,
+	  because cc3xx_ecdh_calc_secret_wrst alone has a 2584-byte frame and
+	  the chain totalled 4792 bytes. The default 4096 is 94 % above the
+	  2108-byte chain, and the bench image prints the measured
+	  high-water mark of the thread (app_stacks_print_self) after each
+	  exchange. The derivation is in nordic/README.md; the ztest
+	  probes are in tests/protocol.
+
+	  the provider
+	  follows the registry the core uses now. When a signed change has
+	  made the registry a new version, app_keys_provider() drops the
+	  cached keys (sync_version in src/app_keys.c) and derives the keys
+	  of the peer from its current entry in the thread that runs the
+	  exchange - this work thread. The ECDH chain
+	  (4792 bytes on the nRF5340) therefore runs here again, so the
+	  default is 8192, as the two worker stacks of the ESP32-C6 image
+	  (NTL_WIRED_WORK_STACK_SIZE there). It is the one new place a board
+	  may fault that the boot-time cache kept out; RAM +4 kB per image.
+
+config NTL_BATTERY_WORK_STACK_SIZE
+	int "Stack size of the battery role's work thread (bytes)"
+	depends on NTL_ROLE_BATTERY
+	default 8192
+	help
+	  The battery role runs the acceptance rule of a broadcast (REQ-M-7:
+	  AES-128-CMAC through PSA), the code of the nonce message, the data message open, the registry change (ECDSA)
+	  and commit), the ACK verification (REQ-M-34: SHA-256, AES-GCM open),
+	  the fetched-data message (REQ-M-55) and the session on a work queue
+	  of its own, not in the
+	  Bluetooth callbacks: the scan callback and the GATT client
+	  callbacks run in the Bluetooth RX thread (1200 bytes), where the
+	  first broadcast of the battery role overflowed the stack in the
+	  CMAC (USAGE FAULT, PC mac_setup / cc3xx_mac_compute).
+
+	  (nRF5340 battery ELF: .debug_frame frames
+	  of the C functions, the CC3XX frames from their prologues): the
+	  broadcast path bat_work_fn 120 + ntl_battery_on_broadcast 56 +
+	  ntl_battery_handle 136 + ntl_accept_broadcast_store 144 +
+	  ntl_broadcast_mac_ok 16 + ntl_broadcast_mac8 32 + ntl_cmac 80 +
+	  psa_mac_compute 24 + psa_mac_compute_internal 72 +
+	  psa_driver_wrapper_mac_compute 12 + cc3xx_mac_compute 352 +
+	  mac_setup 120 + 504 below mac_setup (the CC3XX hash branch) = 1668
+	  bytes; the ACK path (ntl_ack_open, psa_aead_decrypt, CC3XX AEAD)
+	  1844 bytes; the persist chain below ntl_store_put (settings/NVS,
+	  flash_write) 820 bytes. Peak 1844: 1844 x 1.25 = 2305, rounded up
+	  to 512 = 2560. The default 4096 is kept (2.2 x the peak), as the wired stack. The ztest probe
+	  test_battery_work_stack_broadcast_path runs the broadcast path in a
+	  4096-byte thread (1244 bytes on qemu_cortex_m3, Oberon driver) and
+	  the bench image prints the high-water mark of ntl_bat_wq after the
+	  work of an exchange.
+
+	  the provider
+	  follows the registry the core uses now. When a signed change has
+	  made the registry a new version, app_keys_provider() drops the
+	  cached keys (sync_version in src/app_keys.c) and derives the keys
+	  of the peer from its current entry in the thread that runs the
+	  exchange - this work thread (after the change list of the fetch is
+	  applied, and for the ACK8 seal that follows). The ECDH chain (4792 bytes on the nRF5340) therefore runs here, so
+	  the default is 8192, as the two worker stacks of the ESP32-C6 image
+	  (NTL_BATTERY_WORK_STACK_SIZE there); RAM +4 kB per image.
+
+	  The keys are cached at boot as in the wired role
+	  (app_keys_cache_peers), so this path carries no ECDH either.
+
+config NTL_SELFTEST
+	bool "Run the NTL conformance vectors at boot"
+	help
+	  The application runs the conformance vectors of spec/conformance.md
+	  at boot and prints one line per test case and a final
+	  "NTL SELFTEST PASS n/n" (or FAIL) on the console.
+
+config NTL_SELFTEST_STACK_SIZE
+	int "Stack size of the boot self-test thread (bytes)"
+	default 16384
+	depends on NTL_SELFTEST
+	help
+	  The boot self-test runs in its own thread (src/main.c), not in the
+	  main thread: the PSA Crypto calls of the vectors need more than the
+	  1024-byte default main stack of the nRF boards (the first on-target
+	  run faulted with "Stack overflow (context area not valid)"). The
+	  default is a conservative size for the P-256 ECDH, AES-GCM, CMAC and
+	  HKDF paths of all three boards (nRF5340 DK, nRF52840 dongle with the
+	  CC3XX driver, nRF54L15 DK with CRACEN); the derivation and the
+	  measurements are in nordic/README.md.
+
+# ---- the IEEE 802.15.4 binding's parameters (ieee802154.md 9.4) ----
+
+config NTL_154_CHANNEL
+	int "IEEE 802.15.4 channel (channel of REQ-I-10)"
+	depends on NTL_RADIO_802154
+	range 11 26
+	default 20
+	help
+	  REQ-I-10: the channel of the network, 11..26, all its devices use
+	  the same. 20 is the prototype's value (ieee802154.md 9.4).
+
+config NTL_154_PAN_ID
+	hex "IEEE 802.15.4 PAN identifier (panId of REQ-I-10)"
+	depends on NTL_RADIO_802154
+	default 0x4E54
+	help
+	  REQ-I-10: the PAN identifier of the network, 0x0000..0xFFFF, all
+	  its devices use the same. 0x4E54 is the prototype's value
+	  (ieee802154.md 9.4).
+
+config NTL_154_TX_POWER_DBM
+	int "Transmit power of the 802.15.4 radio, dBm"
+	depends on NTL_RADIO_802154
+	range -40 8
+	default 0
+	help
+	  The transmit power set with api->set_txpower() (dBm). The prototype
+	  (ieee802154.md 9.3, the airtimes) uses 0 dBm.
+
+config NTL_154_EXT_ADDR
+	string "Own extended address, 16 hex characters in transmission order (empty: the platform's)"
+	depends on NTL_RADIO_802154
+	default ""
+	help
+	  REQ-I-10: the device's own extended address, 8 octets, in
+	  transmission order. Empty: the platform's EUI-64 (the driver's
+	  FICR value; on air its byte-reverse, as ieee802154_init does).
+	  The test values of ieee802154.md 9.2 are a1a2a3a4a5a60065 (wired)
+	  and b1b2b3b4b5b600ca (battery); the test tool is given the
+	  address the board prints in its ready line.
+
+config NTL_BENCH
+	bool "Bench commands over the serial console (push, start, registry, tries, offer, notready, withdraw, changes, position)"
+	default n
+	select UART_INTERRUPT_DRIVEN
+	help
+	  compile src/app_bench.c: the line commands of the serial
+	  console and the result lines of doc/bench-commands.md. The
+	  plain images (CONFIG_NTL_BENCH=n) have none of them and do not
+	  compile app_bench.c. In a bench build the automatic submit loop of
+	  the battery role is off: "start" is the only thing that submits.
+	  The lines are read by interrupt from the console UART of the
+	  board (DT_CHOSEN(zephyr_console), CONFIG_UART_CONSOLE); the console
+	  subsystem is not needed. Only the commands of the role the image is
+	  built for are compiled (CONFIG_NTL_ROLE_BATTERY / _WIRED).
+
+config NTL_BENCH_TRACE
+	bool "Print the hex of every frame sent and received (bench console)"
+	default n
+	help
+	  One extra console line per frame with the octets of the PSDU
+	  (2 x 127 characters at most). Default off: the hex of a frame
+	  carries no secret (the DATA message is sealed, the broadcast payload
+	  is public on air, REQ-A-19) but it is long.
+
+config NTL_BENCH_REPEAT
+	int "Number of bench payloads the battery sends (0: endless)"
+	range 0 1000000
+	default 0
+	help
+	  the battery role submits this many payloads of
+	  NTL_BENCH_PAYLOAD_LEN octets, one after the outcome of the previous
+	  one. 0: no limit (what the bench tool needs: a payload
+	  pending at all times).
+
+config NTL_BENCH_PAYLOAD_LEN
+	int "Length of each bench payload, octets (1..65535)"
+	range 1 65535
+	default 12
+	help
+	  the payload length of one automatic bench submission
+	  (the images without CONFIG_NTL_BENCH). 1.0.0: the largest payload is
+	  65535 octets on every binding (REQ-M-42, REQ-I-9).
+
+config NTL_BENCH_COUNTS_MS
+	int "Period of the counters console lines, milliseconds"
+	range 1000 60000
+	default 5000
+	help
+	  the two COUNTS lines are printed every 5 s and on change
+	  (the 802.15.4 adapters print them after every event that changed a
+	  counter as well). 5 s is the value the bench tool expects.
+
+endmenu
+
+# the ATT MTU of the exchange (only when the Bluetooth stack is built:
+# the NONE+self-test image has BT off). gatt.md REQ-G-8 / state.md REQ-K-6
+# ask for Client Rx MTU = PREFERRED_MTU = 247 and doc/implementing.md 3.2 says
+# "the GATT buffers must allow the 247-octet MTU of REQ-G-8". The ATT MTU the
+# two roles negotiate is BT_LOCAL_ATT_MTU_UATT = MIN(BT_L2CAP_RX_MTU,
+# BT_L2CAP_TX_MTU), with BT_L2CAP_RX_MTU = BT_BUF_ACL_RX_SIZE - 4 (the L2CAP
+# header). The Zephyr defaults (BT_L2CAP_TX_MTU 23, BT_BUF_ACL_RX_SIZE 27,
+# BT_BUF_ACL_TX_SIZE 27) negotiate 23, below MIN_MTU 67 (REQ-M-28).
+# These defaults are read before the Zephyr ones (this file sources
+# Kconfig.zephyr), so they take precedence for every BT build of the app.
+if BT
+
+config BT_L2CAP_TX_MTU
+	default 247
+
+config BT_BUF_ACL_RX_SIZE
+	default 251
+
+config BT_BUF_ACL_TX_SIZE
+	default 251
+
+endif # BT
+
+# the 802.15.4 raw mode (CONFIG_IEEE802154_RAW_MODE): the values of
+# the raw-mode images of the nRF5340 DK and the nRF54L15 DK. Read before Kconfig.zephyr's own defaults,
+# so they take precedence for the 802.15.4 images only.
+if NTL_RADIO_802154
+
+config NET_PKT_RX_COUNT
+	default 8
+
+config NET_PKT_TX_COUNT
+	default 4
+
+config NET_BUF_DATA_SIZE
+	default 128
+
+config NET_CONFIG_SETTINGS
+	default n
+
+endif # NTL_RADIO_802154
+
+source "Kconfig.zephyr"

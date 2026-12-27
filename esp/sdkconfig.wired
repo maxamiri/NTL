@@ -1,0 +1,3 @@
+# NTL firmware, ESP32-C6 — the wired role (ieee802154.md 9.6).
+#   tools/build.sh esp wired
+CONFIG_NTL_ROLE_WIRED=y

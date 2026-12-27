@@ -1,0 +1,139 @@
+/*
+ * NTL 1.0.0 - Tamarin model: signed registry updates.
+ *
+ * Design (binding): spec/, version 1.0.0, section 2 "Registry
+ * updates" and section 8.
+ *
+ *   - The platform signs every change: the signature covers "from version n to
+ *     version n + 1" and the change: sign(<'reg', n, n+1, ch>, skP).
+ *   - The battery has the platform's public key from the set-up, checks each
+ *     signature and applies only the change that follows its own version.
+ *   - Wired devices pass the changes on.  HERE THE ADVERSARY IS EVERY WIRED
+ *     DEVICE: the signed changes go to the network (Out) and the battery takes
+ *     them from the network (In); this is the case "every wired device's
+ *     private key revealed" (a wired device with its key can deliver anything
+ *     through the fetch, or nothing).  The fetch itself is in ntl.spthy.
+ *   - The change content ch is chosen by the adversary when the platform signs
+ *     it (any value; two steps may carry the same content).
+ *   - Versions are natural numbers (%1, %+); a platform starts at %1, a
+ *     battery is set up at any version the platform has reached.
+ *
+ * RESTRICTION: Eq(verify(sig, msg, pk), true) - the battery's signature check
+ * (the standard Tamarin form of a check; it does not limit the adversary).
+ * Not modelled: the wired device's own registry (it uses the same check), the
+ * 65,535 message number (the fetch carries the changes; the battery never
+ * treats 65,535 as a repeat, the version check does that - reg_no_repeat).
+ */
+
+theory NTL_registry
+begin
+
+builtins: signing, natural-numbers
+
+restriction R_eq:
+  "All x y #i. Eq(x, y) @ #i ==> x = y"
+
+rule Plat_init:
+  [ Fr(~sk) ]
+  --[ PInit(pk(~sk)) ]->
+  [ PState(~sk, %1), !PSk(~sk), !PPk(pk(~sk)), !PAt(pk(~sk), %1), Out(pk(~sk)) ]
+
+rule Plat_sign:
+  [ PState(sk, %v), In(ch) ]
+  --[ PSigned(pk(sk), %v, %v %+ %1, ch) ]->
+  [ PState(sk, %v %+ %1), !PAt(pk(sk), %v %+ %1),
+    Out(<'chg', %v, %v %+ %1, ch, sign(<'reg', %v, %v %+ %1, ch>, sk)>) ]
+
+rule RevP:
+  [ !PSk(sk) ] --[ RevealP(pk(sk)) ]-> [ Out(sk) ]
+
+/* set-up: the battery gets the platform's public key (kept for good,
+   !BPk) and the registry at a version the platform has reached (BReg, which
+   changes with every applied step) */
+rule B_setup:
+  [ !PPk(pk), !PAt(pk, %v), Fr(~b) ]
+  --[ BSetup(~b, pk, %v) ]->
+  [ !BPk(~b, pk), BReg(~b, %v) ]
+
+/* the battery applies only the change that follows its own version, after
+   checking the platform's signature over "from v to v + 1, change" */
+/* the signature check: verify(sig, <'reg', v, v+1, ch>, pk) = true for the
+   platform key pk the battery was set up with.  BReg is marked [-]: a hint
+   to the prover to look at the signature before the battery's earlier
+   versions; it does not change the rule. */
+rule B_apply:
+  [ !BPk(b, pk), BReg(b, %v), In(<'chg', %v, %v %+ %1, ch, sig>) ]
+  --[ BApply(b, pk, %v, %v %+ %1, ch),
+      Eq(verify(sig, <'reg', %v, %v %+ %1, ch>, pk), true) ]->
+  [ BReg(b, %v %+ %1) ]
+
+/* ---- executability ---- */
+
+lemma exec_two_steps:
+  exists-trace
+  "Ex b pk %v ch1 ch2 #i #j.
+      BApply(b, pk, %v, %v %+ %1, ch1) @ #i
+    & BApply(b, pk, %v %+ %1, %v %+ %1 %+ %1, ch2) @ #j & #i < #j
+    & not (Ex x #r. RevealP(x) @ #r)"
+
+/* ---- the platform signs one change per step ---- */
+
+lemma plat_monotone [reuse, use_induction]:
+  "All pk %v1 %v2 %w1 %w2 c1 c2 #i #j.
+      PSigned(pk, %v1, %w1, c1) @ #i & PSigned(pk, %v2, %w2, c2) @ #j & #i < #j
+      ==> %v1 << %v2"
+
+lemma plat_one_per_step:
+  "All pk %v %w1 %w2 c1 c2 #i #j.
+      PSigned(pk, %v, %w1, c1) @ #i & PSigned(pk, %v, %w2, c2) @ #j ==> #i = #j"
+
+/* ---- the battery ---- */
+
+/* every applied change was signed by the platform for exactly that step */
+lemma reg_apply_auth:
+  "All b pk %v %w ch #i. BApply(b, pk, %v, %w, ch) @ #i ==>
+      (Ex #j. PSigned(pk, %v, %w, ch) @ #j & #j < #i) | (Ex #r. RevealP(pk) @ #r)"
+
+/* two different changes for the same step are applied (by any batteries)
+   only if the platform signed both - which it never does (plat_one_per_step) */
+lemma reg_two_changes_same_step:
+  "All b b2 pk %v %w %w2 c1 c2 #i #j.
+      BApply(b, pk, %v, %w, c1) @ #i & BApply(b2, pk, %v, %w2, c2) @ #j
+      ==> c1 = c2 | (Ex #r. RevealP(pk) @ #r)"
+
+/* order: the steps a battery applies have increasing versions - none is
+   applied twice, none in a different order */
+lemma reg_order [use_induction]:
+  "All b pk %v1 %v2 %w1 %w2 c1 c2 #i #j.
+      BApply(b, pk, %v1, %w1, c1) @ #i & BApply(b, pk, %v2, %w2, c2) @ #j & #i < #j
+      ==> %v1 << %v2"
+
+lemma reg_no_repeat:
+  "All b pk %v %w1 %w2 c1 c2 #i #j.
+      BApply(b, pk, %v, %w1, c1) @ #i & BApply(b, pk, %v, %w2, c2) @ #j ==> #i = #j"
+
+/* no step is skipped: every applied step starts at the set-up version or at
+   the version a previous applied step reached, and goes up by one */
+lemma reg_no_skip:
+  "All b pk %v %w ch #j. BApply(b, pk, %v, %w, ch) @ #j ==>
+      %w = %v %+ %1
+    & ((Ex #i. BSetup(b, pk, %v) @ #i & #i < #j)
+     | (Ex %u c #i. BApply(b, pk, %u, %v, c) @ #i & #i < #j))"
+
+/* ---- expected, shown as traces ---- */
+
+/* a wired device holds updates back: the platform signed the step from the
+   battery's version, and the battery has not applied it */
+lemma exec_holdback:
+  exists-trace
+  "Ex b pk %v ch #i #k. BSetup(b, pk, %v) @ #i & PSigned(pk, %v, %v %+ %1, ch) @ #k
+    & #i < #k
+    & not (Ex %w c #l. BApply(b, pk, %v, %w, c) @ #l)
+    & not (Ex x #r. RevealP(x) @ #r)"
+
+/* the platform's signing key revealed: any change is applied */
+lemma reg_apply_auth_unconditional:
+  "All b pk %v %w ch #i. BApply(b, pk, %v, %w, ch) @ #i ==>
+      (Ex #j. PSigned(pk, %v, %w, ch) @ #j & #j < #i)"
+
+end
